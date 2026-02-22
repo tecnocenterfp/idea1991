@@ -38,9 +38,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Actualizar pip, setuptools y wheel
 RUN pip install --upgrade pip setuptools wheel
 
-# --- Optimización: Descarga de Odoo Core ---
-# Clonamos solo la rama 19.0 y con depth 1 para ahorrar espacio
-RUN git clone --depth 1 --branch 19.0 https://github.com/odoo/odoo.git /opt/odoo
+# --- Fuente Local de Odoo ---
+# Copiamos el núcleo completo desde el repo local
+COPY ./odoo /opt/odoo
 
 # Copiamos archivos de dependencias al directorio de trabajo
 WORKDIR /opt/odoo
