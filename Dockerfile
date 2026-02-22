@@ -39,13 +39,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN pip install --upgrade pip setuptools wheel
 
 # --- Fuente Local de Odoo ---
-# Copiamos el núcleo completo desde el repo local
-COPY ./odoo /opt/odoo
-
-# Copiamos archivos de dependencias al directorio de trabajo
+# Copiamos la estructura completa necesaria para el setup.py
 WORKDIR /opt/odoo
 COPY ./requirements.txt /opt/odoo/requirements.txt
 COPY ./setup.py /opt/odoo/setup.py
+COPY ./MANIFEST.in /opt/odoo/MANIFEST.in
+COPY ./odoo /opt/odoo/odoo
 
 # Asegurar line endings de Linux (evita errores de pip en archivos creados en Windows)
 RUN sed -i 's/\r$//' requirements.txt setup.py
