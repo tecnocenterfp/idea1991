@@ -33,23 +33,21 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Actualizar pip, setuptools y wheel
 RUN pip install --upgrade pip setuptools wheel
 
-# Instalar dependencias
-RUN pip install --no-cache-dir -r requirements.txt
-
 # --- Optimización: Descarga de Odoo Core ---
 # Clonamos solo la rama 19.0 y con depth 1 para ahorrar espacio
 RUN git clone --depth 1 --branch 19.0 https://github.com/odoo/odoo.git /opt/odoo
 
-# Añadimos los addons locales al contenedor
-COPY ./addons /mnt/extra-addons
+# Copiamos archivos de dependencias al directorio de trabajo
+WORKDIR /opt/odoo
 COPY ./requirements.txt /opt/odoo/requirements.txt
 COPY ./setup.py /opt/odoo/setup.py
 
-WORKDIR /opt/odoo
-
-# Re-instalar dependencias (por si el núcleo requiere algo más)
+# Instalamos las dependencias (dentro de /opt/odoo)
 RUN pip install --no-cache-dir -r requirements.txt
 RUN pip install --no-cache-dir -e .
+
+# Añadimos los addons locales
+COPY ./addons /mnt/extra-addons
 
 # Crear usuario odoo
 RUN useradd -m -d /var/lib/odoo -U -r -s /bin/bash odoo
