@@ -7,6 +7,7 @@ ENV LANG=C.UTF-8
 # Instalar dependencias del sistema
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
+    pkg-config \
     libpq-dev \
     libldap2-dev \
     libsasl2-dev \
@@ -15,6 +16,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libffi-dev \
     libxml2-dev \
     libxslt1-dev \
+    libpng-dev \
+    libwebp-dev \
+    zlib1g-dev \
     node-less \
     npm \
     git \
@@ -28,6 +32,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     xfonts-base \
     wkhtmltopdf \
     cron \
+    sed \
     && rm -rf /var/lib/apt/lists/*
 
 # Actualizar pip, setuptools y wheel
@@ -41,6 +46,9 @@ RUN git clone --depth 1 --branch 19.0 https://github.com/odoo/odoo.git /opt/odoo
 WORKDIR /opt/odoo
 COPY ./requirements.txt /opt/odoo/requirements.txt
 COPY ./setup.py /opt/odoo/setup.py
+
+# Asegurar line endings de Linux (evita errores de pip en archivos creados en Windows)
+RUN sed -i 's/\r$//' requirements.txt setup.py
 
 # Instalamos las dependencias (dentro de /opt/odoo)
 RUN pip install --no-cache-dir -r requirements.txt
