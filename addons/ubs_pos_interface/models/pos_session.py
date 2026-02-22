@@ -341,7 +341,8 @@ class PosSession(models.Model):
         # 1. Use employees assigned to this POS if configured
         # 2. Otherwise use all users with 'Point of Sale / User' group
         user_domain = [('company_id', 'in', [self.company_id.id, False])]
-        if self.config_id.basic_employee_ids:
+        # Use hasattr for safety in case pos_hr is not installed/loaded correctly
+        if hasattr(self.config_id, 'basic_employee_ids') and self.config_id.basic_employee_ids:
             auth_user_ids = self.config_id.basic_employee_ids.mapped('user_id').ids
             user_domain.append(('id', 'in', auth_user_ids))
         else:

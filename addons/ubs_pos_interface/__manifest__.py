@@ -5,7 +5,7 @@
     'category': 'Point of Sale',
     'summary': 'Interfaz POS de alto rendimiento con soporte de doble moneda nativa para tablets',
     'author': 'UBS',
-    'depends': ['point_of_sale', 'web', 'sale'],
+    'depends': ['point_of_sale', 'web', 'sale', 'pos_hr'],
     'installable': True,
     'application': False,
     'license': 'LGPL-3',
