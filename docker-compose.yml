@@ -25,12 +25,13 @@ services:
       - "8069:8069"
       - "8072:8072"
     environment:
-      # Estos nombres coinciden con lo pedido por el usuario (HOST, USER, PASSWORD)
-      # Pero también agregamos el prefijo ODOO_ para compatibilidad nativa si el binario lo soporta
-      - HOST=${DB_HOST}
-      - USER=${DB_USER}
-      - PASSWORD=${DB_PASSWORD}
+      - DB_HOST=${DB_HOST}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
       - DB_NAME=${DB_NAME}
+      - ODOO_DB_HOST=${DB_HOST}
+      - ODOO_DB_USER=${DB_USER}
+      - ODOO_DB_PASSWORD=${DB_PASSWORD}
       - ODOO_ADMIN_PASSWORD=${ODOO_ADMIN_PASSWORD}
     volumes:
       - odoo_web_data:/var/lib/odoo
