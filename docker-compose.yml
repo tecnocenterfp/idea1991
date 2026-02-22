@@ -39,6 +39,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    command: >
+      odoo --config=/etc/odoo/odoo.conf --db_host=${DB_HOST} --db_user=${DB_USER} --db_password=${DB_PASSWORD} --db_port=5432
     networks:
       - odoo_network
 
