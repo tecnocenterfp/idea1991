@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Plantilla: Recordatorio Amistoso (Mora Baja) -->
+        <record id="whatsapp_template_friendly_reminder" model="universal.whatsapp.template">
+            <field name="name">Recordatorio Amistoso (Mora Baja)</field>
+            <field name="body">¡Hola {{partner_name}}! 🌟
+
+Esperamos que estés teniendo un excelente día. Desde el equipo de {{company_name}} te escribimos un amable recordatorio sobre el recibo *{{invoice_name}}*, el cual presenta un saldo pendiente de *{{currency_symbol}} {{amount_residual}}*.
+
+Si ya realizaste el pago, por favor ignora este mensaje. ¡Muchas gracias por tu preferencia y apoyo continuo! 🙌</field>
+        </record>
+
+        <!-- Plantilla: Aviso de Vencimiento (Mora Media) -->
+        <record id="whatsapp_template_overdue_notice" model="universal.whatsapp.template">
+            <field name="name">Aviso de Vencimiento (Mora Media)</field>
+            <field name="body">Estimado/a {{partner_name}},
+
+Le saludamos desde {{company_name}} para notificarle que su factura *{{invoice_name}}* se encuentra actualmente vencida. El monto pendiente a regularizar es de *{{currency_symbol}} {{amount_residual}}*. 
+
+Le invitamos a realizar el pago a la brevedad posible para evitar inconvenientes con su historial crediticio. Ante cualquier duda, estamos a su disposición. 💼</field>
+        </record>
+
+        <!-- Plantilla: Alerta Urgente (Mora Crítica) -->
+        <record id="whatsapp_template_urgent_alert" model="universal.whatsapp.template">
+            <field name="name">Alerta Urgente (Mora Crítica) ⚠️</field>
+            <field name="body">⚠️ ATENCIÓN: {{partner_name}}
+
+El departamento de cobranza de {{company_name}} le informa que su factura *{{invoice_name}}* presenta un atraso severo. El monto adeudado de *{{currency_symbol}} {{amount_residual}}* debe ser liquidado de INMEDIATO. 
+
+La falta de pago puede incurrir en la suspensión de su límite de crédito y futuras acciones administrativas. Por favor, comuníquese urgentemente con nosotros para resolver esta situación.</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- FORM VIEW -->
+    <record id="view_ubs_pos_coupon_form" model="ir.ui.view">
+        <field name="name">ubs.pos.coupon.form</field>
+        <field name="model">ubs.pos.coupon</field>
+        <field name="arch" type="xml">
+            <form string="Cupón de Descuento">
+                <sheet>
+                    <widget name="web_ribbon" title="Archivado" bg_color="bg-danger" invisible="active"/>
+                    <widget name="web_ribbon" title="Usado" bg_color="bg-success" invisible="not is_used"/>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="Dejar vacío para auto-generar"/>
+                            <field name="active" invisible="1"/>
+                            <field name="discount_percentage"/>
+                            <field name="discount_fixed"/>
+                        </group>
+                        <group>
+                            <field name="partner_id" placeholder="Cualquier Cliente" options="{'no_create': True}"/>
+                            <field name="is_used"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- TREE VIEW -->
+    <record id="view_ubs_pos_coupon_tree" model="ir.ui.view">
+        <field name="name">ubs.pos.coupon.tree</field>
+        <field name="model">ubs.pos.coupon</field>
+        <field name="arch" type="xml">
+            <list string="Cupones de Descuento"
+                  decoration-success="not is_used"
+                  decoration-muted="is_used">
+                <field name="name" string="Código"/>
+                <field name="discount_percentage" string="% Dto" optional="show"/>
+                <field name="discount_fixed" string="Monto Fijo" optional="show"/>
+                <field name="partner_id" string="Cliente Asignado" optional="show"/>
+                <field name="is_used" string="Estado" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ACTION -->
+    <record id="action_ubs_pos_coupons" model="ir.actions.act_window">
+        <field name="name">Cupones de la Empresa</field>
+        <field name="res_model">ubs.pos.coupon</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Crea tu primer Cupón de Descuento UBS
+            </p>
+            <p>
+                Los cupones permiten generar promociones directas para tus clientes desde el Punto de Venta.
+            </p>
+        </field>
+    </record>
+
+    <!-- MENU ITEM (Under Configuration -> Promociones o Cupones) -->
+    <!-- Reutilizamos el parent_id de la configuración del Terminal -->
+    <menuitem id="menu_ubs_pos_coupons"
+              name="Cupones UBS"
+              parent="point_of_sale.menu_point_config_product"
+              action="action_ubs_pos_coupons"
+              sequence="20"/>
+
+</odoo>

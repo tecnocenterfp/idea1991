@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Dedicated Tree View for Formula Config -->
+    <record id="view_currency_formula_tree" model="ir.ui.view">
+        <field name="name">res.currency.formula.tree</field>
+        <field name="model">res.currency</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list string="Configuración de Fórmulas" editable="bottom">
+                <field name="name" readonly="1"/>
+                <field name="currency_unit_label" readonly="1"/>
+                <field name="x_formula_activa" widget="boolean_toggle"/>
+                <field name="x_string_formula" placeholder="e.g. (USD * 1.05)"/>
+                <field name="rate" string="Tasa Actual (Referencia)"/>
+                <button name="action_update_rate" string="Probar y Actualizar" type="object" icon="fa-refresh" class="btn-primary"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Dedicated Action -->
+    <record id="action_currency_formula_config" model="ir.actions.act_window">
+        <field name="name">Monedas Avanzadas</field>
+        <field name="res_model">res.currency</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_currency_formula_tree"/>
+        <field name="domain">['|', ('active', '=', True), ('active', '=', False)]</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_universal_currency_formula"
+              name="Monedas Avanzadas"
+              parent="base.menu_administration" 
+              action="action_currency_formula_config"
+              sequence="90"/>
+</odoo>

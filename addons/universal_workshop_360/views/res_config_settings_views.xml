@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_workshop" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.workshop</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Taller 360" string="Taller 360" name="universal_workshop_360">
+                    <block title="Inventario" name="universal_workshop_inventory_container">
+                        <setting string="Almacén de Repuestos" help="Almacén predeterminado para consumo de partes.">
+                            <field name="universal_workshop_default_warehouse_id"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_workshop_config" model="ir.actions.act_window">
+        <field name="name">Ajustes Taller</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module' : 'universal_workshop_360'}</field>
+    </record>
+
+    <menuitem id="menu_workshop_config"
+        name="Configuración"
+        parent="menu_workshop_root"
+        action="action_workshop_config"
+        sequence="100"/>
+</odoo>

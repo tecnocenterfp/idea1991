@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Search View -->
+    <record id="view_workshop_mechanic_search" model="ir.ui.view">
+        <field name="name">workshop.mechanic.search</field>
+        <field name="model">workshop.mechanic</field>
+        <field name="arch" type="xml">
+            <search string="Búsqueda Mecánicos">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="specialty"/>
+                <filter string="Archivados" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Especialidad" name="group_by_specialty" context="{'group_by': 'specialty'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Tree View -->
+    <record id="view_workshop_mechanic_tree" model="ir.ui.view">
+        <field name="name">workshop.mechanic.tree</field>
+        <field name="model">workshop.mechanic</field>
+        <field name="arch" type="xml">
+            <list string="Mecánicos">
+                <field name="name"/>
+                <field name="specialty"/>
+                <field name="partner_id"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_workshop_mechanic_form" model="ir.ui.view">
+        <field name="name">workshop.mechanic.form</field>
+        <field name="model">workshop.mechanic</field>
+        <field name="arch" type="xml">
+            <form string="Mecánico">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1><field name="name" placeholder="Nombre completo"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="user_id"/>
+                            <field name="specialty"/>
+                        </group>
+                        <group>
+                            <field name="color" widget="color_picker"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Kanban View -->
+    <record id="view_workshop_mechanic_kanban" model="ir.ui.view">
+        <field name="name">workshop.mechanic.kanban</field>
+        <field name="model">workshop.mechanic</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="id"/>
+                <field name="name"/>
+                <field name="specialty"/>
+                <field name="color"/>
+                <templates>
+                    <t t-name="card">
+                        <div t-attf-class="oe_kanban_global_click">
+                            <div class="test_kanban_content">
+                                <strong><field name="name"/></strong>
+                                <div><field name="specialty"/></div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_workshop_mechanic" model="ir.actions.act_window">
+        <field name="name">Mecánicos</field>
+        <field name="res_model">workshop.mechanic</field>
+        <field name="view_mode">list,form,kanban</field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_workshop_mechanic"
+              name="Mecánicos"
+              parent="menu_workshop_config"
+              action="action_workshop_mechanic"
+              sequence="20"/>
+</odoo>

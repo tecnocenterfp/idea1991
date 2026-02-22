@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_res_partner_filter_ubs" model="ir.ui.view">
+        <field name="name">res.partner.select.ubs</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <field name="name" position="after">
+                <field name="universal_id_number" string="Cédula/RIF"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_partner_form_ubs_loyalty" model="ir.ui.view">
+        <field name="name">res.partner.form.ubs.loyalty</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='sales_purchases']//group[@name='sale']" position="inside">
+                <field name="ubs_loyalty_points" readonly="0"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

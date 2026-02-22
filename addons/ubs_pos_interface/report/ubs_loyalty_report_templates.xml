@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_loyalty_points_template">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <div class="oe_structure"/>
+                    
+                    <div class="row">
+                        <div class="col-12 text-center" style="border-bottom: 2px solid #000; margin-bottom: 20px;">
+                            <h2 style="font-weight: bold; text-transform: uppercase;">Reporte de Puntos de Lealtad (Ganados)</h2>
+                            <p>
+                                <strong>Periodo: </strong> <span t-esc="start_date"/> al <span t-esc="end_date"/>
+                            </p>
+                        </div>
+                    </div>
+
+                    <table class="table table-sm table-striped mt-4" style="font-size: 13px;">
+                        <thead style="background-color: #f2f2f2;">
+                            <tr>
+                                <th>Cliente</th>
+                                <th>Documento / RIF</th>
+                                <th class="text-end text-success">Puntos Ganados</th>
+                                <th class="text-end text-danger">Puntos Gastados</th>
+                                <th class="text-end text-primary" style="font-weight: bold;">Saldo Total Actual</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="total_earned" t-value="0"/>
+                            <t t-set="total_spent" t-value="0"/>
+                            
+                            <t t-foreach="loyalty_records" t-as="record">
+                                <t t-set="total_earned" t-value="total_earned + record['points_earned']"/>
+                                <t t-set="total_spent" t-value="total_spent + record['points_spent']"/>
+                                
+                                <tr>
+                                    <td><span t-esc="record['partner_name']"/></td>
+                                    <td><span t-esc="record['partner_vat'] or 'N/A'"/></td>
+                                    <td class="text-end text-success">
+                                        <span t-esc="'{:,.2f}'.format(record['points_earned'])"/>
+                                    </td>
+                                    <td class="text-end text-danger">
+                                        <span t-esc="'{:,.2f}'.format(record['points_spent'])"/>
+                                    </td>
+                                    <td class="text-end text-primary" style="font-weight: bold;">
+                                        <span t-esc="'{:,.2f}'.format(record['current_balance'])"/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr style="border-top: 2px solid #000; font-weight: bold; background-color: #e9ecef;">
+                                <td colspan="2" class="text-end">TOTAL DE MOVIMIENTOS EN PERIODO:</td>
+                                <td class="text-end text-success">
+                                    <span t-esc="'{:,.2f}'.format(total_earned)"/>
+                                </td>
+                                <td class="text-end text-danger">
+                                    <span t-esc="'{:,.2f}'.format(total_spent)"/>
+                                </td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    
+                    <div class="oe_structure"/>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

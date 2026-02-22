@@ -1,0 +1,137 @@
+/* ┌─────────────────────────────────────────────────────────────────┐
+   │  UBS POS Interface — Tailwind supplement + CSS custom properties │
+   │  Tailwind itself is loaded via CDN in the QWeb template.         │
+   └─────────────────────────────────────────────────────────────────┘ */
+
+/* ── CSS Custom Properties (Light / Dark Mode) ──────────────────── */
+:root {
+    --ubs-bg: #f9fafb;
+    --ubs-surface: #ffffff;
+    --ubs-border: #e5e7eb;
+    --ubs-text: #111827;
+    --ubs-text-muted: #6b7280;
+    --ubs-accent: #6366f1;
+    --ubs-accent-hover: #4f46e5;
+    --ubs-success: #10b981;
+    --ubs-danger: #ef4444;
+    --ubs-radius: 1rem;
+    --ubs-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
+html.dark {
+    --ubs-bg: #030712;
+    --ubs-surface: #111827;
+    --ubs-border: #1f2937;
+    --ubs-text: #f9fafb;
+    --ubs-text-muted: #9ca3af;
+}
+
+/* ── Global resets ──────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* Prevent rubber-band scrolling on iPads */
+    overscroll-behavior: none;
+}
+
+/* ── POS Page body — disable scroll at root ─────────────────────── */
+body.ubs-pos-page {
+    overflow: hidden;
+    touch-action: manipulation;
+}
+
+/* ── Animations ─────────────────────────────────────────────────── */
+@keyframes slide-up {
+    from {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.animate-slide-up {
+    animation: slide-up 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-spin {
+    animation: spin 0.8s linear infinite;
+}
+
+/* ── Product card — enhanced tablet touch feedback ──────────────── */
+.ubs-product-card {
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    cursor: pointer;
+    will-change: transform;
+}
+
+/* ── Numpad buttons — crisp tap response ────────────────────────── */
+.ubs-numpad button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    cursor: pointer;
+    user-select: none;
+}
+
+/* ── Cart lines ─────────────────────────────────────────────────── */
+.ubs-cart-line {
+    transition: background-color 0.15s ease;
+}
+
+/* ── Scrollbars — thin on WebKit ────────────────────────────────── */
+::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--ubs-border);
+    border-radius: 999px;
+}
+
+/* Font Inter should be loaded via <link> in the template to avoid bundler issues */
+
+/* ── Responsive tweaks for 10" tablets ─────────────────────────── */
+@media (max-width: 768px) {
+
+    /* Collapse right column on very small screens */
+    .ubs-pos .w-80 {
+        width: 100%;
+        max-height: 35vh;
+    }
+}
+
+/* ── Print styles — hide UI chrome on receipt print ─────────────── */
+@media print {
+
+    .ubs-pos>nav,
+    .ubs-numpad,
+    .ubs-payment-methods {
+        display: none !important;
+    }
+}

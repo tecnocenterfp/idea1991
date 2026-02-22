@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_account_payment_notification_user,account.payment.notification.user,model_account_payment_notification,base.group_user,1,1,1,1
+access_universal_whatsapp_template_user,universal.whatsapp.template.user,model_universal_whatsapp_template,base.group_user,1,1,1,1

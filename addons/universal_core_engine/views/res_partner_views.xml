@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_universal_identity" model="ir.ui.view">
+        <field name="name">res.partner.form.universal.identity</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='vat']" position="before">
+                <field name="universal_id_type" widget="radio" options="{'horizontal': true}"/>
+                <field name="universal_id_number" placeholder="Ej. V-12345678"/>
+            </xpath>
+            <xpath expr="//group[@name='misc']" position="inside">
+                 <group string="Licencia de Conducir" invisible="universal_id_type != 'license'">
+                    <field name="universal_license_type"/>
+                    <field name="universal_license_expiration"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

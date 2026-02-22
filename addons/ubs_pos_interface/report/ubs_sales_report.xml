@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_detailed_sales" model="ir.actions.report">
+        <field name="name">Reporte Detallado de Ventas</field>
+        <field name="model">pos.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ubs_pos_interface.report_detailed_sales_template</field>
+        <field name="report_file">ubs_pos_interface.report_detailed_sales_template</field>
+        <field name="print_report_name">'Reporte_Ventas_%s' % (object.name if len(docs) == 1 else 'Multiple')</field>
+        <field name="binding_model_id" eval="False"/>
+    </record>
+</odoo>

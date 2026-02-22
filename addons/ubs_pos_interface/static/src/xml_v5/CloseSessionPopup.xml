@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="ubs_pos_v5.CloseSessionPopup">
+        <div class="fixed inset-0 z-50 bg-gray-950/60 backdrop-blur-sm flex items-center justify-center p-3">
+            <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-6xl max-h-[96vh] overflow-y-auto">
+
+                <!-- ── Header ─────────────────────────────────────────── -->
+                <div class="flex items-center justify-between px-7 py-4 border-b border-gray-100 dark:border-gray-800 sticky top-0 bg-white dark:bg-gray-900 z-10">
+                    <div>
+                        <h2 class="text-xl font-black text-gray-800 dark:text-gray-100">🔒 Cierre de Caja</h2>
+                        <p class="text-xs text-gray-400">Cuenta el efectivo en caja para cerrar la sesión</p>
+                    </div>
+                    <button t-on-click="onCancel"
+                            class="w-8 h-8 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 hover:bg-red-100 hover:text-red-500 transition-colors">
+                        ✕
+                    </button>
+                </div>
+
+                <!-- ── Loading ────────────────────────────────────────── -->
+                <t t-if="state.loading">
+                    <div class="flex items-center justify-center py-16 text-gray-400">
+                        <i class="fa fa-spinner fa-spin text-2xl mr-3"/> Cargando datos del día...
+                    </div>
+                </t>
+
+                <t t-else="">
+                    <!-- ── Stats row ──────────────────────────────────── -->
+                    <div class="grid grid-cols-3 gap-3 px-7 pt-5">
+                        <div class="bg-emerald-50 dark:bg-emerald-950/50 rounded-2xl p-3 text-center">
+                            <div class="text-3xl font-black text-emerald-600" t-esc="ordersCount"/>
+                            <div class="text-xs text-emerald-700 dark:text-emerald-400 font-semibold mt-1">Órdenes</div>
+                        </div>
+                        <t t-foreach="paymentsByMethod" t-as="pm" t-key="pm.method_name">
+                            <div class="bg-indigo-50 dark:bg-indigo-950/50 rounded-2xl p-3 text-center">
+                                <div class="text-sm font-black text-indigo-600">
+                                    <t t-esc="pm.currency_symbol"/> <t t-esc="pm.amount.toFixed(2)"/>
+                                </div>
+                                <div class="text-xs text-indigo-700 dark:text-indigo-400 font-semibold mt-1" t-esc="pm.method_name"/>
+                            </div>
+                        </t>
+                    </div>
+
+                    <!-- ── Two denomination columns ───────────────────── -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 px-7 pt-5 pb-4">
+
+                        <!-- ── Column: Bolívares (Bs) ─────────────────── -->
+                        <div class="border border-amber-200 dark:border-amber-800 rounded-2xl overflow-hidden">
+                            <div class="bg-amber-50 dark:bg-amber-950/40 px-4 py-3 flex items-center justify-between">
+                                <span class="font-black text-amber-800 dark:text-amber-300">🇻🇪 Bolívares (Bs)</span>
+                                <span class="text-sm font-bold text-amber-600 dark:text-amber-400"
+                                      t-esc="fmtVEF(totalVEF)"/>
+                            </div>
+                            <div class="p-6 flex flex-col items-center justify-center min-h-[160px]">
+                                <label class="text-sm font-bold text-gray-500 mb-4 uppercase tracking-wider">Monto Total Contado</label>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xl font-bold text-gray-400">Bs</span>
+                                    <input type="number" min="0" step="0.01"
+                                           t-att-value="state.inputVEF"
+                                           t-on-change="onInputVEF"
+                                           class="w-40 text-center text-4xl font-black text-amber-600 bg-amber-50/50 dark:bg-amber-900/20 border-b-2 border-amber-300 dark:border-amber-700 py-2 focus:outline-none focus:border-amber-500 rounded-t-xl transition-colors"/>
+                                </div>
+                            </div>
+                            <!-- VEF Difference -->
+                            <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700">
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-gray-500">Esperado:</span>
+                                    <span class="font-semibold text-gray-600 dark:text-gray-400" t-esc="fmtVEF(expectedVEF)"/>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-bold text-sm" t-att-class="diffClassVEF">Diferencia:</span>
+                                    <strong class="text-sm" t-att-class="diffClassVEF" t-esc="fmtVEF(diffVEF)"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ── Column: Dólares (USD) ──────────────────── -->
+                        <div class="border border-blue-200 dark:border-blue-800 rounded-2xl overflow-hidden">
+                            <div class="bg-blue-50 dark:bg-blue-950/40 px-4 py-3 flex items-center justify-between">
+                                <span class="font-black text-blue-800 dark:text-blue-300">🇺🇸 Dólares (USD)</span>
+                                <span class="text-sm font-bold text-blue-600 dark:text-blue-400"
+                                      t-esc="fmtUSD(totalUSD)"/>
+                            </div>
+                            <div class="p-6 flex flex-col items-center justify-center min-h-[160px]">
+                                <label class="text-sm font-bold text-gray-500 mb-4 uppercase tracking-wider">Monto Total Contado</label>
+                                <div class="flex items-center gap-3">
+                                    <span class="text-xl font-bold text-gray-400">$</span>
+                                    <input type="number" min="0" step="0.01"
+                                           t-att-value="state.inputUSD"
+                                           t-on-change="onInputUSD"
+                                           class="w-40 text-center text-4xl font-black text-blue-600 bg-blue-50/50 dark:bg-blue-900/20 border-b-2 border-blue-300 dark:border-blue-700 py-2 focus:outline-none focus:border-blue-500 rounded-t-xl transition-colors"/>
+                                </div>
+                            </div>
+                            <!-- USD Difference -->
+                            <div class="px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-700">
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-gray-500">Esperado:</span>
+                                    <span class="font-semibold text-gray-600 dark:text-gray-400" t-esc="fmtUSD(expectedUSD)"/>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-bold text-sm" t-att-class="diffClassUSD">Diferencia:</span>
+                                    <strong class="text-sm" t-att-class="diffClassUSD" t-esc="fmtUSD(diffUSD)"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── Notes + Confirm ────────────────────────────── -->
+                    <div class="px-7 pb-6">
+                        <textarea t-model="state.notes" rows="2"
+                                  placeholder="Notas / Observaciones..."
+                                  class="w-full text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2 text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none mb-4"/>
+
+                        <!-- Summary totals -->
+                        <div class="grid grid-cols-2 gap-3 mb-4">
+                            <div class="flex justify-between items-center bg-amber-50 dark:bg-amber-950/30 rounded-xl px-4 py-2">
+                                <span class="text-sm font-bold text-amber-800 dark:text-amber-300">Total Bs contado:</span>
+                                <strong class="text-amber-700 dark:text-amber-400" t-esc="fmtVEF(totalVEF)"/>
+                            </div>
+                            <div class="flex justify-between items-center bg-blue-50 dark:bg-blue-950/30 rounded-xl px-4 py-2">
+                                <span class="text-sm font-bold text-blue-800 dark:text-blue-300">Total $ contado:</span>
+                                <strong class="text-blue-700 dark:text-blue-400" t-esc="fmtUSD(totalUSD)"/>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 justify-end">
+                            <button t-on-click="onCancel"
+                                    class="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 font-semibold hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-sm">
+                                Cancelar
+                            </button>
+                            <button t-on-click="onConfirmClose"
+                                    t-att-disabled="state.confirming"
+                                    class="px-7 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black shadow-lg transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2 text-sm">
+                                <t t-if="state.confirming">
+                                    <i class="fa fa-spinner fa-spin"/> Cerrando...
+                                </t>
+                                <t t-else="">
+                                    🔒 Confirmar Cierre de Caja
+                                </t>
+                            </button>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+</templates>

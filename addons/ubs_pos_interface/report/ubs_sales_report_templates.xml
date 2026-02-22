@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_detailed_sales_template">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <div class="oe_structure"/>
+                    
+                    <div class="row">
+                        <div class="col-12 text-center" style="border-bottom: 2px solid #000; margin-bottom: 20px;">
+                            <h2 style="font-weight: bold; text-transform: uppercase;">Detalle Diario de Ventas</h2>
+                            <p>
+                                <strong>Fecha: </strong> <span t-esc="data.get('form', {}).get('date')"/> |
+                                <strong>Caja: </strong> <span t-esc="data.get('form', {}).get('pos_name')"/>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Stats Row -->
+                    <div class="row mt-4 mb-4">
+                        <div class="col-4">
+                            <div class="card p-2 text-center" style="border: 1px solid #eee;">
+                                <div class="text-muted" style="font-size: 10px; text-transform: uppercase;">Ventas</div>
+                                <div class="h5 mb-0" style="font-weight: bold;"><t t-esc="len(sales_orders)"/></div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="card p-2 text-center" style="border: 1px solid #eee;">
+                                <div class="text-muted" style="font-size: 10px; text-transform: uppercase;">Devoluciones</div>
+                                <div class="h5 mb-0 text-danger" style="font-weight: bold;"><t t-esc="len(refund_orders)"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <table class="table table-sm table-striped mt-4" style="font-size: 11px;">
+                        <thead style="background-color: #f2f2f2;">
+                            <tr>
+                                <th>Fecha/Hora</th>
+                                <th>Referencia</th>
+                                <th>Cliente</th>
+                                <th>M. Pago</th>
+                                <th class="text-center">Moneda</th>
+                                <th class="text-end">Tasa</th>
+                                <th class="text-end">Monto Pago</th>
+                                <th class="text-end">Total Orden</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="grand_total" t-value="0"/>
+                            <t t-foreach="docs" t-as="order">
+                                <t t-set="payments" t-value="order.payment_ids"/>
+                                <t t-set="grand_total" t-value="grand_total + order.amount_total"/>
+                                <t t-set="is_refund" t-value="order.amount_total &lt; 0"/>
+                                
+                                <t t-foreach="payments" t-as="payment">
+                                    <tr t-att-class="'text-danger' if is_refund else ''">
+                                        <td><span t-field="order.date_order" t-options='{"widget": "datetime"}'/></td>
+                                        <td>
+                                            <span t-if="is_refund" class="badge bg-danger p-1" style="font-size: 8px;">REEMBOLSO</span>
+                                            <span t-field="order.name"/>
+                                        </td>
+                                        <td><span t-field="order.partner_id.name" t-options='{"default": "Consumidor Final"}'/></td>
+                                        <td><span t-field="payment.payment_method_id.name"/></td>
+                                        <td class="text-center">
+                                            <span t-esc="payment.payment_method_id.journal_id.currency_id.name or order.currency_id.name"/>
+                                        </td>
+                                        <td class="text-end">
+                                            <t t-if="order.currency_rate">
+                                                <span t-esc="'{:,.2f}'.format(order.currency_rate)"/>
+                                            </t>
+                                            <t t-else="">-</t>
+                                        </td>
+                                        <td class="text-end">
+                                            <span t-field="payment.amount" t-options='{"widget": "monetary", "display_currency": order.currency_id}'/>
+                                        </td>
+                                        <td class="text-end">
+                                            <span t-if="payment == payments[0]" t-field="order.amount_total" t-options='{"widget": "monetary", "display_currency": order.currency_id}'/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr style="border-top: 2px solid #000; font-weight: bold;">
+                                <td colspan="7" class="text-end">TOTAL NETO (VENTAS - DEVOL.):</td>
+                                <td class="text-end">
+                                    <t t-if="docs">
+                                        <t t-esc="grand_total" t-options='{"widget": "monetary", "display_currency": docs[0].currency_id}'/>
+                                    </t>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    
+                    <div class="oe_structure"/>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

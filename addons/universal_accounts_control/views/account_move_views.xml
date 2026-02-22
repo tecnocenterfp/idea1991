@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_invoice_tree_universal_traffic" model="ir.ui.view">
+        <field name="name">account.move.tree.universal.traffic</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_invoice_tree"/>
+        <field name="arch" type="xml">
+            <!-- Add field safely inside the list -->
+            <xpath expr="//list" position="inside">
+                <field name="universal_traffic_light" widget="badge"
+                    decoration-success="universal_traffic_light == 'green'"
+                    decoration-warning="universal_traffic_light == 'yellow'"
+                    decoration-danger="universal_traffic_light == 'red'"
+                    optional="show"/>
+                <button name="action_send_whatsapp_reminder" 
+                        string=" "
+                        type="object" 
+                        icon="fa-whatsapp"
+                        invisible="state != 'posted' or payment_state in ('paid', 'in_payment', 'reversed')"
+                        class="btn btn-sm btn-success text-white" 
+                        title="Enviar Recordatorio por WhatsApp"/>
+            </xpath>
+            <!-- Add color decoration to the whole row -->
+            <xpath expr="//list" position="attributes">
+                <attribute name="decoration-danger">universal_traffic_light == 'red'</attribute>
+                <attribute name="decoration-warning">universal_traffic_light == 'yellow'</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Support for Vendor Bills (Payables) -->
+    <record id="view_move_tree_universal_traffic_payables" model="ir.ui.view">
+        <field name="name">account.move.tree.universal.traffic.payables</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_in_invoice_bill_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="universal_traffic_light" widget="badge"
+                    decoration-success="universal_traffic_light == 'green'"
+                    decoration-warning="universal_traffic_light == 'yellow'"
+                    decoration-danger="universal_traffic_light == 'red'"
+                    optional="show"/>
+                <button name="action_send_whatsapp_reminder" 
+                        string=" "
+                        type="object" 
+                        icon="fa-whatsapp"
+                        invisible="state != 'posted' or payment_state in ('paid', 'in_payment', 'reversed')"
+                        class="btn btn-sm btn-success text-white" 
+                        title="Enviar Recordatorio por WhatsApp"/>
+            </xpath>
+            <xpath expr="//list" position="attributes">
+                <attribute name="decoration-danger">universal_traffic_light == 'red'</attribute>
+                <attribute name="decoration-warning">universal_traffic_light == 'yellow'</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

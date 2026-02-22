@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Search View -->
+    <record id="view_workshop_order_search" model="ir.ui.view">
+        <field name="name">workshop.order.search</field>
+        <field name="model">workshop.order</field>
+        <field name="arch" type="xml">
+            <search string="Búsqueda Órdenes">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="vehicle_id"/>
+                <field name="mechanic_id"/>
+                <field name="state"/>
+                <filter string="En Proceso" name="in_progress" domain="[('state', 'in', ('diagnosing', 'waiting_parts', 'in_progress'))]"/>
+                <filter string="Mis Órdenes" name="my_orders" domain="[]"/>
+                <group>
+                    <filter string="Estado" name="group_by_state" context="{'group_by': 'state'}"/>
+                    <filter string="Mecánico" name="group_by_mechanic" context="{'group_by': 'mechanic_id'}"/>
+                    <filter string="Vehículo" name="group_by_vehicle" context="{'group_by': 'vehicle_id'}"/>
+                    <filter string="Fecha" name="group_by_date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Tree View -->
+    <record id="view_workshop_order_tree" model="ir.ui.view">
+        <field name="name">workshop.order.tree</field>
+        <field name="model">workshop.order</field>
+        <field name="arch" type="xml">
+            <list string="Órdenes de Trabajo">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="partner_id"/>
+                <field name="vehicle_id"/>
+                <field name="mechanic_id" widget="badge"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-warning="state == 'waiting_parts'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_workshop_order_form" model="ir.ui.view">
+        <field name="name">workshop.order.form</field>
+        <field name="model">workshop.order</field>
+        <field name="arch" type="xml">
+            <form string="Orden de Trabajo">
+                <header>
+                    <button name="action_start_diagnosis" string="Iniciar Diagnóstico" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_wait_parts" string="Esperar Repuestos" type="object" invisible="state != 'diagnosing'"/>
+                    <button name="action_repair" string="Iniciar Reparación" type="object" class="oe_highlight" invisible="state not in ('diagnosing', 'waiting_parts')"/>
+                    <button name="action_done" string="Finalizar" type="object" class="oe_highlight" invisible="state != 'in_progress'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,diagnosing,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="vehicle_id"/>
+                            <field name="mechanic_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="date"/>
+                            <field name="date_start" readonly="1"/>
+                            <field name="date_finish" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Presupuesto / Líneas" name="order_lines">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="name"/>
+                                    <field name="qty"/>
+                                    <field name="price_unit"/>
+                                    <field name="price_subtotal"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer oe_right">
+                                <field name="amount_total" class="oe_subtotal_footer_separator"/>
+                            </group>
+                        </page>
+                        <page string="Diagnóstico">
+                            <field name="diagnosis" placeholder="Describa el problema reportado..."/>
+                        </page>
+                        <page string="Resolución">
+                            <field name="resolution" placeholder="Detalle de trabajos realizados..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Pivot View -->
+    <record id="view_workshop_order_pivot" model="ir.ui.view">
+        <field name="name">workshop.order.pivot</field>
+        <field name="model">workshop.order</field>
+        <field name="arch" type="xml">
+            <pivot string="Análisis de Taller">
+                <field name="mechanic_id" type="row"/>
+                <field name="date" type="col" interval="month"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Graph View -->
+    <record id="view_workshop_order_graph" model="ir.ui.view">
+        <field name="name">workshop.order.graph</field>
+        <field name="model">workshop.order</field>
+        <field name="arch" type="xml">
+            <graph string="Análisis de Taller" type="bar">
+                <field name="mechanic_id"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Specific Reporting Action -->
+    <record id="action_workshop_order_report" model="ir.actions.act_window">
+        <field name="name">Análisis de Taller</field>
+        <field name="res_model">workshop.order</field>
+        <field name="view_mode">pivot,graph</field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_workshop_order" model="ir.actions.act_window">
+        <field name="name">Órdenes de Trabajo</field>
+        <field name="res_model">workshop.order</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Menus -->
+    <menuitem id="menu_workshop_order"
+        name="Órdenes"
+        parent="menu_workshop_root"
+        action="action_workshop_order"
+        sequence="5"/>
+    
+    <menuitem id="menu_workshop_reports_v29"
+        name="Reportes del Taller"
+        parent="menu_workshop_root"
+        action="action_workshop_order_report" 
+        sequence="50"/>
+</odoo>

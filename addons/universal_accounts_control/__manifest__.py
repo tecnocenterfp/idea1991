@@ -1,0 +1,20 @@
+{
+    'name': 'Universal Accounts Control',
+    'version': '19.0.1.1.1',
+    'category': 'Accounting/Credit Control',
+    'summary': 'Credit Limits, Traffic Lights, and Dynamic Reports',
+    'author': 'Antigravity',
+    'depends': ['universal_core_engine', 'account'],
+    'data': [
+        'security/ir.model.access.csv',
+        'data/ir_sequence_data.xml',
+        'data/whatsapp_template_data.xml',
+        'views/whatsapp_template_views.xml',
+        'views/res_config_settings_views.xml',
+        'views/account_move_views.xml',
+        'views/payment_notification_views.xml',
+    ],
+    'installable': True,
+    'application': True,
+    'license': 'LGPL-3',
+}

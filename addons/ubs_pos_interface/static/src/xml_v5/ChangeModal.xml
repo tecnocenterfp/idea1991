@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="ubs_pos_v5.ChangeModal">
+        <div class="fixed inset-0 z-[200] flex items-center justify-center p-4"
+             style="background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);">
+
+            <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl w-full max-w-2xl text-center overflow-hidden animate-bounce-once">
+
+                <!-- Header -->
+                <div class="bg-amber-400 dark:bg-amber-500 px-6 py-5">
+                    <div class="text-6xl mb-2">💵</div>
+                    <h2 class="text-2xl font-black text-amber-900 uppercase">Vuelto a entregar</h2>
+                    <p class="text-amber-800 text-sm font-semibold mt-1">Selecciona cómo entregarás el cambio al cliente</p>
+                </div>
+
+                <div class="flex flex-col md:flex-row">
+                    <!-- Left Column: Amounts -->
+                    <div class="w-full md:w-1/2 p-8 border-b md:border-b-0 md:border-r border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50">
+                        <div class="space-y-6">
+                            <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+                                <div class="text-xs text-gray-500 dark:text-gray-400 font-bold uppercase tracking-widest mb-1">Monto Base</div>
+                                <div class="text-4xl font-black text-gray-900 dark:text-white" t-esc="fmtBase(change)"/>
+                            </div>
+
+                            <t t-if="changeSec !== null">
+                                <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
+                                    <div class="text-xs text-amber-600 dark:text-amber-400 font-bold uppercase tracking-widest mb-1">Equivalente en Bs</div>
+                                    <div class="text-3xl font-black text-amber-600 dark:text-amber-400" t-esc="fmtSec(changeSec)"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Method Selection -->
+                    <div class="w-full md:w-1/2 p-8 bg-white dark:bg-gray-900">
+                        <div class="text-left mb-6">
+                            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">💳 Método de Salida</h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <t t-foreach="paymentMethods" t-as="method" t-key="method.id">
+                                    <button t-on-click="() => onSelectMethod(method.id)"
+                                            t-attf-class="p-4 rounded-xl border-2 transition-all flex flex-col items-center justify-center space-y-2 
+                                            #{store.ui.changeModal.selectedMethodId === method.id ? 'border-amber-500 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 shadow-md' : 'border-gray-100 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-600 text-gray-600 dark:text-gray-300' }">
+                                        <div class="text-2xl" t-esc="method.name.toLowerCase().includes('efectivo') ? '💵' : (method.name.toLowerCase().includes('pago') ? '📲' : '🏦')"/>
+                                        <div class="flex flex-col items-center">
+                                            <span class="text-[10px] font-black uppercase leading-tight text-center" t-esc="method.name"/>
+                                            <span class="text-[10px] font-bold opacity-60 mt-0.5" t-esc="method.is_secondary_currency ? '(Bolívares)' : '(Dólares)'"/>
+                                        </div>
+                                    </button>
+                                </t>
+                            </div>
+                        </div>
+
+                        <!-- Reference Input -->
+                        <div t-if="isReferenceRequired" class="text-left animate-in slide-in-from-top-4 duration-300">
+                            <label class="block text-xs font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-2 ml-1">Número de Referencia</label>
+                            <input type="text" 
+                                   t-att-value="store.ui.changeModal.reference"
+                                   t-on-input="onReferenceChange"
+                                   placeholder="Ej: 1234..."
+                                   class="w-full p-4 bg-gray-100 dark:bg-gray-800 border-none rounded-2xl text-lg font-bold text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-600 focus:ring-4 ring-amber-500/20 transition-all outline-none"/>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Action -->
+                <div class="px-8 py-8 border-t border-gray-100 dark:border-gray-800 bg-gray-50/30 dark:bg-gray-900/30">
+                    <button t-on-click="onContinue"
+                            t-att-disabled="!canConfirm"
+                            t-attf-class="w-full py-5 font-black text-xl rounded-2xl shadow-xl transition-all duration-300 flex items-center justify-center space-x-3 
+                            #{canConfirm ? 'bg-gray-950 dark:bg-emerald-600 text-white hover:scale-[1.02] active:scale-95 shadow-emerald-500/10' : 'bg-gray-200 dark:bg-gray-800 text-gray-400 dark:text-gray-600 cursor-not-allowed'}">
+                        <span>CONFIRMAR Y FINALIZAR</span>
+                        <span t-if="canConfirm">→</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </t>
+
+</templates>

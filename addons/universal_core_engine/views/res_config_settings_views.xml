@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_universal_core" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.universal.core</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="10"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Universal Core" string="Universal Core" name="universal_core_engine">
+                    <block title="Diseño y Reportes" name="universal_design_setting_container">
+                        <setting string="Formato de Papel" help="Define el tamaño de papel para los reportes PDF.">
+                            <field name="universal_print_format" widget="radio"/>
+                        </setting>
+                        <setting string="Colores Corporativos" help="Personaliza la apariencia del sistema.">
+                            <group>
+                                <field name="universal_primary_color" widget="color"/>
+                                <field name="universal_secondary_color" widget="color"/>
+                            </group>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_universal_core_config" model="ir.actions.act_window">
+        <field name="name">Ajustes Universal Core</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module' : 'universal_core_engine'}</field>
+    </record>
+
+    <menuitem id="menu_universal_core_settings"
+        name="Ajustes Core"
+        parent="base.menu_administration"
+        action="action_universal_core_config"
+        sequence="0"/>
+</odoo>

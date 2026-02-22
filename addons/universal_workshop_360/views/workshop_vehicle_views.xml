@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Search View -->
+    <record id="view_workshop_vehicle_search" model="ir.ui.view">
+        <field name="name">workshop.vehicle.search</field>
+        <field name="model">workshop.vehicle</field>
+        <field name="arch" type="xml">
+            <search string="Búsqueda Vehículos">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="brand"/>
+                <field name="model"/>
+                <group>
+                     <filter string="Marca" name="group_by_brand" context="{'group_by': 'brand'}"/>
+                     <filter string="Propietario" name="group_by_partner" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Kanban View -->
+    <record id="view_workshop_vehicle_kanban" model="ir.ui.view">
+        <field name="name">workshop.vehicle.kanban</field>
+        <field name="model">workshop.vehicle</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="id"/>
+                <field name="image_128"/>
+                <field name="name"/>
+                <field name="brand"/>
+                <field name="model"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click">
+                            <div class="o_kanban_image">
+                                <field name="image_128" widget="image" options="{'preview_image': 'image_128'}"/>
+                            </div>
+                            <div class="oe_kanban_details">
+                                <strong class="o_kanban_record_title">
+                                    <field name="brand"/> <field name="model"/>
+                                </strong>
+                                <div><field name="name"/></div>
+                                <div><field name="partner_id"/></div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- List View -->
+    <record id="view_workshop_vehicle_tree" model="ir.ui.view">
+        <field name="name">workshop.vehicle.list</field>
+        <field name="model">workshop.vehicle</field>
+        <field name="arch" type="xml">
+            <list string="Vehículos">
+                <field name="name"/>
+                <field name="brand"/>
+                <field name="model"/>
+                <field name="year"/>
+                <field name="partner_id"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_workshop_vehicle_form" model="ir.ui.view">
+        <field name="name">workshop.vehicle.form</field>
+        <field name="model">workshop.vehicle</field>
+        <field name="arch" type="xml">
+            <form string="Vehículo">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_orders" type="object" class="oe_stat_button" icon="fa-wrench">
+                            <field name="order_count" string="Órdenes" widget="statinfo"/>
+                        </button>
+                    </div>
+                    <field name="image_128" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Placa / Matrícula"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Información Básica">
+                            <field name="brand"/>
+                            <field name="model"/>
+                            <field name="year" options="{'format': 0}"/>
+                            <field name="color"/>
+                        </group>
+                        <group string="Seguimiento Técnico">
+                            <field name="partner_id"/>
+                            <field name="vin_sn"/>
+                            <field name="engine_number"/>
+                            <field name="last_mileage"/>
+                            <field name="total_maintenance_cost" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Historial de Órdenes" name="history">
+                            <field name="order_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="name"/>
+                                    <field name="mechanic_id"/>
+                                    <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'done'"/>
+                                    <field name="amount_total" sum="Total Histórico"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notas Técnicas">
+                            <field name="notes" placeholder="Detalles adicionales..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_workshop_vehicle" model="ir.actions.act_window">
+        <field name="name">Vehículos</field>
+        <field name="res_model">workshop.vehicle</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Registra el primer vehículo del taller.</p>
+        </field>
+    </record>
+
+    <!-- Menus -->
+    <menuitem id="menu_workshop_root"
+        name="Taller 360"
+        web_icon="universal_workshop_360,static/description/icon.png"
+        sequence="30"/>
+
+    <menuitem id="menu_workshop_vehicle"
+        name="Vehículos"
+        parent="menu_workshop_root"
+        action="action_workshop_vehicle"
+        sequence="10"/>
+</odoo>

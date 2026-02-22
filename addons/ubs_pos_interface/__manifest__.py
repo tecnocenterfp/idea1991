@@ -1,0 +1,27 @@
+# -*- coding: utf-8 -*-
+{
+    'name': 'UBS POS Interface',
+    'version': '19.0.1.0.17',
+    'category': 'Point of Sale',
+    'summary': 'Interfaz POS de alto rendimiento con soporte de doble moneda nativa para tablets',
+    'author': 'UBS',
+    'depends': ['point_of_sale', 'web', 'sale'],
+    'installable': True,
+    'application': False,
+    'license': 'LGPL-3',
+    'data': [
+        'security/ir.model.access.csv',
+        'views/pos_config_views.xml',
+        'views/res_partner_views.xml',
+        'views/ubs_pos_coupon_views.xml',
+        'views/templates.xml',
+        'views/assets.xml',
+        'views/ubs_pos_customer_balances_views.xml',
+        'wizard/ubs_sales_report_wizard_view.xml',
+        'report/ubs_sales_report.xml',
+        'report/ubs_sales_report_templates.xml',
+        'wizard/ubs_loyalty_report_wizard_view.xml',
+        'report/ubs_loyalty_report.xml',
+        'report/ubs_loyalty_report_templates.xml',
+    ],
+}

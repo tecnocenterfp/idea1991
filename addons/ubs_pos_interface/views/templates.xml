@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Main entry point: full-page SPA shell -->
+    <template id="pos_interface_index" name="UBS POS Interface">&lt;!DOCTYPE html&gt;
+        <html class="h-full">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+                <title t-out="(config_name or 'POS') + ' — UBS POS Interface'"/>
+
+                <!-- PWA Metadatas -->
+                <link rel="manifest" href="/pos/manifest.webmanifest" crossorigin="use-credentials"/>
+                <link rel="apple-touch-icon" href="/web/static/img/odoo-icon-ios.png"/>
+                <meta name="theme-color" content="#4f46e5"/>
+
+                <!-- Odoo 19 Base Environment -->
+                <script type="text/javascript">
+                    window.odoo = <t t-out="json.dumps({
+                        'csrf_token': request.csrf_token(None),
+                        '__session_info__': session_info,
+                        'pos_config_id': config_id,
+                        'pos_session_id': session_id,
+                        'debug': debug,
+                    })"/>;
+                    // Mock backend menus promise for standard Odoo services
+                    window.odoo.loadMenusPromise = Promise.resolve();
+                </script>
+
+                <!-- Fonts -->
+                <link rel="preconnect" href="https://fonts.googleapis.com"/>
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+                <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+                <!-- FontAwesome for icons (CDN fallback) -->
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"/>
+
+                <!-- Local Tailwind Configuration -->
+                <script src="/ubs_pos_interface/static/lib/tailwind.js"></script>
+                <script>
+                    tailwind.config = {
+                        darkMode: 'class',
+                        theme: {
+                            extend: {
+                                colors: {
+                                    accent: '#6366f1',
+                                    'accent-dark': '#4f46e5',
+                                }
+                            }
+                        }
+                    }
+                </script>
+
+                <t t-call-assets="ubs_pos_interface.main_v54" t-css="True" t-js="False"/>
+            </head>
+            <body class="ubs-pos-page overflow-hidden bg-gray-50 dark:bg-gray-950 h-full m-0">
+                <!-- App mount point -->
+                <div id="ubs_pos_root"
+                     t-att-data-config-id="config_id"
+                     t-att-data-session-id="session_id"
+                     class="h-full flex flex-col"/>
+
+                <!-- JS bundle -->
+                <t t-call-assets="ubs_pos_interface.main_v54" t-css="False" t-js="True"/>
+            </body>
+        </html>
+    </template>
+
+    <!-- Fallback page when no active session exists -->
+    <template id="no_session" name="UBS POS — Sin Sesión">
+        <t t-call="web.layout">
+            <t t-set="title">Sin sesión activa</t>
+            <div class="flex items-center justify-center h-screen bg-gray-100">
+                <div class="text-center p-8 bg-white rounded-2xl shadow-xl max-w-md">
+                    <div class="text-6xl mb-4">🔒</div>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">Sin Sesión Activa</h1>
+                    <p class="text-gray-500 mb-6">
+                        No hay una sesión POS abierta para
+                        <strong t-esc="config.name"/>.
+                    </p>
+                    <a t-attf-href="/odoo/point-of-sale/configuration/#{config.id}"
+                       class="inline-block bg-indigo-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-indigo-700 transition">
+                        Abrir Sesión en Odoo
+                    </a>
+                </div>
+            </div>
+        </t>
+    </template>
+    
+</odoo>

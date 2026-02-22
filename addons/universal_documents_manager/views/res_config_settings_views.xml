@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_documents" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.documents</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Gestor Documental" string="Gestor Documental" name="universal_documents_manager">
+                    <block title="Archivado" name="universal_docs_archiving_container">
+                        <setting string="Auto-Archivar" help="Archivar automáticamente documentos muy antiguos.">
+                            <field name="universal_docs_clean_archived"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_documents_config" model="ir.actions.act_window">
+        <field name="name">Ajustes Documentos</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module' : 'universal_documents_manager'}</field>
+    </record>
+
+    <menuitem id="menu_documents_config"
+        name="Ajustes Generales"
+        parent="menu_documents_config_root"
+        action="action_documents_config"
+        sequence="50"/>
+</odoo>

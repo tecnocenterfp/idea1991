@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Document Type List -->
+    <record id="view_document_type_tree" model="ir.ui.view">
+        <field name="name">universal.document.type.tree</field>
+        <field name="model">universal.document.type</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="check_expiration"/>
+                <field name="notify_before_days"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_document_type" model="ir.actions.act_window">
+        <field name="name">Tipos de Documento</field>
+        <field name="res_model">universal.document.type</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Document Record Search -->
+    <!--
+    <record id="view_document_record_search" model="ir.ui.view">
+        <field name="name">universal.document.record.search</field>
+        <field name="model">universal.document.record</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="document_type_id"/>
+                <filter string="Por Vencer" name="expiring" domain="[('state', '=', 'expiring')]"/>
+                <filter string="Vencidos" name="expired" domain="[('state', '=', 'expired')]"/>
+                <group expand="0" string="Agrupar Por">
+                    <filter string="Tipo" name="group_by_type" context="{'group_by': 'document_type_id'}"/>
+                    <filter string="Estado" name="group_by_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    -->
+
+    <!-- Document Record Tree -->
+    <record id="view_document_record_tree" model="ir.ui.view">
+        <field name="name">universal.document.record.tree</field>
+        <field name="model">universal.document.record</field>
+        <field name="arch" type="xml">
+            <list string="Gestor Documental" decoration-danger="state == 'expired'" decoration-warning="state == 'expiring'" decoration-success="state == 'valid'">
+                <field name="name"/>
+                <field name="document_type_id"/>
+                <field name="partner_id"/>
+                <field name="expiration_date"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Document Record Form -->
+    <record id="view_document_record_form" model="ir.ui.view">
+        <field name="name">universal.document.record.form</field>
+        <field name="model">universal.document.record</field>
+        <field name="arch" type="xml">
+            <form string="Documento">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Referencia / Número"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="document_type_id"/>
+                            <field name="partner_id"/>
+                            <field name="file" filename="filename"/>
+                            <field name="filename" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="issue_date"/>
+                            <field name="expiration_date"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_document_record" model="ir.actions.act_window">
+        <field name="name">Documentos</field>
+        <field name="res_model">universal.document.record</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Menus -->
+    <menuitem id="menu_documents_root"
+        name="Gestor Documental"
+        web_icon="universal_documents_manager,static/description/icon.png"
+        sequence="40"/>
+
+    <menuitem id="menu_documents_list"
+        name="Documentos"
+        parent="menu_documents_root"
+        action="action_document_record"
+        sequence="10"/>
+
+    <menuitem id="menu_documents_config_root"
+        name="Configuración"
+        parent="menu_documents_root"
+        sequence="100"/>
+
+    <menuitem id="menu_documents_types"
+        name="Tipos de Documento"
+        parent="menu_documents_config_root"
+        action="action_document_type"
+        sequence="10"/>
+</odoo>

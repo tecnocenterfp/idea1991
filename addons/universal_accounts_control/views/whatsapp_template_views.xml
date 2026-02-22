@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_universal_whatsapp_template_tree" model="ir.ui.view">
+        <field name="name">universal.whatsapp.template.tree</field>
+        <field name="model">universal.whatsapp.template</field>
+        <field name="arch" type="xml">
+            <list string="Plantillas de WhatsApp">
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_universal_whatsapp_template_form" model="ir.ui.view">
+        <field name="name">universal.whatsapp.template.form</field>
+        <field name="model">universal.whatsapp.template</field>
+        <field name="arch" type="xml">
+            <form string="Plantilla de WhatsApp">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="bg-danger" invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="active" invisible="1"/>
+                            <field name="name"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Mensaje">
+                            <field name="body" nolabel="1" placeholder="Ej: Hola {{partner_name}}, tu recibo {{invoice_name}} por un monto de {{amount_residual}} {{currency_symbol}} está pendiente de pago. ¡Gracias por preferirnos!"/>
+                            <div class="text-muted mt-2">
+                                <strong>Variables disponibles:</strong>
+                                <ul>
+                                    <li><code>{{partner_name}}</code>: Nombre del Cliente</li>
+                                    <li><code>{{amount_residual}}</code>: Monto Adeudado</li>
+                                    <li><code>{{currency_symbol}}</code>: Símbolo de la Moneda ($ o Bs)</li>
+                                    <li><code>{{invoice_name}}</code>: Número o Referencia del Recibo</li>
+                                    <li><code>{{company_name}}</code>: Nombre de la Compañía (multipistons)</li>
+                                </ul>
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_universal_whatsapp_template" model="ir.actions.act_window">
+        <field name="name">Plantillas de WhatsApp</field>
+        <field name="res_model">universal.whatsapp.template</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_accounts_control_whatsapp_templates"
+        name="Plantillas de WhatsApp"
+        parent="menu_accounts_control_config"
+        action="action_universal_whatsapp_template"
+        sequence="50"/>
+</odoo>

@@ -1,0 +1,49 @@
+<t t-name="ubs_pos_v5.Notification" owl="1">
+    <div t-if="store.ui.notification" 
+         class="fixed inset-0 flex items-center justify-center z-[9999] px-4 pointer-events-none">
+        
+        <!-- Overlay blur -->
+        <div class="bg-gray-950/60 backdrop-blur-md absolute inset-0 pointer-events-auto transition-all animate-in fade-in duration-500" t-on-click="() => store.ui.notification = null"/>
+        
+        <!-- Modal Container -->
+        <div class="bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl rounded-[3rem] shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] p-10 max-w-sm w-full relative pointer-events-auto transform animate-in zoom-in-95 fade-in slide-in-from-bottom-10 duration-500 ease-out border border-white/20 dark:border-gray-800">
+            <div class="text-center">
+                <!-- Icon Area with Pulsing Effect -->
+                <div class="relative w-28 h-28 mx-auto mb-10">
+                    <t t-if="store.ui.notification.type === 'error'">
+                        <div class="absolute inset-0 bg-red-500/20 rounded-full animate-ping duration-[2000ms]"/>
+                        <div class="relative w-full h-full bg-red-500 rounded-full flex items-center justify-center text-white text-5xl shadow-2xl shadow-red-500/40">
+                            <span class="font-light">✕</span>
+                        </div>
+                    </t>
+                    
+                    <t t-if="store.ui.notification.type === 'success'">
+                        <div class="absolute inset-0 bg-emerald-500/20 rounded-full animate-ping duration-[2000ms]"/>
+                        <div class="relative w-full h-full bg-emerald-500 rounded-full flex items-center justify-center text-white text-5xl shadow-2xl shadow-emerald-500/40">
+                            <span class="font-light">✓</span>
+                        </div>
+                    </t>
+                    
+                    <t t-if="store.ui.notification.type === 'info'">
+                        <div class="absolute inset-0 bg-indigo-500/20 rounded-full animate-ping duration-[2000ms]"/>
+                        <div class="relative w-full h-full bg-indigo-500 rounded-full flex items-center justify-center text-white text-5xl shadow-2xl shadow-indigo-500/40">
+                            <span class="font-serif italic font-bold">i</span>
+                        </div>
+                    </t>
+                </div>
+                
+                <h3 class="text-3xl font-black text-gray-900 dark:text-white mb-4 tracking-tight" 
+                    t-esc="store.ui.notification.title || (store.ui.notification.type === 'error' ? '¡Atención!' : '¡Excelente!')"/>
+                
+                <div class="bg-gray-50/50 dark:bg-gray-800/40 rounded-[2rem] p-6 mb-10 border border-gray-100/50 dark:border-gray-700/50">
+                    <p class="text-gray-600 dark:text-gray-300 font-bold text-lg leading-relaxed" t-esc="store.ui.notification.message"/>
+                </div>
+                
+                <button t-on-click="() => store.ui.notification = null"
+                        class="w-full py-6 bg-gray-950 dark:bg-indigo-600 hover:bg-indigo-700 dark:hover:bg-indigo-500 hover:scale-[1.02] active:scale-95 text-white rounded-2xl font-black text-xl transition-all shadow-2xl shadow-gray-400/20 dark:shadow-indigo-900/40">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+</t>

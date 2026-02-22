@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_accounts_control" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.accounts.control</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Control de Cuentas" string="Control de Cuentas" name="universal_accounts_control">
+                    <block title="Semáforo de Morosidad" name="universal_traffic_light_setting_container">
+                        <setting string="Umbrales de Alerta" help="Define cuándo las facturas cambian de color.">
+                            <group>
+                                <field name="universal_yellow_alert_days"/>
+                                <field name="universal_red_alert_days"/>
+                            </group>
+                        </setting>
+                    </block>
+                    <block title="Políticas de Crédito">
+                        <setting string="Nuevos Clientes" help="Límite automático al crear un cliente.">
+                            <field name="universal_default_credit_limit"/>
+                        </setting>
+                    </block>
+                    <block title="Integración con WhatsApp" name="universal_whatsapp_setting_container">
+                        <setting string="Recordatorios por WhatsApp" help="Habilita el botón de WhatsApp en el Semáforo de Morosidad para clientes que tengan número de teléfono." id="whatsapp_reminder_setting">
+                            <field name="universal_whatsapp_enabled"/>
+                            <div class="content-group" invisible="not universal_whatsapp_enabled">
+                                <div class="mt16">
+                                    <label for="universal_default_wa_template_id" class="o_light_label"/>
+                                    <field name="universal_default_wa_template_id" class="oe_inline"/>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_accounts_control_config" model="ir.actions.act_window">
+        <field name="name">Ajustes Control de Cuentas</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module' : 'universal_accounts_control'}</field>
+    </record>
+
+    <record id="action_accounts_control_invoices" model="ir.actions.act_window">
+        <field name="name">Facturas (Semáforo de Morosidad)</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('move_type', '=', 'out_invoice')]</field>
+        <field name="context">{'module' : 'universal_accounts_control', 'search_default_posted': 1}</field>
+    </record>
+
+    <record id="action_accounts_control_bills" model="ir.actions.act_window">
+        <field name="name">Facturas de Proveedores (Payables)</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('move_type', '=', 'in_invoice')]</field>
+        <field name="context">{'module' : 'universal_accounts_control', 'search_default_posted': 1}</field>
+    </record>
+
+    <menuitem id="menu_accounts_control_root"
+        name="Control de Cuentas"
+        web_icon="universal_accounts_control,static/description/icon.png"
+        sequence="15"/>
+
+    <menuitem id="menu_accounts_control_invoices"
+        name="Facturas de Clientes"
+        parent="menu_accounts_control_root"
+        action="action_accounts_control_invoices"
+        sequence="10"/>
+
+    <menuitem id="menu_accounts_control_bills"
+        name="Facturas de Proveedores"
+        parent="menu_accounts_control_root"
+        action="action_accounts_control_bills"
+        sequence="20"/>
+
+    <menuitem id="menu_accounts_control_config"
+        name="Configuración"
+        parent="menu_accounts_control_root"
+        action="action_accounts_control_config"
+        sequence="100"/>
+</odoo>

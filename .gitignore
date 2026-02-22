@@ -1,0 +1,12 @@
+node_modules/
+*.pyc
+__pycache__/
+.env
+odoo-db-data/
+odoo-web-data/
+.DS_Store
+*.log
+odoo/
+.git/
+# No ignoramos .git del root, pero si hay submodulos o carpetas .git internas
+**/ .git

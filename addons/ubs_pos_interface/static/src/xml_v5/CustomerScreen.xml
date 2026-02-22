@@ -1,0 +1,139 @@
+<templates xml:space="preserve">
+    <t t-name="ubs_pos_v5.CustomerScreen" owl="1">
+        <t t-set="classes" t-value="props.isEmbedded ? 'flex flex-col h-full overflow-hidden' : 'fixed inset-0 bg-gray-950/60 z-50 flex items-center justify-center p-4 backdrop-blur-md transition-all duration-500 animate-in fade-in'"/>
+        
+        <div t-att-class="classes">
+            <div t-att-class="props.isEmbedded ? 'flex-1 flex flex-col overflow-hidden' : 'bg-white dark:bg-gray-800 w-full max-w-4xl h-[80vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up'">
+                <!-- Header -->
+                <div t-if="!props.isEmbedded" class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center bg-gray-50 dark:bg-gray-900">
+                    <h2 class="text-2xl font-black text-gray-800 dark:text-gray-100 uppercase tracking-tight">
+                        Seleccionar Cliente
+                    </h2>
+                    <button t-on-click="props.onClose" 
+                            class="w-12 h-12 flex items-center justify-center rounded-2xl bg-white dark:bg-gray-800 hover:bg-gray-100 text-gray-400 transition-all active:scale-95 shadow-sm">
+                        ✕
+                    </button>
+                </div>
+
+                <!-- Search (only in list mode) -->
+                <div t-if="state.mode === 'list'" class="p-6 bg-white dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
+                    <div class="relative group">
+                        <span class="absolute left-4 top-4 text-gray-400 group-focus-within:text-indigo-500 transition-colors">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </span>
+                        <input type="text" 
+                               t-model="state.searchQuery"
+                               class="w-full pl-12 pr-6 py-4 rounded-2xl border-0 bg-gray-50 dark:bg-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-lg placeholder-gray-400 transition-all"
+                               placeholder="Buscar por nombre, cédula, email o teléfono..." 
+                               autofocus="autofocus" />
+                    </div>
+                </div>
+
+                <!-- List / Create Form -->
+                <div class="flex-1 overflow-y-auto p-6 bg-gray-50 dark:bg-gray-900">
+                    <t t-if="state.mode === 'list'">
+                        <div class="grid grid-cols-1 gap-3">
+                            <t t-foreach="filteredPartners" t-as="partner" t-key="partner.id">
+                                <div t-on-click="() => this.selectPartner(partner)"
+                                     class="flex items-center justify-between p-5 bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-800 border-2 border-transparent cursor-pointer transition-all active:scale-[0.98] group">
+                                    <div class="flex items-center gap-4">
+                                        <div class="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-500 font-black text-xl">
+                                            <t t-esc="partner.name[0].toUpperCase()"/>
+                                        </div>
+                                        <div>
+                                            <div class="font-black text-gray-800 dark:text-gray-100 text-lg" t-esc="partner.name"/>
+                                            <div class="text-xs font-bold text-gray-400 uppercase tracking-widest flex flex-wrap gap-4 mt-1">
+                                                <span t-if="partner.universal_id_number" class="flex items-center gap-1">🆔 <t t-esc="partner.universal_id_type?.toUpperCase()"/>: <t t-esc="partner.universal_id_number"/></span>
+                                                <span t-if="partner.email" class="flex items-center gap-1">📧 <t t-esc="partner.email"/></span>
+                                                <span t-if="partner.phone" class="flex items-center gap-1">📞 <t t-esc="partner.phone"/></span>
+                                                <span t-if="partner.ubs_loyalty_points" class="flex items-center gap-1 text-indigo-500">💎 <t t-esc="partner.ubs_loyalty_points.toFixed(0)"/> Puntos</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button t-on-click="(ev) => this.archivePartner(ev, partner)"
+                                                class="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-900/30 flex items-center justify-center text-rose-500 hover:bg-rose-500 hover:text-white transition-all active:scale-90"
+                                                title="Eliminar/Archivar Cliente">
+                                            <i class="fa fa-trash"/>
+                                        </button>
+                                        <div class="w-10 h-10 rounded-full bg-gray-50 dark:bg-gray-900 flex items-center justify-center text-gray-300 group-hover:text-indigo-500 transition-colors">
+                                            →
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                            <div t-if="filteredPartners.length === 0" class="text-center py-12">
+                                <div class="text-4xl mb-4">🔍</div>
+                                <p class="text-gray-400 font-bold">No se encontraron clientes que coincidan.</p>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <!-- Creation Form -->
+                        <div class="max-w-md mx-auto bg-white dark:bg-gray-800 p-8 rounded-[32px] shadow-xl border border-gray-100 dark:border-gray-800 flex flex-col gap-6 animate-slide-up">
+                            <h3 class="text-xl font-black text-gray-800 dark:text-gray-100 uppercase tracking-tight">Nuevo Cliente</h3>
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Nombre Completo *</label>
+                                <input type="text" t-model="state.newPartner.name" 
+                                       class="w-full p-4 rounded-2xl bg-gray-50 dark:bg-gray-900 border-0 focus:ring-2 focus:ring-indigo-500 text-gray-800 dark:text-white font-bold"
+                                       placeholder="Ej: Inversiones Victoriaa" autofocus="autofocus"/>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Tipo Doc.</label>
+                                    <select t-model="state.newPartner.idType"
+                                            class="w-full p-4 rounded-2xl bg-gray-50 dark:bg-gray-900 border-0 focus:ring-2 focus:ring-indigo-500 text-gray-800 dark:text-white font-bold h-[58px]">
+                                        <option value="cedula">Cédula</option>
+                                        <option value="rif">RIF</option>
+                                        <option value="passport">Pasaporte</option>
+                                        <option value="license">Licencia</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Número Doc.</label>
+                                    <input type="text" t-model="state.newPartner.idNumber" 
+                                           class="w-full p-4 rounded-2xl bg-gray-50 dark:bg-gray-900 border-0 focus:ring-2 focus:ring-indigo-500 text-gray-800 dark:text-white font-bold"
+                                           placeholder="Ej: 25.123.456"/>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Teléfono</label>
+                                <input type="tel" t-model="state.newPartner.phone" 
+                                       class="w-full p-4 rounded-2xl bg-gray-50 dark:bg-gray-900 border-0 focus:ring-2 focus:ring-indigo-500 text-gray-800 dark:text-white font-bold"
+                                       placeholder="+58..."/>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Email</label>
+                                <input type="email" t-model="state.newPartner.email" 
+                                       class="w-full p-4 rounded-2xl bg-gray-50 dark:bg-gray-900 border-0 focus:ring-2 focus:ring-indigo-500 text-gray-800 dark:text-white font-bold"
+                                       placeholder="compras@cliente.com"/>
+                            </div>
+                            <div class="flex gap-4 mt-6">
+                                <button t-on-click="() => state.mode = 'list'"
+                                        class="flex-1 py-4 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-bold rounded-2xl active:scale-95 transition-all">
+                                    Cancelar
+                                </button>
+                                <button t-on-click="saveNewCustomer" t-att-disabled="state.saving"
+                                        class="flex-1 py-4 bg-indigo-600 text-white font-black rounded-2xl shadow-lg active:scale-95 transition-all disabled:opacity-50">
+                                    <t t-if="state.saving">Guardando...</t>
+                                    <t t-else="">Guardar Cliente</t>
+                                </button>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+
+                <!-- Footer / Create New (only in list mode) -->
+                <div t-if="state.mode === 'list'" class="p-6 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 flex justify-end">
+                    <button t-on-click="onNewCustomer"
+                            class="px-8 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-black shadow-xl flex items-center gap-3 active:scale-95 transition-all">
+                        <span class="text-xl">+</span>
+                        Crear Nuevo Cliente
+                    </button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

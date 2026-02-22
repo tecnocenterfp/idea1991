@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List View for Customer Balances -->
+    <record id="view_ubs_pos_customer_balances_list" model="ir.ui.view">
+        <field name="name">ubs.pos.customer.balances.list</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <list string="Saldos de Clientes" create="false" edit="false" delete="false" sample="1">
+                <field name="name" string="Cliente"/>
+                <field name="phone" string="Teléfono" optional="show"/>
+                <field name="email" string="Correo Electrónico" optional="hide"/>
+                <field name="vat" string="RIF/Cédula" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="credit" string="Saldo Adeudado" widget="monetary" options="{'currency_field': 'currency_id'}" decoration-danger="credit &gt; 0" sum="Total Adeudado"/>
+                <field name="credit_limit" string="Límite de Crédito" widget="monetary" options="{'currency_field': 'currency_id'}" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Window Action -->
+    <record id="action_ubs_pos_customer_balances" model="ir.actions.act_window">
+        <field name="name">Saldos de Clientes</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_ubs_pos_customer_balances_list"/>
+        <field name="domain">[('credit', '&gt;', 0)]</field>
+        <field name="context">{'search_default_customer': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                ¡No hay clientes con saldos pendientes!
+            </p>
+            <p>
+                Los clientes con facturas a crédito pendientes de pago aparecerán aquí.
+            </p>
+        </field>
+    </record>
+
+    <!-- Submenu in POS -> Reports -->
+    <menuitem id="menu_ubs_pos_customer_balances"
+              name="Saldos de Clientes"
+              action="action_ubs_pos_customer_balances"
+              parent="point_of_sale.menu_point_rep"
+              sequence="30"/>
+</odoo>

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <!-- ═══════════════════════════════════════════════════════
+         PosInterface — Root layout: Navbar + 70/30 columns
+         ═══════════════════════════════════════════════════════ -->
+    <t t-name="ubs_pos_v5.PosInterface">
+        <div class="ubs-pos flex flex-col h-screen bg-gray-50 dark:bg-gray-950 transition-colors duration-300 select-none">
+
+            <!-- ── Navbar ──────────────────────────────────────── -->
+            <nav class="flex items-center justify-between px-4 py-2 bg-white dark:bg-gray-900 shadow-sm border-b border-gray-200 dark:border-gray-800 z-10 flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl font-black text-indigo-600 tracking-tight">UBS POS</span>
+                    <div class="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl ml-2">
+                        <t t-foreach="store.orders" t-as="order" t-key="order.id">
+                            <div class="flex items-center group">
+                                <button t-on-click="() => store.selectOrder(order_index)"
+                                        t-attf-class="px-4 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 #{store.selectedOrderIndex === order_index ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm scale-105' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}">
+                                    <span t-esc="order.cart.name"/>
+                                </button>
+                                <!-- Close order button (only if more than 1) -->
+                                <button t-if="store.orders.length > 1"
+                                        t-on-click.stop="() => store.removeOrder(order_index)"
+                                        class="w-4 h-4 -ml-2 translate-x-[-50%] opacity-0 group-hover:opacity-100 hover:bg-rose-100 hover:text-rose-600 rounded-full flex items-center justify-center text-[8px] transition-all bg-white dark:bg-gray-700 shadow-sm border border-gray-100 dark:border-gray-600">
+                                    ✕
+                                </button>
+                            </div>
+                        </t>
+                        <button t-on-click="() => store.addOrder()"
+                                class="w-8 h-8 rounded-lg flex items-center justify-center bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white transition-all">
+                            <i class="fa fa-plus text-xs"/>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <!-- Clock -->
+                    <span class="text-sm text-gray-500 dark:text-gray-400 font-mono hidden sm:block" id="ubs-clock"/>
+                    <!-- Currency badge -->
+                    <t t-if="store.hasSecondary">
+                        <span class="text-xs bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 px-3 py-1 rounded-full font-bold shadow-sm flex items-center gap-1">
+                            <i class="fa fa-refresh text-xs opacity-50"/>
+                            1 <t t-esc="store.baseSym"/> = <t t-esc="store.secRate.toFixed(2)"/> <t t-esc="store.secSym"/>
+                        </span>
+                    </t>
+                    <!-- Cash Moves -->
+                    <div class="flex items-center gap-1.5 p-1 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                        <button t-on-click="() => store.ui.refundModalOpen = true"
+                                class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-indigo-600 hover:bg-white dark:text-gray-400 dark:hover:bg-gray-700 transition-all">
+                            <i class="fa fa-undo"/>
+                            <span>Devoluciones</span>
+                        </button>
+                        <button t-on-click="() => store.ui.reportOpen = true"
+                                class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-indigo-600 hover:bg-white dark:text-gray-400 dark:hover:bg-gray-700 transition-all">
+                            <i class="fa fa-file-text-o"/>
+                            <span>Reportes</span>
+                        </button>
+                        <button t-on-click="() => store.ui.cashMoveOpen = true"
+                                class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-indigo-600 hover:bg-white dark:text-gray-400 dark:hover:bg-gray-700 transition-all">
+                            <i class="fa fa-exchange"/>
+                            <span>Efectivo</span>
+                        </button>
+                    </div>
+                    <button t-on-click="() => this.requestCashMove('out')"
+                                class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-lg active:scale-95 group"
+                                title="Salida de Efectivo">
+                            <i class="fa fa-minus-circle text-sm group-hover:rotate-180 transition-transform duration-300"/>
+                            <span class="text-[10px] font-black uppercase tracking-tighter">Egreso</span>
+                        </button>
+                        <button t-on-click="requestCloseSession"
+                                class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gray-600 hover:bg-gray-700 text-white transition-all shadow-lg active:scale-95"
+                                title="Cierre de Caja">
+                            <i class="fa fa-lock text-sm"/>
+                            <span class="text-[10px] font-black uppercase tracking-tighter">Cerrar</span>
+                        </button>
+
+                    <!-- Dark mode toggle -->
+                    <button t-on-click="toggleDarkMode"
+                            class="w-9 h-9 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-lg hover:scale-110 transition-all">
+                        <t t-esc="themeBtnLabel"/>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- ── Main Area: 70/30 split ──────────────────────── -->
+            <div class="flex flex-1 overflow-hidden">
+                <!-- Left: Product Catalog (70%) -->
+                <div class="flex-1 min-w-0 overflow-hidden border-r border-gray-200 dark:border-gray-800">
+                    <ProductGrid/>
+                </div>
+                <!-- Right: Cart + Order Actions (30%) -->
+                <div class="w-80 xl:w-96 2xl:w-[420px] flex flex-col bg-white dark:bg-gray-900">
+                    <Cart/>
+                </div>
+            </div>
+
+            <!-- ── Payment Panel Overlay ───────────────────────── -->
+            <t t-if="isPaymentOpen">
+                <div class="fixed inset-0 z-50 flex items-end bg-gray-950/40 backdrop-blur-sm transition-all duration-300">
+                    <div class="w-full animate-slide-up">
+                        <PaymentPanel/>
+                    </div>
+                </div>
+            </t>
+
+            <!-- ── Customer Screen Overlay ─────────────────────── -->
+            <t t-if="isCustomerScreenOpen">
+                <CustomerScreen onSelect.bind="onSelectPartner" onClose.bind="closeCustomerScreen"/>
+            </t>
+
+            <!-- ── Line Edit Modal ─────────────────────────────── -->
+            <t t-if="selectedLine">
+                <LineEditModal line="selectedLine" onClose.bind="closeLineEdit"/>
+            </t>
+
+            <!-- ── Session Report ──────────────────────────────── -->
+            <t t-if="store.ui.reportOpen">
+                <ReportModal onClose="() => store.ui.reportOpen = false"/>
+            </t>
+ 
+            <!-- ── Refund System ────────────────────────────────── -->
+            <t t-if="store.ui.refundModalOpen">
+                <RefundOrderModal onClose="() => store.ui.refundModalOpen = false"/>
+            </t>
+
+            <!-- ── Product Config ────────────────────────────────── -->
+            <t t-if="store.ui.selectedProduct">
+                <ProductConfigModal product="store.ui.selectedProduct" 
+                                    onClose="() => store.ui.selectedProduct = null"/>
+            </t>
+
+            <!-- ── Welcome Screen ──────────────────────────────── -->
+            <t t-if="store.cart and !store.cart.isInitialized and store.cashControl.state !== 'opening_control'">
+                <WelcomeScreen onProceed="() => {}"/>
+            </t>
+
+            <!-- ── Cash Opening Popup ──────────────────────────── -->
+            <t t-if="store.cashControl.state === 'opening_control'">
+                <CashOpeningPopup/>
+            </t>
+
+            <!-- ── Cash Move Popup ─────────────────────────────── -->
+            <t t-if="state.cashMoveType">
+                <CashMovePopup type="state.cashMoveType" 
+                               onClose="() => state.cashMoveType = null"/>
+            </t>
+
+            <!-- ── Close Session Popup ────────────────────────── -->
+            <t t-if="state.showCloseSession">
+                <CloseSessionPopup onClose="() => state.showCloseSession = false"/>
+            </t>
+
+            <!-- ── Password Modal ──────────────────────────────── -->
+            <t t-if="store.ui.passwordModal.isOpen">
+                <PasswordModal/>
+            </t>
+
+            <!-- ── Change Modal (UBS) ───────────────────────────── -->
+            <t t-if="store.ui.changeModal.isOpen">
+                <ChangeModal/>
+            </t>
+
+            <!-- ── Global Notifications ────────────────────────── -->
+            <Notification/>
+        </div>
+    </t>
+
+</templates>

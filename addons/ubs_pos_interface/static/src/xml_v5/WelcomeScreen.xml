@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ubs_pos_v5.WelcomeScreen" owl="1">
+        <div class="fixed inset-0 bg-gray-50 dark:bg-gray-950 z-[100] flex flex-col items-center justify-center p-6 animate-fade-in">
+            
+            <!-- Step Indicators -->
+            <div class="flex gap-4 mb-12">
+                <div class="w-12 h-12 rounded-full flex items-center justify-center font-black transition-all shadow-lg"
+                     t-att-class="state.step === 1 ? 'bg-indigo-600 text-white scale-110' : 'bg- emerald-500 text-white'">
+                    <t t-if="state.step > 1">✓</t>
+                    <t t-else="">1</t>
+                </div>
+                <div class="w-12 h-1 pt-6 flex items-center">
+                    <div class="h-1 w-full bg-gray-200 dark:bg-gray-800 rounded-full">
+                        <div class="h-1 bg-indigo-600 rounded-full transition-all duration-500"
+                             t-att-style="state.step > 1 ? 'width: 100%' : 'width: 0%'"/>
+                    </div>
+                </div>
+                <div class="w-12 h-12 rounded-full flex items-center justify-center font-black transition-all shadow-lg"
+                     t-att-class="state.step === 2 ? 'bg-indigo-600 text-white scale-110' : 'bg-gray-200 dark:bg-gray-800 text-gray-400'">
+                    2
+                </div>
+            </div>
+
+            <!-- Header -->
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-black text-gray-800 dark:text-gray-100 mb-2">¡Bienvenido a UBS POS!</h1>
+                <p class="text-gray-400 font-bold uppercase tracking-widest text-sm" t-if="state.step === 1">Seleccione el cliente para iniciar la orden</p>
+                <p class="text-gray-400 font-bold uppercase tracking-widest text-sm" t-if="state.step === 2">Seleccione el tipo de pago preferido</p>
+            </div>
+
+            <!-- Content -->
+            <div class="w-full max-w-5xl bg-white dark:bg-gray-900 rounded-[40px] shadow-2xl p-8 border border-gray-100 dark:border-gray-800 min-h-[500px] flex flex-col overflow-hidden animate-slide-up">
+                
+                <!-- STEP 1: Customer Selection -->
+                <t t-if="state.step === 1">
+                    <CustomerScreen onSelect="selectPartner"
+                                    onClose="() => {}"
+                                    isEmbedded="true" />
+                </t>
+
+                <!-- STEP 2: Payment Type Selection -->
+                <t t-if="state.step === 2">
+                    <div class="flex-1 flex flex-col justify-center items-center gap-8">
+                        <div class="grid grid-cols-2 gap-8 w-full max-w-3xl">
+                            
+                            <!-- Base Currency Button -->
+                            <button t-on-click="() => selectPaymentType('base')"
+                                    class="group p-10 bg-white dark:bg-gray-800 border-2 border-gray-100 dark:border-gray-700 rounded-[32px] hover:border-indigo-600 hover:shadow-2xl transition-all flex flex-col items-center gap-6">
+                                <div class="w-20 h-20 bg-emerald-100 dark:bg-emerald-900/30 rounded-3xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+                                    🇻🇪
+                                </div>
+                                <div class="text-center">
+                                    <h4 class="text-2xl font-black text-gray-800 dark:text-gray-100" t-esc="store.config.ubs_ptype_base_label"/>
+                                    <p class="text-gray-400 font-bold mt-1">Transacciones en Bolívares</p>
+                                </div>
+                            </button>
+
+                            <!-- Secondary Currency Button -->
+                            <button t-on-click="() => selectPaymentType('secondary')"
+                                    class="group p-10 bg-white dark:bg-gray-800 border-2 border-gray-100 dark:border-gray-700 rounded-[32px] hover:border-indigo-600 hover:shadow-2xl transition-all flex flex-col items-center gap-6">
+                                <div class="w-20 h-20 bg-indigo-100 dark:bg-indigo-900/30 rounded-3xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+                                    🇺🇸
+                                </div>
+                                <div class="text-center">
+                                    <h4 class="text-2xl font-black text-gray-800 dark:text-gray-100" t-esc="store.config.ubs_ptype_sec_label"/>
+                                    <p class="text-gray-400 font-bold mt-1">Transacciones en Dólares/Divisa</p>
+                                </div>
+                            </button>
+
+                        </div>
+
+                        <button t-on-click="() => state.step = 1"
+                                class="mt-8 text-gray-400 font-bold hover:text-gray-600 transition-colors flex items-center gap-2">
+                            ← Volver a selección de cliente
+                        </button>
+                    </div>
+                </t>
+
+            </div>
+        </div>
+    </t>
+</templates>

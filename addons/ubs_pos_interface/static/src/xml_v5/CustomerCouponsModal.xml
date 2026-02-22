@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="ubs_pos_v5.CustomerCouponsModal" owl="1">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 ubs-modal-overlay">
+            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh] transform transition-all">
+                <!-- Header -->
+                <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-gray-50 dark:bg-gray-800/50">
+                    <h3 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                        <span>🎫</span> Cupones Disponibles
+                    </h3>
+
+                    <div class="flex items-center gap-4">
+                        <t t-if="store.cart and store.cart.partner">
+                            <div class="flex items-center gap-2 bg-yellow-50 dark:bg-yellow-900/40 text-yellow-700 dark:text-yellow-400 px-3 py-1.5 rounded-xl font-bold border border-yellow-200 dark:border-yellow-700 shadow-sm text-sm">
+                                <i class="fa fa-star text-yellow-500 fa-spin-hover"></i>
+                                <span><t t-esc="Math.floor(store.cart.partner.ubs_loyalty_points || 0)"/> pts</span>
+                            </div>
+                        </t>
+
+                        <button t-on-click="props.onClose" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">
+                            <i class="fa fa-times fa-lg"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div class="flex-1 overflow-y-auto p-2 bg-gray-50/50 dark:bg-gray-900/50">
+                    <t t-if="state.loading">
+                        <div class="p-12 text-center text-gray-400 dark:text-gray-500 flex flex-col items-center">
+                            <i class="fa fa-circle-o-notch fa-spin fa-3x mb-4 text-indigo-500"></i>
+                            <p class="font-medium animate-pulse">Buscando cupones...</p>
+                        </div>
+                    </t>
+                    <t t-elif="state.errorMsg">
+                        <div class="p-6 m-4 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 flex flex-col items-center text-center">
+                            <span class="text-red-500 dark:text-red-400 text-4xl mb-3">⚠️</span>
+                            <span class="text-red-700 dark:text-red-300 font-bold whitespace-pre-wrap">
+                                <t t-esc="state.errorMsg"/>
+                            </span>
+                        </div>
+                    </t>
+                    <t t-elif="state.coupons.length === 0">
+                        <div class="p-12 text-center text-gray-400 dark:text-gray-500 flex flex-col items-center">
+                            <span class="text-5xl mb-4 opacity-50">📭</span>
+                            <p class="font-medium">No hay cupones activos disponibles para este cliente o globales.</p>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="p-4 grid gap-3">
+                            <t t-foreach="state.coupons" t-as="coupon" t-key="coupon.id">
+                                <div class="bg-white dark:bg-gray-800 border-2 border-dashed border-indigo-200 dark:border-indigo-800 rounded-xl p-4 flex items-center justify-between hover:border-indigo-500 dark:hover:border-indigo-500 transition-colors group">
+                                    <div class="flex flex-col">
+                                        <span class="text-2xl font-black font-mono tracking-wider text-indigo-700 dark:text-indigo-400 uppercase">
+                                            <t t-esc="coupon.name"/>
+                                        </span>
+                                        <div class="flex items-center gap-2 mt-1">
+                                            <span class="bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded text-sm font-bold">
+                                                Dcto: <t t-esc="formatDiscount(coupon)"/>
+                                            </span>
+                                            <t t-if="coupon.partner_id">
+                                                <span class="text-xs text-gray-500 dark:text-gray-400">
+                                                    Exclusivo: <t t-esc="coupon.partner_id[1]"/>
+                                                </span>
+                                            </t>
+                                            <t t-else="">
+                                                <span class="text-xs text-gray-500 dark:text-gray-400">Cupón General</span>
+                                            </t>
+                                        </div>
+                                    </div>
+                                    <button t-on-click="() => this.onApplyCoupon(coupon)"
+                                            class="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center opacity-70 group-hover:opacity-100 group-hover:bg-indigo-600 group-hover:text-white transition-all transform group-hover:scale-110 shadow-sm">
+                                        <i class="fa fa-arrow-right"></i>
+                                    </button>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

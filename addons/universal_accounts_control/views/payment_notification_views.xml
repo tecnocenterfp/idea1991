@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_account_payment_notification_tree" model="ir.ui.view">
+        <field name="name">account.payment.notification.tree</field>
+        <field name="model">account.payment.notification</field>
+        <field name="arch" type="xml">
+            <list string="Notificaciones de Pago" decoration-info="state == 'draft'" decoration-success="state == 'confirmed'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="amount" sum="Total"/>
+                <field name="universal_payment_ref"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="payment_date"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'confirmed'"/>
+                <button name="action_confirm_payment" string="Confirmar" type="object" icon="fa-check" invisible="state != 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_account_payment_notification_form" model="ir.ui.view">
+        <field name="name">account.payment.notification.form</field>
+        <field name="model">account.payment.notification</field>
+        <field name="arch" type="xml">
+            <form string="Notificación de Pago">
+                <header>
+                    <button name="action_confirm_payment" string="Confirmar Pago" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_cancel" string="Cancelar" type="object" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="amount"/>
+                            <field name="currency_id"/>
+                        </group>
+                        <group>
+                            <field name="journal_id"/>
+                            <field name="universal_payment_ref"/>
+                            <field name="payment_date"/>
+                            <field name="payment_id" invisible="not payment_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Facturas a Pagar">
+                            <field name="invoice_ids" widget="many2many">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="invoice_date"/>
+                                    <field name="amount_total"/>
+                                    <field name="amount_residual"/>
+                                    <field name="state" invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_account_payment_notification" model="ir.actions.act_window">
+        <field name="name">Notificaciones de Pago</field>
+        <field name="res_model">account.payment.notification</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Registra tu primera notificación de pago.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_accounts_control_notifications"
+        name="Notificaciones"
+        parent="universal_accounts_control.menu_accounts_control_root"
+        action="action_account_payment_notification"
+        sequence="5"/>
+</odoo>

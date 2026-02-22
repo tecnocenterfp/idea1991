@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_loyalty_points" model="ir.actions.report">
+        <field name="name">Reporte de Puntos Ganados</field>
+        <field name="model">ubs.loyalty.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ubs_pos_interface.report_loyalty_points_template</field>
+        <field name="report_file">ubs_pos_interface.report_loyalty_points_template</field>
+        <field name="print_report_name">'Puntos_Lealtad_%s_al_%s' % (object.start_date, object.end_date)</field>
+    </record>
+</odoo>

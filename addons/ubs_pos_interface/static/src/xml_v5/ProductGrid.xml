@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <!-- ═══════════════════════════════════════════════════════
+         ProductGrid — Searchable product catalog with dual pricing
+         ═══════════════════════════════════════════════════════ -->
+    <t t-name="ubs_pos_v5.ProductGrid">
+        <div class="flex flex-col h-full bg-gray-50 dark:bg-gray-950">
+
+            <!-- Search bar & Pricelist -->
+            <div class="p-3 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 flex gap-3">
+                <div class="relative flex-1">
+                    <span class="absolute inset-y-0 left-3 flex items-center text-gray-400">🔍</span>
+                    <input type="text"
+                           placeholder="Buscar producto..."
+                           t-att-value="store.ui.searchText"
+                           t-on-input="onSearch"
+                           class="w-full pl-9 pr-4 py-3 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder-gray-400 border-0 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base font-medium transition-all"/>
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="flex-1 overflow-y-auto p-3">
+                <t t-if="!products.length">
+                    <div class="flex flex-col items-center justify-center h-64 text-gray-400">
+                        <span class="text-5xl mb-3">📦</span>
+                        <span class="text-base font-medium">Sin productos</span>
+                    </div>
+                </t>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                    <t t-foreach="products" t-as="product" t-key="product.id">
+                        <button t-on-click="() => onProductClick(product)"
+                                class="ubs-product-card group bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden text-left hover:shadow-lg hover:border-indigo-300 dark:hover:border-indigo-700 active:scale-95 transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+                            <!-- Product image -->
+                            <div class="aspect-square bg-gray-100 dark:bg-gray-800 relative overflow-hidden">
+                                <!-- Stock Badge -->
+                                <t t-if="product.qty_available !== undefined">
+                                    <div t-attf-class="absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-black z-10 shadow-sm border border-black/5 #{product.qty_available &lt;= 0 ? 'bg-rose-500 text-white' : product.qty_available &lt; 5 ? 'bg-amber-400 text-amber-900' : 'bg-emerald-500 text-white'}">
+                                        <t t-esc="product.qty_available"/>
+                                    </div>
+                                </t>
+                                <img t-att-src="getProductImage(product)"
+                                     t-att-alt="product.name"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                     loading="lazy"/>
+                            </div>
+
+                            <!-- Product info -->
+                            <div class="p-2">
+                                <div class="text-xs font-bold text-gray-800 dark:text-gray-100 leading-tight truncate mb-1"
+                                     t-esc="product.name"/>
+
+                                <!-- Dual price display -->
+                                <t t-set="dp" t-value="getDualPrice(product)"/>
+                                <div class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400"
+                                     t-esc="dp.base"/>
+                                <t t-if="dp.secondary">
+                                    <div class="text-xs text-gray-400 dark:text-gray-500 font-semibold"
+                                         t-esc="dp.secondary"/>
+                                </t>
+                            </div>
+                        </button>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

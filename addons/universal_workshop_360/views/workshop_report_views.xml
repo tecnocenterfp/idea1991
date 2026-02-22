@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_workshop_order" model="ir.actions.report">
+        <field name="name">Orden de Trabajo</field>
+        <field name="model">workshop.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">universal_workshop_360.report_workshop_order</field>
+        <field name="report_file">universal_workshop_360.report_workshop_order</field>
+        <field name="print_report_name">'Orden de Trabajo - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_workshop_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_workshop_order">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="oe_structure"/>
+                        
+                        <div class="row">
+                            <div class="col-6">
+                                <h2><span t-field="o.name"/></h2>
+                            </div>
+                            <div class="col-6 text-end">
+                                <strong>Fecha:</strong> <span t-field="o.date"/><br/>
+                                <strong>Estado:</strong> <span t-field="o.state"/>
+                            </div>
+                        </div>
+
+                        <hr/>
+
+                        <div class="row mt32 mb32">
+                            <div class="col-6">
+                                <strong>Cliente:</strong><br/>
+                                <span t-field="o.partner_id.name"/><br/>
+                                <span t-field="o.partner_id.street"/><br/>
+                                <span t-field="o.partner_id.city"/>
+                            </div>
+                            <div class="col-6">
+                                <strong>Vehículo:</strong><br/>
+                                <strong>Placa:</strong> <span t-field="o.vehicle_id.name"/><br/>
+                                <strong>Marca/Modelo:</strong> <span t-field="o.vehicle_id.brand"/> <span t-field="o.vehicle_id.model"/><br/>
+                                <strong>Año:</strong> <span t-field="o.vehicle_id.year"/>
+                            </div>
+                        </div>
+
+                        <div class="row mt32 mb32">
+                            <div class="col-12">
+                                <strong>Mecánico Asignado:</strong> <span t-field="o.mechanic_id.name"/>
+                            </div>
+                        </div>
+
+                        <div class="mt32">
+                            <h3>Líneas de Trabajo</h3>
+                            <table class="table table-sm o_main_table">
+                                <thead>
+                                    <tr>
+                                        <th>Descripción</th>
+                                        <th class="text-end">Cant.</th>
+                                        <th class="text-end">Precio Unit.</th>
+                                        <th class="text-end">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="o.line_ids" t-as="line">
+                                        <tr>
+                                            <td><span t-field="line.name"/></td>
+                                            <td class="text-end"><span t-field="line.qty"/></td>
+                                            <td class="text-end"><span t-field="line.price_unit"/></td>
+                                            <td class="text-end"><span t-field="line.price_subtotal"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="row justify-content-end">
+                            <div class="col-4">
+                                <table class="table table-sm">
+                                    <tr class="border-black o_total">
+                                        <td><strong>Total</strong></td>
+                                        <td class="text-end">
+                                            <span t-field="o.amount_total"/>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="mt32" t-if="o.diagnosis">
+                            <strong>Diagnóstico:</strong>
+                            <p t-field="o.diagnosis"/>
+                        </div>
+
+                        <div class="mt32" t-if="o.resolution">
+                            <strong>Resolución:</strong>
+                            <p t-field="o.resolution"/>
+                        </div>
+
+                        <div class="oe_structure"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ubs_pos_v5.CashMovePopup" owl="1">
+        <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-gray-950/80 backdrop-blur-sm animate-fade-in">
+            <div class="bg-white dark:bg-gray-900 w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden border border-gray-100 dark:border-gray-800 animate-scale-up flex flex-col md:flex-row">
+                
+                <!-- Left Side: Visual Header & Numpad -->
+                <div t-attf-class="w-full md:w-1/2 p-8 flex flex-col items-center justify-center transition-colors duration-500 #{props.type === 'in' ? 'bg-emerald-50/50 dark:bg-emerald-950/20' : 'bg-rose-50/50 dark:bg-rose-950/20'}">
+                    <div t-attf-class="w-20 h-20 rounded-3xl flex items-center justify-center mb-6 shadow-lg transition-transform hover:scale-110 duration-300 #{props.type === 'in' ? 'bg-emerald-500 text-white shadow-emerald-500/30' : 'bg-rose-500 text-white shadow-rose-500/30'}">
+                        <i t-attf-class="fa #{props.type === 'in' ? 'fa-arrow-down' : 'fa-arrow-up'} text-4xl animate-bounce-subtle"/>
+                    </div>
+                    
+                    <h2 class="text-3xl font-black text-gray-900 dark:text-white tracking-tight text-center">
+                        <t t-if="props.type === 'in'">Ingreso de Caja</t>
+                        <t t-else="">Retiro de Caja</t>
+                    </h2>
+                    <p class="text-gray-500 dark:text-gray-400 mt-2 text-sm font-bold uppercase tracking-widest">Gestión de Efectivo</p>
+
+                    <div class="w-full mt-8">
+                        <NumpadFloat value="state.amount" onInput="onInputAmount" />
+                    </div>
+                </div>
+
+                <!-- Right Side: Form & Actions -->
+                <div class="w-full md:w-1/2 p-8 flex flex-col justify-between bg-white dark:bg-gray-900">
+                    <div class="space-y-8">
+                        <!-- Amount Display -->
+                        <div class="space-y-2">
+                            <label class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider ml-1">Monto a Procesar</label>
+                            <div t-attf-class="p-6 rounded-3xl border-2 transition-all duration-300 flex items-baseline justify-between #{state.amount ? (props.type === 'in' ? 'border-emerald-500/50 bg-emerald-50/30 dark:bg-emerald-500/5' : 'border-rose-500/50 bg-rose-50/30 dark:bg-rose-500/5') : 'border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/50'}">
+                                <span class="text-lg font-bold text-gray-400 dark:text-gray-600" t-esc="store.baseSym"/>
+                                <span t-attf-class="text-4xl font-black tracking-tighter #{state.amount ? (props.type === 'in' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400') : 'text-gray-300 dark:text-gray-700'}" 
+                                      t-esc="state.amount || '0.00'"/>
+                            </div>
+                        </div>
+
+                        <!-- Reason Field -->
+                        <div class="space-y-2">
+                            <label class="text-xs font-black text-gray-400 dark:text-gray-500 uppercase tracking-wider ml-1">Concepto o Motivo</label>
+                            <div class="relative group">
+                                <input type="text" 
+                                       t-model="state.reason"
+                                       placeholder="¿A qué se debe este movimiento?"
+                                       class="w-full p-5 bg-gray-50 dark:bg-gray-800/50 border-2 border-transparent rounded-3xl focus:border-indigo-500 focus:bg-white dark:focus:bg-gray-800 outline-none text-gray-800 dark:text-gray-100 font-bold transition-all"/>
+                                <div class="absolute right-5 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-indigo-500 transition-colors">
+                                    <i class="fa fa-pencil text-xl"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer Actions -->
+                    <div class="flex flex-col gap-3 mt-12">
+                        <button t-on-click="confirm"
+                                t-att-disabled="!state.amount || !state.reason"
+                                t-attf-class="h-16 rounded-2xl text-white font-black text-lg transition-all active:scale-95 shadow-xl disabled:opacity-50 disabled:shadow-none disabled:active:scale-100 #{props.type === 'in' ? 'bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-700' : 'bg-rose-600 shadow-rose-600/30 hover:bg-rose-700'}">
+                            PROCESAR <t t-esc="props.type === 'in' ? 'INGRESO' : 'EGRESO'"/>
+                        </button>
+                        <button t-on-click="props.onClose"
+                                class="h-14 rounded-2xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors active:scale-95">
+                            CERRAR VENTANA
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </t>
+</templates>

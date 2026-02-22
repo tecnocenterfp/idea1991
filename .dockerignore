@@ -1,0 +1,8 @@
+.git
+.gitignore
+.dockerignore
+*.pyc
+**/__pycache__
+*.egg-info
+odoo.egg-info
+doc
