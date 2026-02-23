@@ -361,8 +361,16 @@ export const posStore = reactive({
         }
 
         // 🟢 Stock restriction
-        const isStorable = product.type === 'product';
+        const isStorable = product.type === 'product'; // In Odoo 16+, storable products are 'product', consumables are 'consu'
         const isDiscount = product.id === this.config.ubs_discount_product_id;
+
+        console.log(`[posStore] Stock Check for ${product.name}:
+            Config Restrict: ${this.config.ubs_restrict_out_of_stock}
+            Is Refund: ${isRefund}
+            Is Storable (type: ${product.type}): ${isStorable}
+            Is Discount: ${isDiscount}
+            Available Qty: ${product.qty_available}
+        `);
 
         if (this.config.ubs_restrict_out_of_stock && !isRefund && isStorable && !isDiscount) {
             const inCartQty = this.cart.lines
