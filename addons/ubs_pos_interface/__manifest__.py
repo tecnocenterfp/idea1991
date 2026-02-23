@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'UBS POS Interface',
-    'version': '19.0.1.0.17',
+    'version': '19.0.1.0.18',
     'category': 'Point of Sale',
     'summary': 'Interfaz POS de alto rendimiento con soporte de doble moneda nativa para tablets',
     'author': 'UBS',

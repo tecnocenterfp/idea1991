@@ -61,17 +61,13 @@ whenReady(async () => {
     });
     await app.mount(root);
 
-    // Registrar Service Worker para PWA
+    // 🔴 FORCE UNREGISTER ALL SERVICE WORKERS (Clear persistent cache)
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/pos/service-worker.js').then((registration) => {
-            console.log('[UBS POS] Service Worker registrado con éxito. Scope:', registration.scope);
-            const urlsToCache = [];
-            const worker = registration.installing || registration.waiting || registration.active;
-            if (worker) {
-                worker.postMessage({ urlsToCache });
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+            for (let registration of registrations) {
+                console.warn('[UBS POS] Unregistering Service Worker to clear cache:', registration.scope);
+                registration.unregister();
             }
-        }).catch((error) => {
-            console.error('[UBS POS] Fallo al registrar el Service Worker:', error);
         });
     }
 });
