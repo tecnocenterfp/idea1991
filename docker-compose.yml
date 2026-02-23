@@ -40,7 +40,7 @@ services:
       db:
         condition: service_healthy
     command: >
-      odoo --config=/etc/odoo/odoo.conf --db_host=${DB_HOST} --db_user=${DB_USER} --db_password=${DB_PASSWORD} --db_port=5432 --workers=0 -u powered_by_odoo_remove
+      odoo --config=/etc/odoo/odoo.conf --db_host=${DB_HOST} --db_user=${DB_USER} --db_password=${DB_PASSWORD} --db_port=5432 --workers=0 -u powered_by_odoo_remove,ubs_pos_interface
     networks:
       - odoo_network
 
