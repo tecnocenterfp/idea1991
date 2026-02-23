@@ -402,7 +402,9 @@ export const posStore = reactive({
                 qty,
                 unitPrice: price,
                 discount: 0,
-                taxIds: product.taxes_id || [],
+                // 🛡️ SECURITY: Filter cross-company taxes
+                // Only attach tax IDs that belong to the current company (loaded in this.taxes)
+                taxIds: product.taxes_id ? product.taxes_id.filter(tid => this.taxes.some(t => t.id === tid)) : [],
                 hasCustomPrice: false,
                 hasDiscount: false,
             };
