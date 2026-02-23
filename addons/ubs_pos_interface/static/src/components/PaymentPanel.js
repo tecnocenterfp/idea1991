@@ -77,11 +77,8 @@ export class PaymentPanel extends Component {
     }
 
     get canValidate() {
-        if (!this.store.cart.lines.length) return false;
         if (this.store.remainingDue <= 0.001) {
-            // Check for negative total: block if not allowed
-            if (this.store.cartTotal < -0.01 && !this.store.config.ubs_allow_negative_sale) return false;
-            return true;
+            return this.store.canValidateOrder;
         }
         // Allow if partner is selected (will be handled as credit) AND credit is enabled in config
         return !!this.store.cart.partner && this.store.config.ubs_allow_credit;

@@ -42,7 +42,15 @@ export class Cart extends Component {
     }
 
     onOpenPayment = () => {
+        if (!this.canPay) {
+            this.store.showNotification('No se permiten ventas con total negativo', 'error');
+            return;
+        }
         this.store.ui.paymentPanelOpen = true;
+    }
+
+    get canPay() {
+        return this.store.canValidateOrder;
     }
 
     onOpenCustomer = () => {

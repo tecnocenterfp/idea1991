@@ -626,6 +626,15 @@ export const posStore = reactive({
         }, 0);
     },
 
+    get canValidateOrder() {
+        if (!this.cart.lines.length) return false;
+        // Block negative sales if not allowed
+        if (this.cartTotal < -0.01 && !this.config.ubs_allow_negative_sale) {
+            return false;
+        }
+        return true;
+    },
+
     get cartTotal() {
         return this.cartSubtotal + this.amountTax;
     },
@@ -666,10 +675,9 @@ export const posStore = reactive({
         if (this.isSubmitting) return { error: 'Ya hay una validación en curso' };
         if (!this.cart.lines.length) return { error: 'Carrito vacío' };
 
-        // 🟢 Negative sale restriction
-        console.log('[posStore] Validation Check - Total:', this.cartTotal, 'Allow Negative:', this.config.ubs_allow_negative_sale);
-        if (this.cartTotal < -0.01 && !this.config.ubs_allow_negative_sale) {
-            console.error('[posStore] Validation BLOCKED: Negative total not allowed.');
+        // 🟢 Negative sale restriction (Shared logic)
+        if (!this.canValidateOrder) {
+            console.error('[posStore] Validation BLOCKED: Negative total not allowed. Total:', this.cartTotal, 'Config:', this.config.ubs_allow_negative_sale);
             return { error: 'No se permiten ventas con monto total negativo. Ajuste el carrito o contacte al administrador.' };
         }
 
