@@ -1,7 +1,3 @@
-# 🛑 DEBUG: FORCE CRASH ON UPGRADE
-# If Odoo starts without ERRING, it means -u ubs_pos_interface is NOT running.
-raise Exception("DEBUG_UPGRADE_IS_RUNNING")
-
 from . import pos_config
 from . import res_partner
 from . import pos_session
