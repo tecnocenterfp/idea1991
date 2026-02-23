@@ -44,6 +44,7 @@ WORKDIR /opt/odoo
 COPY ./requirements.txt /opt/odoo/requirements.txt
 COPY ./setup.py /opt/odoo/setup.py
 COPY ./MANIFEST.in /opt/odoo/MANIFEST.in
+COPY ./setup /opt/odoo/setup
 COPY ./odoo /opt/odoo/odoo
 
 # Asegurar line endings de Linux (evita errores de pip en archivos creados en Windows)
@@ -51,7 +52,7 @@ RUN sed -i 's/\r$//' requirements.txt setup.py
 
 # Instalamos las dependencias (dentro de /opt/odoo)
 RUN pip install --no-cache-dir -r requirements.txt
-RUN pip install --no-cache-dir -e .
+RUN pip install --no-cache-dir .
 
 # Añadimos los addons locales
 COPY ./addons /mnt/extra-addons
