@@ -70,7 +70,7 @@ RUN chown odoo:odoo /etc/odoo/odoo.conf
 
 # Copiar entrypoint
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 
 VOLUME ["/var/lib/odoo", "/mnt/extra-addons"]
 
