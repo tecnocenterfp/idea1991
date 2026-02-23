@@ -61,7 +61,7 @@
     'data': [
         'views/login_layout.xml',
         'views/portal_record_sidebar.xml',
-        'views/brand_promotion.xml',
+        # 'views/brand_promotion.xml',
     ],
     'images': ['static/description/banner.png'],
     'installable': True,
