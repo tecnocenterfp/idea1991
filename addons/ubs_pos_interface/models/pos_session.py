@@ -34,7 +34,7 @@ class PosSession(models.Model):
         products = product_objs.read([
             'id', 'name', 'lst_price', 'standard_price',
             'uom_id', 'pos_categ_ids', 'taxes_id',
-            'image_128', 'description_sale', 'barcode',
+            'write_date', 'description_sale', 'barcode',
             'qty_available', 'type',
         ])
 

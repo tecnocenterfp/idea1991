@@ -21,10 +21,9 @@ export class ProductGrid extends Component {
     }
 
     getProductImage(product) {
-        if (product.image_128) {
-            return `data:image/png;base64,${product.image_128}`;
-        }
-        return '/web/static/img/placeholder.png';
+        // Strip non-numeric chars from write_date to use as a cache buster
+        const unique = product.write_date ? String(product.write_date).replace(/[^0-9]/g, '') : '';
+        return `/web/image?model=product.product&field=image_128&id=${product.id}&unique=${unique}`;
     }
 
     getDualPrice(product) {
