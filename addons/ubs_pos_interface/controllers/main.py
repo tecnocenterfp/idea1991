@@ -82,6 +82,12 @@ class UbsPosInterfaceController(http.Controller):
 
         _logger.info('UBS POS Inbound Order: %s', order_data)
 
+        # 🟢 CRITICAL: Negative sale check (Server side backup)
+        amount_total = order_data.get('amount_total', 0.0)
+        if amount_total < -0.01 and not session.config_id.ubs_allow_negative_sale:
+            _logger.error('UBS POS: Blocked negative sale %s for session %s', amount_total, session_id)
+            return {'error': 'No se permiten ventas con monto total negativo (Validación Servidor).', 'order_ids': []}
+
         # Use sync_from_ui which returns {'pos.order': [ids], 'pos.payment': [ids]}
         result = request.env['pos.order'].sudo().sync_from_ui([order_data])
         # sync_from_ui returns a dict. Depending on the Odoo version, it might be a list of IDs or list of dicts.
