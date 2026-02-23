@@ -49,7 +49,7 @@
                     }
                 </script>
 
-                <t t-call-assets="ubs_pos_interface.main_v59" t-css="True" t-js="False"/>
+                <t t-call-assets="ubs_pos_interface.main_v60" t-css="True" t-js="False"/>
             </head>
             <body class="ubs-pos-page overflow-hidden bg-gray-50 dark:bg-gray-950 h-full m-0">
                 <!-- App mount point -->
@@ -59,7 +59,7 @@
                      class="h-full flex flex-col"/>
 
                 <!-- JS bundle -->
-                <t t-call-assets="ubs_pos_interface.main_v59" t-css="False" t-js="True"/>
+                <t t-call-assets="ubs_pos_interface.main_v60" t-css="False" t-js="True"/>
             </body>
         </html>
     </template>

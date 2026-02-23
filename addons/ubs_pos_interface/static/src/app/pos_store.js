@@ -361,18 +361,20 @@ export const posStore = reactive({
         }
 
         // 🟢 Stock restriction
-        const isStorable = product.type === 'product'; // In Odoo 16+, storable products are 'product', consumables are 'consu'
+        // In Odoo, 'product' = Storable, 'consu' = Consumable, 'service' = Service
+        // We want to restrict both Storable and Consumable if the config is active, but NEVER restrict Services.
+        const isStorableOrConsumable = product.type === 'product' || product.type === 'consu';
         const isDiscount = product.id === this.config.ubs_discount_product_id;
 
         console.log(`[posStore] Stock Check for ${product.name}:
             Config Restrict: ${this.config.ubs_restrict_out_of_stock}
             Is Refund: ${isRefund}
-            Is Storable (type: ${product.type}): ${isStorable}
+            Is Restrictable Type (type: ${product.type}): ${isStorableOrConsumable}
             Is Discount: ${isDiscount}
             Available Qty: ${product.qty_available}
         `);
 
-        if (this.config.ubs_restrict_out_of_stock && !isRefund && isStorable && !isDiscount) {
+        if (this.config.ubs_restrict_out_of_stock && !isRefund && isStorableOrConsumable && !isDiscount) {
             const inCartQty = this.cart.lines
                 .filter(l => l.product.id === product.id && !l.hasDiscount)
                 .reduce((sum, l) => sum + l.qty, 0);
