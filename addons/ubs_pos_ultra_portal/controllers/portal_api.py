@@ -258,7 +258,9 @@ class UbsPortalController(http.Controller):
         """
         product = request.env['product.product'].sudo().browse(product_id)
         if not product.exists() or not product.image_128:
-            return request.not_found()
+            # En lugar de 404, devolver imagen por defecto si existe en el sistema
+            # o simplemente redirigir a la imagen genérica de Odoo
+            return request.redirect('/web/static/img/placeholder.png')
         
         return request.env['ir.binary'].sudo()._get_image_stream_from(
             product, 'image_128'

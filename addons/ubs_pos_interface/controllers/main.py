@@ -56,6 +56,7 @@ class UbsPosInterfaceController(http.Controller):
     def pos_interface_sync(self, session_id, **kwargs):
         """Returns all session data needed to boot the SPA."""
         session = request.env['pos.session'].browse(session_id)
+        _logger.info('UBS POS Sync: session_id=%s, exists=%s, state=%s, user=%s', session_id, session.exists(), session.state, request.env.user.id)
         if not session.exists() or session.state not in ('opening_control', 'opened'):
             return {'error': 'Session not found or not open', 'data': None}
         try:
@@ -118,6 +119,7 @@ class UbsPosInterfaceController(http.Controller):
     def pos_interface_rpc(self, session_id, method, params=None, **kwargs):
         """Generic RPC caller for ubs_ session methods."""
         session = request.env['pos.session'].browse(session_id)
+        _logger.info('UBS POS RPC: method=%s, session_id=%s, exists=%s, state=%s, user=%s', method, session_id, session.exists(), session.state, request.env.user.id)
         if not session.exists() or session.state not in ('opening_control', 'opened', 'closing_control'):
              # allow closing_control for final close step if needed
             return {'error': 'Session not found or not accessible'}

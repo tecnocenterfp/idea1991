@@ -1,62 +1,63 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="ubs_pos_v5.ProductConfigModal" owl="1">
-        <div class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-            <div class="bg-white dark:bg-gray-800 w-full max-w-4xl h-[85vh] rounded-3xl shadow-2xl overflow-hidden flex animate-slide-up">
+        <div class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-2 sm:p-4 backdrop-blur-sm">
+            <div class="bg-white dark:bg-gray-800 w-full max-w-4xl max-h-[95vh] rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row animate-slide-up">
                 
                 <!-- Left: Qty Selector (Numpad) -->
-                <div class="w-1/2 p-8 border-r border-gray-100 dark:border-gray-700 flex flex-col">
-                    <div class="mb-6 flex justify-between items-start">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-2xl font-black text-gray-800 dark:text-gray-100" t-esc="props.product.name"/>
+                <div class="w-full md:w-1/2 p-4 sm:p-8 border-b md:border-b-0 md:border-r border-gray-100 dark:border-gray-700 flex flex-col min-h-0 overflow-y-auto">
+                    <div class="mb-4 sm:mb-6 flex justify-between items-start">
+                        <div class="min-w-0 pr-4">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-xl sm:text-2xl font-black text-gray-800 dark:text-gray-100 truncate" t-esc="props.product.name"/>
                                 <t t-if="props.product.qty_available !== undefined">
-                                    <span t-attf-class="px-2 py-1 rounded-lg text-[10px] font-black border border-black/5 shadow-sm #{props.product.qty_available &lt;= 0 ? 'bg-rose-100 text-rose-600 border-rose-200' : 'bg-emerald-100 text-emerald-600 border-emerald-200'}">
+                                    <span t-attf-class="px-2 py-1 rounded-lg text-[9px] sm:text-[10px] font-black border border-black/5 shadow-sm whitespace-nowrap #{props.product.qty_available &lt;= 0 ? 'bg-rose-100 text-rose-600 border-rose-200' : 'bg-emerald-100 text-emerald-600 border-emerald-200'}">
                                         <t t-esc="props.product.qty_available"/> DISP.
                                     </span>
                                 </t>
                             </div>
-                            <p class="text-gray-400 text-sm font-bold uppercase tracking-widest mt-1">Configurar Cantidad</p>
+                            <p class="text-gray-400 text-[10px] sm:text-sm font-bold uppercase tracking-widest mt-1">Configurar Cantidad</p>
                         </div>
                         <button t-on-click="onCheckStock" 
-                                class="px-4 py-2 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 rounded-xl hover:bg-indigo-100 dark:hover:bg-indigo-800 transition-all text-sm font-bold flex items-center gap-2 border border-indigo-200 dark:border-indigo-700 shadow-sm">
+                                class="flex-shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-400 rounded-xl hover:bg-indigo-100 dark:hover:bg-indigo-800 transition-all text-[10px] sm:text-sm font-bold flex items-center gap-2 border border-indigo-200 dark:border-indigo-700 shadow-sm">
                            <t t-if="state.loadingStock">
-                               <i class="fa fa-circle-o-notch fa-spin"></i> Buscando...
+                               <i class="fa fa-circle-o-notch fa-spin"></i>
                            </t>
                            <t t-else="">
                                <t t-if="state.stockData">
-                                   <i class="fa fa-times"></i> Ocultar Stock
+                                   <i class="fa fa-times"></i>
                                </t>
                                <t t-else="">
-                                   📦 Disponibilidad
+                                   📦
                                </t>
                            </t>
+                           <span class="hidden sm:inline">Disponibilidad</span>
                         </button>
                     </div>
 
                     <div class="flex-1 flex flex-col justify-center">
                         <t t-if="state.stockData">
-                            <div class="bg-gray-50 dark:bg-gray-900 border-2 border-indigo-100 dark:border-indigo-900 rounded-3xl p-6 mb-8 flex-1 overflow-y-auto animate-slide-up">
-                                <h4 class="font-black text-indigo-500 uppercase tracking-widest text-xs mb-4 flex items-center gap-2">
+                            <div class="bg-gray-50 dark:bg-gray-900 border-2 border-indigo-100 dark:border-indigo-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 mb-4 md:mb-8 flex-1 overflow-y-auto animate-slide-up">
+                                <h4 class="font-black text-indigo-500 uppercase tracking-widest text-[10px] sm:text-xs mb-3 flex items-center gap-2">
                                     <i class="fa fa-building"></i> Stock por Sucursal
                                 </h4>
                                 <t t-if="state.stockData.length === 0">
-                                    <p class="text-gray-500 text-center py-4 text-sm font-medium">No hay stock disponible en ninguna ubicación interna.</p>
+                                    <p class="text-gray-500 text-center py-4 text-xs font-medium">No hay stock disponible.</p>
                                 </t>
-                                <div class="space-y-2">
+                                <div class="space-y-1.5">
                                     <t t-foreach="state.stockData" t-as="st" t-key="st.name">
-                                        <div class="flex justify-between items-center bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-100 dark:border-gray-700">
-                                            <span class="font-bold text-gray-700 dark:text-gray-300" t-esc="st.name"/>
-                                            <span class="font-black text-lg text-emerald-600 dark:text-emerald-400" t-esc="st.qty + ' unds'"/>
+                                        <div class="flex justify-between items-center bg-white dark:bg-gray-800 p-2 sm:p-3 rounded-xl border border-gray-100 dark:border-gray-700">
+                                            <span class="font-bold text-xs sm:text-sm text-gray-700 dark:text-gray-300" t-esc="st.name"/>
+                                            <span class="font-black text-sm sm:text-lg text-emerald-600 dark:text-emerald-400" t-esc="st.qty + ' unds'"/>
                                         </div>
                                     </t>
                                 </div>
                             </div>
                         </t>
                         <t t-else="">
-                            <div class="bg-gray-50 dark:bg-gray-900 p-6 rounded-3xl mb-8 border-2 border-indigo-100 dark:border-indigo-900 transition-all">
-                                <span class="text-xs font-black text-indigo-400 uppercase block mb-2">Cantidad a agregar</span>
-                                <div class="text-5xl font-black text-gray-800 dark:text-gray-100 text-center" t-esc="state.qty"/>
+                            <div class="bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 rounded-2xl sm:rounded-3xl mb-4 md:mb-8 border-2 border-indigo-100 dark:border-indigo-900 transition-all">
+                                <span class="text-[10px] sm:text-xs font-black text-indigo-400 uppercase block mb-1">Cantidad a agregar</span>
+                                <div class="text-3xl sm:text-5xl font-black text-gray-800 dark:text-gray-100 text-center" t-esc="state.qty"/>
                             </div>
 
                             <NumpadFloat value="state.qty" 
@@ -66,27 +67,27 @@
                 </div>
 
                 <!-- Right: Pricelist Selector -->
-                <div class="w-1/2 p-8 bg-gray-50 dark:bg-gray-900 flex flex-col">
-                    <h3 class="text-sm font-black text-gray-400 uppercase tracking-widest mb-6">Listas de Precios Aplicables</h3>
+                <div class="w-full md:w-1/2 p-4 sm:p-8 bg-gray-50 dark:bg-gray-900 flex flex-col min-h-0">
+                    <h3 class="text-[10px] sm:text-sm font-black text-gray-400 uppercase tracking-widest mb-4 sm:mb-6">Listas de Precios Aplicables</h3>
                     
-                    <div class="flex-1 overflow-y-auto space-y-3 pr-2">
+                    <div class="flex-1 overflow-y-auto space-y-2 pr-1">
                         <t t-foreach="applicablePricelists" t-as="pl" t-key="pl.id">
                             <div t-on-click="() => state.selectedPricelistId = pl.id"
-                                 class="p-5 rounded-2xl cursor-pointer border-2 transition-all flex justify-between items-center group"
-                                 t-att-class="state.selectedPricelistId === pl.id ? 'bg-indigo-600 border-indigo-600 shadow-lg scale-[1.02]' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-800'">
+                                 class="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl cursor-pointer border-2 transition-all flex justify-between items-center group"
+                                 t-att-class="state.selectedPricelistId === pl.id ? 'bg-indigo-600 border-indigo-600 shadow-lg scale-[1.01]' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-800'">
                                 
-                                <div class="flex flex-col">
-                                    <span class="font-bold text-sm" 
+                                <div class="flex flex-col min-w-0 pr-2">
+                                    <span class="font-bold text-xs sm:text-sm truncate" 
                                           t-att-class="state.selectedPricelistId === pl.id ? 'text-white' : 'text-gray-700 dark:text-gray-200'"
                                           t-esc="pl.name"/>
-                                    <span class="text-xs uppercase font-black tracking-tighter"
+                                    <span class="text-[9px] sm:text-xs uppercase font-black tracking-tighter"
                                           t-att-class="state.selectedPricelistId === pl.id ? 'text-indigo-200' : 'text-gray-400'">
                                           Precio Unitario
                                     </span>
                                 </div>
 
-                                <div class="text-right">
-                                    <span class="text-xl font-black"
+                                <div class="text-right flex-shrink-0">
+                                    <span class="text-lg sm:text-xl font-black"
                                           t-att-class="state.selectedPricelistId === pl.id ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'"
                                           t-esc="format(pl.calculatedPrice)"/>
                                 </div>
@@ -95,14 +96,14 @@
                     </div>
 
                     <!-- Footer Actions -->
-                    <div class="mt-8 flex gap-4">
+                    <div class="mt-4 sm:mt-8 flex gap-2 sm:gap-4 flex-shrink-0">
                         <button t-on-click="props.onClose"
-                                class="flex-1 py-4 bg-white dark:bg-gray-800 text-gray-400 font-bold rounded-2xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 transition-all">
+                                class="flex-1 py-3 sm:py-4 bg-white dark:bg-gray-800 text-gray-400 font-bold rounded-xl sm:rounded-2xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 transition-all text-sm uppercase">
                             Cancelar
                         </button>
                         <button t-on-click="onConfirm"
-                                class="flex-1 py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-2xl shadow-xl active:scale-95 transition-all">
-                            CONFIRMAR (ENTER)
+                                class="flex-2 py-3 sm:py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-xl sm:rounded-2xl shadow-xl active:scale-95 transition-all text-sm uppercase">
+                            Confirmar
                         </button>
                     </div>
                 </div>

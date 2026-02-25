@@ -9,109 +9,156 @@ import { getProducts, saveProducts } from "./utils/db";
 class App extends Component {
     static components = { Catalog, Cart, ProductDetail, CustomerForm };
     static template = xml`
-        <div class="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
-            <header class="bg-white/80 backdrop-blur-lg p-4 flex justify-between items-center sticky top-0 z-50 border-b border-slate-200/60 shadow-sm">
-                <div class="flex items-center gap-2">
-                    <div class="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200">
-                        <span class="font-black text-white text-sm">U</span>
+        <div class="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-600">
+            
+            <!-- Global Header Redesign -->
+            <header t-if="state.isLoggedIn" 
+                    class="bg-white/80 backdrop-blur-xl p-4 sm:p-5 flex justify-between items-center sticky top-0 z-50 border-b border-indigo-50/50 shadow-[0_2px_15px_-3px_rgba(0,0,0,0.02)]">
+                <div class="flex items-center gap-3 sm:gap-4 max-w-7xl mx-auto w-full">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-indigo-600 rounded-[14px] flex items-center justify-center shadow-xl shadow-indigo-500/20 transform rotate-3">
+                            <span class="font-black text-white text-lg -rotate-3">U</span>
+                        </div>
+                        <div class="hidden sm:block">
+                            <h1 class="text-xl font-black tracking-tighter text-slate-800 leading-none">UBS <span class="text-indigo-600 italic">ULTRA</span></h1>
+                            <p class="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] mt-1">Order Portal</p>
+                        </div>
                     </div>
-                    <h1 class="text-xl font-extrabold tracking-tight text-slate-800">UBS <span class="text-indigo-600">ULTRA</span></h1>
-                </div>
-                <div class="flex items-center gap-4">
-                    <div t-if="state.isLoading" class="flex gap-1.5">
-                        <div class="w-1.5 h-1.5 bg-indigo-600 rounded-full animate-pulse"></div>
-                        <div class="w-1.5 h-1.5 bg-indigo-600 rounded-full animate-pulse delay-75"></div>
-                        <div class="w-1.5 h-1.5 bg-indigo-600 rounded-full animate-pulse delay-150"></div>
+
+                    <div class="flex-1 flex justify-center px-4" t-if="state.view === 'catalog'">
+                        <!-- Progress / Status Indicator (Optional) -->
                     </div>
-                    <div t-if="state.company" class="text-[10px] text-slate-500 text-right leading-tight">
-                        <span class="block font-extrabold text-indigo-600 uppercase tracking-widest" t-esc="state.vendedor.name"/>
-                        <span class="opacity-60 font-medium" t-esc="state.company.name"/>
+
+                    <div class="flex items-center gap-4">
+                        <div t-if="state.isLoading" class="flex gap-1.5">
+                            <div class="w-2 h-2 bg-indigo-600 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+                            <div class="w-2 h-2 bg-indigo-600 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+                            <div class="w-2 h-2 bg-indigo-600 rounded-full animate-bounce"></div>
+                        </div>
+                        <div t-if="state.vendedor" class="bg-indigo-50/50 px-3 py-1.5 rounded-2xl border border-indigo-100/50 flex flex-col items-end">
+                            <span class="text-[10px] font-black text-indigo-700 uppercase tracking-widest" t-esc="state.vendedor.name"/>
+                            <span class="text-[8px] font-bold text-slate-400 uppercase truncate max-w-[120px]" t-esc="state.company?.name"/>
+                        </div>
                     </div>
                 </div>
             </header>
             
-            <main class="flex-grow">
-                <div t-if="!state.isLoggedIn" class="max-w-md mx-auto mt-16 p-4 w-full">
-                    <div class="bg-white p-8 rounded-3xl shadow-premium border border-white relative overflow-hidden">
-                        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-indigo-500 to-transparent opacity-20"></div>
-                        <h2 class="text-xl font-extrabold mb-1 text-center text-slate-800 tracking-tight">Bienvenido</h2>
-                        <p class="text-slate-400 text-center mb-6 text-[10px] font-bold uppercase tracking-[0.2em]">Código de vendedor</p>
-                        <input type="password" 
-                               maxlength="6"
-                               placeholder="••••••" 
-                               class="w-full bg-slate-50 border border-slate-100 p-4 text-center text-4xl tracking-[0.5em] rounded-2xl focus:border-indigo-400 focus:ring-8 focus:ring-indigo-500/5 transition-all outline-none text-slate-800 placeholder:text-slate-200 font-black shadow-inner"
-                               t-on-keyup="onAuthInput"/>
-                        <div t-if="state.error" class="bg-red-50 border border-red-100 text-red-500 mt-6 p-4 rounded-xl text-center text-xs font-bold" t-esc="state.error"/>
+            <main class="flex-grow flex flex-col">
+                <!-- Max-width container for better PC layout -->
+                <div class="flex-1 flex flex-col w-full max-w-[1600px] mx-auto relative">
+                    
+                    <div t-if="!state.isLoggedIn" class="max-w-lg mx-auto mt-24 px-6 w-full animate-slide-up">
+                        <div class="bg-white p-10 rounded-[40px] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.08)] border border-white relative overflow-hidden text-center">
+                            <div class="w-20 h-20 bg-indigo-600 rounded-[24px] flex items-center justify-center shadow-2xl shadow-indigo-500/30 mx-auto mb-8 transform hover:rotate-6 transition-transform">
+                                <span class="font-black text-white text-4xl">U</span>
+                            </div>
+                            
+                            <h2 class="text-3xl font-black mb-2 text-slate-900 tracking-tighter italic">UBS ULTRA</h2>
+                            <p class="text-slate-400 text-[10px] font-black uppercase tracking-[0.4em] mb-10">Ingreso Representantes</p>
+                            
+                            <div class="relative max-w-xs mx-auto">
+                                <input type="password" 
+                                       maxlength="6"
+                                       placeholder="••••••" 
+                                       class="w-full bg-slate-50 border-2 border-slate-100 p-6 text-center text-4xl tracking-[0.6em] rounded-3xl focus:border-indigo-500 focus:ring-[12px] focus:ring-indigo-500/5 transition-all outline-none text-slate-800 placeholder:text-slate-200 font-black shadow-inner"
+                                       t-on-keyup="onAuthInput"/>
+                                <div t-if="state.isAuthLoading" class="absolute right-4 top-1/2 -translate-y-1/2">
+                                    <i class="fa fa-circle-o-notch fa-spin text-indigo-500"/>
+                                </div>
+                            </div>
+                            
+                            <div t-if="state.error" class="bg-rose-50 border border-rose-100 text-rose-500 mt-8 p-4 rounded-2xl text-xs font-black uppercase tracking-widest" t-esc="state.error"/>
+                            
+                            <p class="mt-12 text-slate-300 text-[9px] font-bold uppercase tracking-widest">© 2026 UBS — High Performance POS</p>
+                        </div>
                     </div>
-                </div>
-                
-                <div t-else="">
-                    <Catalog t-if="state.view === 'catalog'" 
-                             products="state.catalog" 
-                             formatCurrency="formatCurrency.bind(this)"
-                             onProductSelect="onProductSelect.bind(this)"/>
-                             
-                    <ProductDetail t-if="state.view === 'detail'"
-                                   product="state.selectedProduct"
-                                   companyId="state.company.id"
-                                   partnerId="state.partnerId"
-                                   formatCurrency="formatCurrency.bind(this)"
-                                   onBack="() => state.view = 'catalog'"
-                                   onAddToCart="addToCart.bind(this)"/>
+                    
+                    <div t-else="" class="flex-1 flex flex-col">
+                        <!-- Desktop Header Title (Catalog, etc) -->
+                        <div t-if="state.view === 'catalog'" class="hidden lg:block px-8 pt-8 -mb-4">
+                            <h2 class="text-4xl font-black text-slate-800 tracking-tighter italic uppercase">Panel de <span class="text-indigo-600">Catálogo</span></h2>
+                        </div>
 
-                    <Cart t-if="state.view === 'cart'"
-                          items="state.cart"
-                          company="state.company"
-                          partnerName="state.partnerName"
-                          formatCurrency="formatCurrency.bind(this)"
-                          updateQty="updateCartQty.bind(this)"
-                          onBackToCatalog="() => state.view = 'catalog'"
-                          onChangeCustomer="() => state.view = 'customer'"
-                          onCheckout="onCheckout.bind(this)"/>
+                        <Catalog t-if="state.view === 'catalog'" 
+                                 products="state.catalog" 
+                                 formatCurrency="formatCurrency.bind(this)"
+                                 onProductSelect="onProductSelect.bind(this)"/>
+                                 
+                        <ProductDetail t-if="state.view === 'detail'"
+                                       product="state.selectedProduct"
+                                       companyId="state.company.id"
+                                       partnerId="state.partnerId"
+                                       formatCurrency="formatCurrency.bind(this)"
+                                       onBack="() => state.view = 'catalog'"
+                                       onAddToCart="addToCart.bind(this)"/>
 
-                    <CustomerForm t-if="state.view === 'customer'"
-                                  companyId="state.company.id"
-                                  onCustomerCreated="onCustomerCreated.bind(this)"/>
+                        <Cart t-if="state.view === 'cart'"
+                              items="state.cart"
+                              company="state.company"
+                              partnerName="state.partnerName"
+                              formatCurrency="formatCurrency.bind(this)"
+                              updateQty="updateCartQty.bind(this)"
+                              onBackToCatalog="() => state.view = 'catalog'"
+                              onChangeCustomer="() => state.view = 'customer'"
+                              onCheckout="onCheckout.bind(this)"/>
+
+                        <CustomerForm t-if="state.view === 'customer'"
+                                      companyId="state.company.id"
+                                      onCustomerCreated="onCustomerCreated.bind(this)"/>
+                    </div>
                 </div>
             </main>
             
-            <footer t-if="state.isLoggedIn" class="bg-white/80 backdrop-blur-xl p-4 border-t border-slate-100 sticky bottom-0 flex justify-around shadow-[0_-10px_30px_-15px_rgba(0,0,0,0.05)]">
-                <button t-on-click="() => state.view = 'catalog'"
-                        t-attf-class="flex flex-col items-center transition-all duration-300 #{ (state.view === 'catalog' || state.view === 'detail') ? 'text-indigo-600 scale-110' : 'text-slate-400'}">
-                    <span class="text-2xl mb-1">📦</span>
-                    <span class="text-[10px] font-bold uppercase tracking-widest">Catálogo</span>
-                </button>
-                <button t-on-click="() => state.view = 'cart'"
-                        t-attf-class="flex flex-col items-center transition-all duration-300 #{state.view === 'cart' ? 'text-indigo-600 scale-110' : 'text-slate-400'}">
-                    <div class="relative">
-                        <span class="text-2xl mb-1">🛒</span>
-                        <span t-if="state.cart.length" 
-                              class="absolute -top-1.5 -right-2 bg-indigo-600 text-white text-[9px] font-bold rounded-full w-4.5 h-4.5 flex items-center justify-center ring-2 ring-white"
-                              t-esc="state.cart.length"/>
-                    </div>
-                    <span class="text-[10px] font-bold uppercase tracking-widest">Carrito</span>
-                </button>
-                <button t-on-click="() => state.view = 'customer'"
-                        t-attf-class="flex flex-col items-center transition-all duration-300 #{state.view === 'customer' ? 'text-indigo-600 scale-110' : 'text-slate-400'}">
-                    <span class="text-2xl mb-1">👤</span>
-                    <span class="text-[10px] font-bold uppercase tracking-widest">Clientes</span>
-                </button>
+            <!-- Global Navigation Polish -->
+            <footer t-if="state.isLoggedIn" 
+                    class="bg-white/90 backdrop-blur-2xl p-4 sm:p-5 border-t border-indigo-50/50 sticky bottom-0 flex justify-center items-center shadow-[0_-10px_40px_-20px_rgba(0,0,0,0.1)] z-50">
+                <div class="flex justify-around items-center w-full max-w-lg mx-auto">
+                    <button t-on-click="() => state.view = 'catalog'"
+                            t-attf-class="flex flex-col items-center gap-1.5 transition-all duration-500 group #{ (state.view === 'catalog' || state.view === 'detail') ? 'text-indigo-600' : 'text-slate-400 hover:text-slate-600'}">
+                        <div t-attf-class="p-2.5 rounded-2xl transition-all duration-500 #{ (state.view === 'catalog' || state.view === 'detail') ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-500/20 -translate-y-2' : 'bg-transparent'}">
+                            <span class="text-xl sm:text-2xl">📦</span>
+                        </div>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-inherit">Catálogo</span>
+                    </button>
+                    
+                    <button t-on-click="() => state.view = 'cart'"
+                            t-attf-class="flex flex-col items-center gap-1.5 transition-all duration-500 group #{state.view === 'cart' ? 'text-indigo-600' : 'text-slate-400 hover:text-slate-600'}">
+                        <div class="relative p-2.5 rounded-2xl transition-all duration-500"
+                             t-attf-class="#{state.view === 'cart' ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-500/20 -translate-y-2' : 'bg-transparent'}">
+                            <span class="text-xl sm:text-2xl">🛒</span>
+                            <span t-if="state.cart.length" 
+                                  t-attf-class="absolute -top-1 -right-1 text-[8px] font-black rounded-full w-5 h-5 flex items-center justify-center ring-[3px] transition-all duration-500 #{state.view === 'cart' ? 'bg-white text-indigo-600 ring-indigo-600' : 'bg-indigo-600 text-white ring-white'}"
+                                  t-esc="state.cart.length"/>
+                        </div>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-inherit">Carrito</span>
+                    </button>
+                    
+                    <button t-on-click="() => state.view = 'customer'"
+                            t-attf-class="flex flex-col items-center gap-1.5 transition-all duration-500 group #{state.view === 'customer' ? 'text-indigo-600' : 'text-slate-400 hover:text-slate-600'}">
+                        <div t-attf-class="p-2.5 rounded-2xl transition-all duration-500 #{state.view === 'customer' ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-500/20 -translate-y-2' : 'bg-transparent'}">
+                            <span class="text-xl sm:text-2xl">👤</span>
+                        </div>
+                        <span class="text-[9px] font-black uppercase tracking-widest text-inherit">Clínica</span>
+                    </button>
+                </div>
             </footer>
 
-            <!-- Modal -->
-            <div t-if="state.modal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-                <div class="bg-white rounded-3xl shadow-2xl p-6 max-w-sm w-full border border-white transform transition-all text-center">
-                    <span t-if="state.modal.type === 'success'" class="text-5xl block mb-4 drop-shadow-sm">✨</span>
-                    <span t-elif="state.modal.type === 'error'" class="text-5xl block mb-4 drop-shadow-sm">⚠️</span>
-                    <span t-else="" class="text-5xl block mb-4 drop-shadow-sm">ℹ️</span>
+            <!-- Reusable Premium Modal -->
+            <div t-if="state.modal.show" class="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-slate-900/60 backdrop-blur-md animate-fade-in">
+                <div class="bg-white rounded-[40px] shadow-2xl p-10 max-w-sm w-full border border-white transform transition-all text-center animate-slide-up">
+                    <div class="relative mb-8">
+                        <span t-if="state.modal.type === 'success'" class="text-6xl drop-shadow-2xl">✨</span>
+                        <span t-elif="state.modal.type === 'error'" class="text-6xl drop-shadow-2xl">⚠️</span>
+                        <span t-else="" class="text-6xl drop-shadow-2xl">ℹ️</span>
+                    </div>
                     
-                    <h3 class="text-xl font-extrabold text-slate-800 tracking-tight mb-2" 
-                        t-esc="state.modal.type === 'success' ? '¡Excelente!' : (state.modal.type === 'error' ? 'Oops...' : 'Atención')"/>
-                    <p class="text-slate-500 font-medium text-sm leading-relaxed mb-8" t-esc="state.modal.message"/>
+                    <h3 class="text-2xl font-black text-slate-800 tracking-tighter mb-3 uppercase italic" 
+                        t-esc="state.modal.type === 'success' ? 'Éxito' : (state.modal.type === 'error' ? 'Error' : 'Aviso')"/>
+                    <p class="text-slate-500 font-bold text-sm leading-relaxed mb-10 px-2" t-esc="state.modal.message"/>
                     
-                    <button class="w-full bg-indigo-600 hover:bg-indigo-700 py-3.5 px-4 rounded-xl font-extrabold text-white transition-all shadow-xl shadow-indigo-100 active:scale-95"
+                    <button class="w-full bg-indigo-600 hover:bg-indigo-700 py-4 px-6 rounded-2xl font-black text-white transition-all shadow-2xl shadow-indigo-500/20 active:scale-95 uppercase tracking-widest text-xs"
                             t-on-click="closeModal">
-                        Aceptar
+                        Cerrar Ventana
                     </button>
                 </div>
             </div>
@@ -181,11 +228,11 @@ class App extends Component {
                     this.state.company = data.company;
                     await this.loadCatalog();
                 } else {
-                    this.showModal(data?.error || 'Código de vendedor incorrecto.', 'error');
+                    this.showModal(data?.error || 'Código incorrecto.', 'error');
                     ev.target.value = '';
                 }
             } catch (e) {
-                this.showModal('Error de conexión estricta: ' + e.message, 'error');
+                this.showModal('Error de servidor: ' + e.message, 'error');
             } finally {
                 this.state.isAuthLoading = false;
             }
@@ -193,32 +240,23 @@ class App extends Component {
     }
 
     async loadCatalog() {
-        console.log("[App] Loading catalog...");
         this.state.isLoading = true;
-
-        // 1. Try local cache first
         try {
             const cached = await getProducts();
             if (cached && cached.length > 0) {
-                console.log("[App] Using cached products:", cached.length);
                 this.state.catalog = cached;
             }
-        } catch (e) {
-            console.error("[App] Cache read failed:", e);
-        }
+        } catch (e) { }
 
-        // 2. Fetch from network
         try {
             const data = await this.jsonRpc('/ubs_portal/catalog', { company_id: this.state.company.id });
-            if (data && data.success && data.products && data.products.length > 0) {
-                console.log("[App] Catalog updated from network:", data.products.length);
-                // Clonar datos para evitar DataCloneError al guardar proxy objects
+            if (data && data.success && data.products) {
                 const cleanProducts = JSON.parse(JSON.stringify(data.products));
                 this.state.catalog = cleanProducts;
                 await saveProducts(cleanProducts);
             }
         } catch (e) {
-            console.error("[App] Network catalog update failed:", e);
+            console.error("[App] Load failed:", e);
         } finally {
             this.state.isLoading = false;
         }
@@ -231,20 +269,25 @@ class App extends Component {
 
     recalculatePrice(item) {
         let finalPrice = item.base_price;
+        let activePricelistName = "Precio Base";
+
         if (item.prices && item.prices.length) {
-            // Evaluamos la primera (y única) lista q recibe del backend
             const pl = item.prices[0];
-            finalPrice = pl.price; // Precio base de la lista para cant. 1
+            finalPrice = pl.price;
+            activePricelistName = pl.name;
+
             if (pl.rules && pl.rules.length) {
                 for (const rule of pl.rules) {
-                    // Tomamos el precio de la regla de mayor volumen aplicable
                     if (item.qty >= rule.min_qty) {
                         finalPrice = rule.price;
+                        // Opcional: Indicar que es un precio por volumen
+                        activePricelistName = `${pl.name} (+${rule.min_qty} und.)`;
                     }
                 }
             }
         }
         item.price = finalPrice;
+        item.pricelistName = activePricelistName;
     }
 
     addToCart(product, prices = []) {
@@ -309,16 +352,16 @@ class App extends Component {
 
             const data = await this.jsonRpc('/ubs_portal/submit_order', { order_data: orderData });
             if (data && data.success) {
-                this.showModal("Pedido enviado con éxito: " + data.order_name, "success");
+                this.showModal("Pedido: " + data.order_name, "success");
                 this.state.cart = [];
                 this.state.partnerId = null;
                 this.state.partnerName = null;
                 this.state.view = 'catalog';
             } else {
-                this.showModal("Error al crear el pedido: " + (data.error || "Desconocido"), "error");
+                this.showModal("Error: " + (data.error || "?"), "error");
             }
         } catch (e) {
-            this.showModal("Fallo general al procesar pedido", "error");
+            this.showModal("Fallo al procesar", "error");
         }
     }
 

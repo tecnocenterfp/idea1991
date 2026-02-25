@@ -38,7 +38,12 @@ export class Cart extends Component {
                             </div>
                             <div class="flex-grow">
                                 <p class="font-bold text-slate-800 text-sm leading-tight line-clamp-1" t-esc="item.name"/>
-                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5" t-esc="props.formatCurrency(item.price)"/>
+                                <div class="flex items-center gap-2 mt-0.5">
+                                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider" t-esc="props.formatCurrency(item.price)"/>
+                                    <span t-if="item.pricelistName" 
+                                          class="text-[8px] bg-indigo-50 text-indigo-500 px-1.5 py-0.5 rounded font-black uppercase tracking-tighter" 
+                                          t-esc="item.pricelistName"/>
+                                </div>
                             </div>
                         </div>
                         

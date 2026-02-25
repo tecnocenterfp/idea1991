@@ -49,6 +49,14 @@
             <field name="directive">append</field>
         </record>
 
+        <!-- Backend Style Overrides -->
+        <record id="asset_ubs_backend_css" model="ir.asset">
+            <field name="name">UBS POS Backend CSS</field>
+            <field name="bundle">web.assets_backend</field>
+            <field name="path">ubs_pos_interface/static/src/css/backend_styles.css</field>
+            <field name="directive">append</field>
+        </record>
+
         <!-- 3. Utilities & Store -->
         <record id="asset_ubs_rpc" model="ir.asset">
             <field name="name">RPC Utils</field>

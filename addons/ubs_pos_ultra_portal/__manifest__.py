@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'UBS POS Ultra Portal',
-    'version': '19.0.1.0.1',
+    'version': '19.0.1.0.3',
     'category': 'Sales/Point of Sale',
     'summary': 'PWA de preventa y consulta técnica multi-empresa integrada con POS',
     'description': """

@@ -73,6 +73,8 @@ export const posStore = reactive({
             message: '',
             onConfirm: null,
         },
+        mobileTab: 'catalog', // 'catalog' | 'cart'
+        actionMenuOpen: false,
     },
 
     /** Cash Control state */
@@ -122,6 +124,8 @@ export const posStore = reactive({
     // ─── Initialization ──────────────────────────────────────────────────────
     async init(configId, sessionId) {
         this._startDate = Date.now();
+        console.log('!!! [posStore] VERSIÓN 2.5 CARGADA - Diagnostic log');
+        console.log('[posStore] Config Protection:', this.config?.ubs_protect_deletion);
         console.log('[posStore] Init. Instance:', this._startDate);
 
         this.loading = true;
@@ -172,6 +176,10 @@ export const posStore = reactive({
         } finally {
             this.loading = false;
         }
+    },
+
+    setMobileTab(tab) {
+        this.ui.mobileTab = tab;
     },
 
     // ─── Multi-Order Management ──────────────────────────────────────────────
@@ -356,13 +364,18 @@ export const posStore = reactive({
 
     setPricelist(id) {
         this.cart.pricelistId = id;
-        console.log('[posStore] Set pricelist:', id);
+        const pl = this.pricelists.find(p => p.id === id);
+        this.cart.pricelistName = pl ? pl.name : "";
+        console.log('[posStore] Set pricelist:', id, this.cart.pricelistName);
         this._recomputeCartPrices();
     },
 
     _recomputeCartPrices() {
+        const pl = this.pricelists.find(p => p.id === this.cart.pricelistId);
+        const plName = pl ? pl.name : "";
         for (const line of this.cart.lines) {
             line.unitPrice = this._calculateProductPrice(line.product, line.qty);
+            line.pricelistName = plName;
         }
     },
 
@@ -415,6 +428,13 @@ export const posStore = reactive({
         const plId = pricelistId || this.cart.pricelistId;
         const price = this._calculateProductPrice(product, qty, plId);
 
+        // 🔴 Zero-price restriction
+        if (price <= 0.001) {
+            this.showNotification(`No se puede agregar "${product.name}" porque su precio es $0.00. Por favor, verifique el precio o la lista de precios.`, 'error', 'Precio no Válido');
+            console.warn(`[posStore] Blocked product ${product.name} due to zero price.`);
+            return;
+        }
+
         // Check if product already in cart → merge
         const existing = this.cart.lines.find(
             l => l.product.id === product.id && !l.hasDiscount
@@ -425,11 +445,13 @@ export const posStore = reactive({
             existing.unitPrice = this._calculateProductPrice(product, existing.qty, plId);
             return existing;
         } else {
+            const pl = this.pricelists.find(p => p.id === plId);
             const newLine = {
                 id: this._nextLineId++,
                 product,
                 qty,
                 unitPrice: price,
+                pricelistName: pl ? pl.name : "",
                 discount: 0,
                 // 🛡️ SECURITY: Filter cross-company taxes
                 // Only attach tax IDs that belong to the current company (loaded in this.taxes)
@@ -546,12 +568,18 @@ export const posStore = reactive({
     },
 
     removeLine(lineId) {
-        this.askPassword(this.config.ubs_delete_password, () => {
+        const doRemove = () => {
             this.cart.lines = this.cart.lines.filter(l => l.id !== lineId);
             if (this.ui.selectedLineId === lineId) {
                 this.ui.selectedLineId = null;
             }
-        });
+        };
+
+        if (this.config.ubs_protect_deletion) {
+            this.askPassword(this.config.ubs_delete_password, doRemove);
+        } else {
+            doRemove();
+        }
     },
 
     updateLineQty(lineId, qty) {

@@ -5,25 +5,128 @@
 
 /* ── CSS Custom Properties (Light / Dark Mode) ──────────────────── */
 :root {
-    --ubs-bg: #f9fafb;
-    --ubs-surface: #ffffff;
-    --ubs-border: #e5e7eb;
-    --ubs-text: #111827;
+    --ubs-bg: #f3f4f6;
+    --ubs-surface: rgba(255, 255, 255, 0.85);
+    /* Glass base */
+    --ubs-border: rgba(229, 231, 235, 0.5);
+    --ubs-text: #1f2937;
     --ubs-text-muted: #6b7280;
-    --ubs-accent: #6366f1;
-    --ubs-accent-hover: #4f46e5;
-    --ubs-success: #10b981;
-    --ubs-danger: #ef4444;
-    --ubs-radius: 1rem;
-    --ubs-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --ubs-accent: #6d28d9;
+    /* Deeper Violet */
+    --ubs-accent-hover: #5b21b6;
+    --ubs-success: #059669;
+    /* Rich Emerald */
+    --ubs-danger: #dc2626;
+    --ubs-radius: 1.25rem;
+    --ubs-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+    --ubs-glass-border: rgba(255, 255, 255, 0.3);
 }
 
 html.dark {
-    --ubs-bg: #030712;
-    --ubs-surface: #111827;
-    --ubs-border: #1f2937;
-    --ubs-text: #f9fafb;
-    --ubs-text-muted: #9ca3af;
+    --ubs-bg: #09090b;
+    --ubs-surface: rgba(24, 24, 27, 0.85);
+    /* Dark Glass base */
+    --ubs-border: rgba(63, 63, 70, 0.4);
+    --ubs-text: #f4f4f5;
+    --ubs-text-muted: #a1a1aa;
+    --ubs-glass-border: rgba(255, 255, 255, 0.1);
+}
+
+/* ── Glassmorphism & Depth ──────────────────────────────────────── */
+.ubs-glass {
+    background: var(--ubs-surface);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    border: 1px solid var(--ubs-glass-border);
+}
+
+.ubs-glass-dark {
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ── Floating Navbar ────────────────────────────────────────────── */
+.ubs-navbar {
+    margin: 0.75rem 1rem;
+    border-radius: var(--ubs-radius);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--ubs-border);
+}
+
+/* ── Product Card Premium Enhancements ───────────────────────────── */
+.ubs-product-card {
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: 1px solid var(--ubs-border);
+}
+
+.ubs-product-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    border-color: var(--ubs-accent);
+}
+
+.ubs-product-card img {
+    transition: transform 0.6s ease;
+}
+
+.ubs-product-card:hover img {
+    transform: scale(1.1);
+}
+
+/* ── Cart Line Premium Styling ──────────────────────────────────── */
+.ubs-cart-line {
+    margin-bottom: 0.5rem;
+    border-radius: 1rem;
+    border: 1px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.ubs-cart-line:hover {
+    background: white;
+    border-color: rgba(99, 102, 241, 0.2);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+html.dark .ubs-cart-line:hover {
+    background: #1e1e2d;
+    border-color: rgba(139, 92, 246, 0.2);
+}
+
+/* ── Vibrant Totals Card ────────────────────────────────────────── */
+.ubs-totals-card {
+    background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.ubs-totals-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 60%);
+    pointer-events: none;
+}
+
+/* ── Animations ─────────────────────────────────────────────────── */
+@keyframes shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+.shimmer {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
 }
 
 /* ── Global resets ──────────────────────────────────────────────── */
@@ -41,68 +144,21 @@ body {
     font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    /* Prevent rubber-band scrolling on iPads */
     overscroll-behavior: none;
+    background-color: var(--ubs-bg);
+    color: var(--ubs-text);
 }
 
-/* ── POS Page body — disable scroll at root ─────────────────────── */
+/* ── POS Page body ──────────────────────────────────────────────── */
 body.ubs-pos-page {
     overflow: hidden;
     touch-action: manipulation;
 }
 
-/* ── Animations ─────────────────────────────────────────────────── */
-@keyframes slide-up {
-    from {
-        transform: translateY(100%);
-        opacity: 0;
-    }
-
-    to {
-        transform: translateY(0);
-        opacity: 1;
-    }
-}
-
-.animate-slide-up {
-    animation: slide-up 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-.animate-spin {
-    animation: spin 0.8s linear infinite;
-}
-
-/* ── Product card — enhanced tablet touch feedback ──────────────── */
-.ubs-product-card {
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-    cursor: pointer;
-    will-change: transform;
-}
-
-/* ── Numpad buttons — crisp tap response ────────────────────────── */
-.ubs-numpad button {
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-    cursor: pointer;
-    user-select: none;
-}
-
-/* ── Cart lines ─────────────────────────────────────────────────── */
-.ubs-cart-line {
-    transition: background-color 0.15s ease;
-}
-
-/* ── Scrollbars — thin on WebKit ────────────────────────────────── */
+/* ── Scrollbars ─────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
-    width: 4px;
-    height: 4px;
+    width: 6px;
+    height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -110,28 +166,70 @@ body.ubs-pos-page {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: var(--ubs-border);
+    background: rgba(0, 0, 0, 0.1);
     border-radius: 999px;
 }
 
-/* Font Inter should be loaded via <link> in the template to avoid bundler issues */
+html.dark ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+}
 
-/* ── Responsive tweaks for 10" tablets ─────────────────────────── */
-@media (max-width: 768px) {
+/* ── Mobile Layout & Responsiveness ─────────────────────────────── */
+@media (max-width: 1024px) {
+    html {
+        font-size: 13.5px;
+    }
 
-    /* Collapse right column on very small screens */
-    .ubs-pos .w-80 {
-        width: 100%;
-        max-height: 35vh;
+    .ubs-navbar {
+        margin: 0.5rem;
+        padding-left: 1rem;
+        padding-right: 0.75rem;
+    }
+
+    .ubs-navbar .text-2xl {
+        font-size: 1.15rem !important;
+    }
+
+    #ubs-clock {
+        display: none !important;
+    }
+
+    .ubs-navbar .gap-4,
+    .ubs-navbar .gap-2 {
+        gap: 0.35rem !important;
     }
 }
 
-/* ── Print styles — hide UI chrome on receipt print ─────────────── */
-@media print {
+/* Consolidated Action Menu Dropshadow and Styling */
+.ubs-action-menu {
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    animation: menu-slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
 
-    .ubs-pos>nav,
-    .ubs-numpad,
-    .ubs-payment-methods {
-        display: none !important;
+@keyframes menu-slide-in {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.95);
     }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes bounce-subtle {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-3px);
+    }
+}
+
+.animate-bounce-subtle {
+    animation: bounce-subtle 2s infinite ease-in-out;
 }

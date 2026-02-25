@@ -1,0 +1,88 @@
+/* UBS POS Backend Styles — Premium Settings Look */
+
+/* Target the container added via XPath */
+div#ubs_interface_settings.o_settings_container {
+    background: #f8fafc !important;
+    padding: 2rem !important;
+    border-radius: 1.5rem !important;
+    margin: 1rem 0 !important;
+    gap: 1.5rem !important;
+    border: 1px dashed #cbd5e1 !important;
+}
+
+/* Individual Card Styling */
+#ubs_interface_settings .o_setting_box {
+    background: white !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 1.25rem !important;
+    padding: 1.5rem !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    margin-bottom: 0 !important;
+    flex: 1 1 45% !important;
+    /* Force 2 columns */
+    min-width: 300px !important;
+}
+
+#ubs_interface_settings .o_setting_box:hover {
+    border-color: #6366f1 !important;
+    box-shadow: 0 20px 25px -5px rgba(99, 102, 241, 0.1), 0 10px 10px -5px rgba(99, 102, 241, 0.04) !important;
+    transform: translateY(-2px);
+}
+
+/* Header and Icon Styles */
+.ubs-settings-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.ubs-settings-header i {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 16px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.ubs-header-interface i {
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+}
+
+.ubs-header-security i {
+    background: linear-gradient(135deg, #f43f5e, #e11d48);
+}
+
+.ubs-header-currency i {
+    background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.ubs-header-controls i {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+.ubs-header-loyalty i {
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+}
+
+.ubs-settings-header span {
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.075em;
+    color: #334155;
+}
+
+/* Fix for Odoo's internal padding */
+#ubs_interface_settings .o_setting_right_pane {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    width: 100% !important;
+}

@@ -21,6 +21,7 @@ export class PaymentPanel extends Component {
             inputAmount: '',
             showNumpad: false,
             referenceInput: '',
+            methodsDropdownOpen: false,
         });
 
         useEffect(() => {
