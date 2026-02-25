@@ -1,10 +1,10 @@
 {
     'name': 'Universal Core Engine',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Hidden',
     'summary': 'Core engine for Universal Business Suite 2.0',
     'author': 'Antigravity',
-    'depends': ['base', 'web'],
+    'depends': ['base', 'web', 'mail'],
     'data': [
         'data/data.xml',
         'data/report_paperformat_data.xml',

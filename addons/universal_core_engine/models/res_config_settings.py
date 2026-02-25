@@ -26,6 +26,17 @@ class ResConfigSettings(models.TransientModel):
         help="Color para barras laterales y acentos."
     )
 
+    def get_values(self):
+        res = super(ResConfigSettings, self).get_values()
+        # Fallback to defaults if parameters are missing
+        params = self.env['ir.config_parameter'].sudo()
+        res.update(
+            universal_print_format=params.get_param('universal_core_engine.print_format', 'a4'),
+            universal_primary_color=params.get_param('universal_core_engine.primary_color', '#1abc9c'),
+            universal_secondary_color=params.get_param('universal_core_engine.secondary_color', '#2E3B4E'),
+        )
+        return res
+
     def set_values(self):
         super(ResConfigSettings, self).set_values()
         # Apply Paper Format to Company
