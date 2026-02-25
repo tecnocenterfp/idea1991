@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- View: List for Access Management -->
+    <record id="view_users_tree_ubs_access" model="ir.ui.view">
+        <field name="name">res.users.tree.ubs.access</field>
+        <field name="model">res.users</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" string="Gestión de Accesos UBS" 
+                  decoration-info="ubs_access_profile == 'seller'" 
+                  decoration-success="ubs_access_profile == 'manager'" 
+                  decoration-warning="ubs_access_profile == 'external'">
+                <field name="name" readonly="1"/>
+                <field name="ubs_access_profile" widget="badge" decoration-info="ubs_access_profile == 'seller'" decoration-success="ubs_access_profile == 'manager'" decoration-warning="ubs_access_profile == 'external'"/>
+                <field name="company_ids" widget="many2many_tags" string="Sedes Permitidas" groups="base.group_multi_company"/>
+                <field name="company_id" string="Sede Principal" groups="base.group_multi_company"/>
+                <field name="ubs_kiosk_mode" widget="boolean_toggle"/>
+                <field name="ubs_can_see_other_stocks" widget="boolean_toggle"/>
+                <field name="ubs_can_edit_prices" widget="boolean_toggle"/>
+                <field name="ubs_manage_partners" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form Extension: Add a dedicated tab in User Form -->
+    <record id="view_users_form_ubs_access" model="ir.ui.view">
+        <field name="name">res.users.form.ubs.access</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Panel de Control UBS" name="ubs_access_panel">
+                    <group string="Perfil de Seguridad Simplificado">
+                        <field name="ubs_access_profile" widget="radio" options="{'horizontal': true}"/>
+                    </group>
+                    <group string="Acceso Multi-Sede (Multi-Company)" groups="base.group_multi_company">
+                        <group>
+                            <field name="company_ids" widget="many2many_tags" placeholder="Seleccionar sedes..."/>
+                        </group>
+                        <group>
+                            <field name="company_id" string="Sede Predeterminada"/>
+                        </group>
+                    </group>
+                    <group string="Controles Granulares">
+                        <group>
+                            <field name="ubs_kiosk_mode" widget="boolean_toggle"/>
+                            <field name="ubs_manage_partners" widget="boolean_toggle"/>
+                        </group>
+                        <group>
+                             <field name="ubs_can_see_other_stocks" widget="boolean_toggle"/>
+                             <field name="ubs_can_edit_prices" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Action: Centralized Access Management -->
+    <record id="action_ubs_access_master" model="ir.actions.act_window">
+        <field name="name">Gestión de Accesos UBS</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_users_tree_ubs_access"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Administra los accesos de tus sedes de forma visual.
+            </p>
+            <p>
+                Usa los interruptores para activar/desactivar funciones críticas sin entrar en configuraciones técnicas.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu items -->
+    <menuitem id="menu_ubs_access_root" 
+              name="Gestión UBS" 
+              parent="base.menu_administration" 
+              sequence="5"/>
+
+    <menuitem id="menu_ubs_access_master" 
+              name="Control de Usuarios" 
+              parent="menu_ubs_access_root" 
+              action="action_ubs_access_master" 
+              sequence="10"/>
+</odoo>

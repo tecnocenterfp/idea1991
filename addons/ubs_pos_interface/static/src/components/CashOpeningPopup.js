@@ -18,8 +18,9 @@ export class CashOpeningPopup extends Component {
             selectedUserId: this.store.cashControl.currentUserId || this.store.cashControl.users[0]?.id,
             // Keep openingCash as a string for perfect decimal handling in NumpadFloat
             openingCash: String(this.store.cashControl.defaultOpeningCash || '0'),
+            openingCashSec: '0',
             pin: '',
-            focusField: 'cash', // 'cash' | 'pin'
+            focusField: 'cash', // 'cash' | 'cashSec' | 'pin'
             notes: '',
         });
     }
@@ -45,6 +46,8 @@ export class CashOpeningPopup extends Component {
     onInputOpeningCash = (val) => {
         if (this.state.focusField === 'pin') {
             this.state.pin = val;
+        } else if (this.state.focusField === 'cashSec') {
+            this.state.openingCashSec = val;
         } else {
             this.state.openingCash = val;
         }
@@ -80,7 +83,8 @@ export class CashOpeningPopup extends Component {
 
         try {
             const amount = parseFloat(this.state.openingCash) || 0;
-            const result = await this.store.openSession(amount);
+            const amountSec = parseFloat(this.state.openingCashSec) || 0;
+            const result = await this.store.openSession(amount, amountSec);
 
             if (result && result.success) {
                 this.store.showNotification("Caja abierta exitosamente", "success");

@@ -184,6 +184,24 @@
             <field name="path">ubs_pos_interface/static/src/components/PosInterface.js</field>
             <field name="directive">append</field>
         </record>
+        <record id="asset_ubs_comp_portal_modal" model="ir.asset">
+            <field name="name">PortalOrderModal</field>
+            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="path">ubs_pos_interface/static/src/components/PortalOrderModal.js</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_ubs_comp_confirm" model="ir.asset">
+            <field name="name">ConfirmModal</field>
+            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="path">ubs_pos_interface/static/src/components/ConfirmModal.js</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_ubs_comp_stock_consult" model="ir.asset">
+            <field name="name">StockConsultationModal</field>
+            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="path">ubs_pos_interface/static/src/components/StockConsultationModal.js</field>
+            <field name="directive">append</field>
+        </record>
         <record id="asset_ubs_comp_notification" model="ir.asset">
             <field name="name">Notification</field>
             <field name="bundle">ubs_pos_interface.main_v61</field>
@@ -325,6 +343,24 @@
             <field name="name">RefundOrderModal XML</field>
             <field name="bundle">ubs_pos_interface.main_v61</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/RefundOrderModal.xml</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_ubs_xml_portal_modal" model="ir.asset">
+            <field name="name">PortalOrderModal XML</field>
+            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="path">ubs_pos_interface/static/src/xml_v5/PortalOrderModal.xml</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_ubs_xml_confirm" model="ir.asset">
+            <field name="name">ConfirmModal XML</field>
+            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="path">ubs_pos_interface/static/src/xml_v5/ConfirmModal.xml</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_ubs_xml_stock_consult_modal" model="ir.asset">
+            <field name="name">StockConsultationModal XML</field>
+            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="path">ubs_pos_interface/static/src/xml_v5/StockConsultationModal.xml</field>
             <field name="directive">append</field>
         </record>
 

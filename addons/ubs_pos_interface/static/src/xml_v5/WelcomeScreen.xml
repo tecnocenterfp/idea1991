@@ -3,10 +3,36 @@
     <t t-name="ubs_pos_v5.WelcomeScreen" owl="1">
         <div class="fixed inset-0 bg-gray-50 dark:bg-gray-950 z-[100] flex flex-col items-center justify-center p-6 animate-fade-in">
             
+            <!-- Header -->
+            <div class="text-center mb-6">
+                <h1 class="text-4xl font-black text-gray-800 dark:text-gray-100 mb-2">¡Bienvenido a UBS POS!</h1>
+                <p class="text-gray-400 font-bold uppercase tracking-widest text-sm" t-if="state.step === 1">Seleccione el cliente para iniciar la orden</p>
+                <p class="text-gray-400 font-bold uppercase tracking-widest text-sm" t-if="state.step === 2">Seleccione el tipo de pago preferido</p>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="flex justify-center gap-4 mb-8 z-[110]">
+                <button t-on-click="consultarPrecio"
+                        class="px-6 py-3 bg-white dark:bg-gray-800 rounded-full shadow-md border border-gray-100 dark:border-gray-700 hover:border-indigo-400 hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-3 text-gray-600 dark:text-gray-300 font-bold transition-all active:scale-95 group">
+                    <div class="w-8 h-8 bg-indigo-50 dark:bg-indigo-900/40 rounded-full flex items-center justify-center text-indigo-500 dark:text-indigo-400 group-hover:bg-indigo-500 group-hover:text-white transition-colors">
+                        <i class="fa fa-search"/>
+                    </div>
+                    <span class="text-sm">Consultar Precios / Stock</span>
+                </button>
+
+                <button t-on-click="() => store.ui.portalModalOpen = true"
+                        class="px-6 py-3 bg-white dark:bg-gray-800 rounded-full shadow-md border border-gray-100 dark:border-gray-700 hover:border-emerald-400 hover:shadow-lg hover:-translate-y-0.5 flex items-center gap-3 text-gray-600 dark:text-gray-300 font-bold transition-all active:scale-95 group">
+                    <div class="w-8 h-8 bg-emerald-50 dark:bg-emerald-900/40 rounded-full flex items-center justify-center text-emerald-500 dark:text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                        <i class="fa fa-cloud-download"/>
+                    </div>
+                    <span class="text-sm">Pedidos del Portal</span>
+                </button>
+            </div>
+
             <!-- Step Indicators -->
-            <div class="flex gap-4 mb-12">
-                <div class="w-12 h-12 rounded-full flex items-center justify-center font-black transition-all shadow-lg"
-                     t-att-class="state.step === 1 ? 'bg-indigo-600 text-white scale-110' : 'bg- emerald-500 text-white'">
+            <div class="flex gap-4 mb-8">
+                <div class="w-12 h-12 rounded-full flex items-center justify-center font-black transition-all shadow-lg text-sm"
+                     t-att-class="state.step === 1 ? 'bg-indigo-600 text-white scale-110' : 'bg-emerald-500 text-white'">
                     <t t-if="state.step > 1">✓</t>
                     <t t-else="">1</t>
                 </div>
@@ -16,17 +42,10 @@
                              t-att-style="state.step > 1 ? 'width: 100%' : 'width: 0%'"/>
                     </div>
                 </div>
-                <div class="w-12 h-12 rounded-full flex items-center justify-center font-black transition-all shadow-lg"
+                <div class="w-12 h-12 rounded-full flex items-center justify-center font-black transition-all shadow-lg text-sm"
                      t-att-class="state.step === 2 ? 'bg-indigo-600 text-white scale-110' : 'bg-gray-200 dark:bg-gray-800 text-gray-400'">
                     2
                 </div>
-            </div>
-
-            <!-- Header -->
-            <div class="text-center mb-12">
-                <h1 class="text-4xl font-black text-gray-800 dark:text-gray-100 mb-2">¡Bienvenido a UBS POS!</h1>
-                <p class="text-gray-400 font-bold uppercase tracking-widest text-sm" t-if="state.step === 1">Seleccione el cliente para iniciar la orden</p>
-                <p class="text-gray-400 font-bold uppercase tracking-widest text-sm" t-if="state.step === 2">Seleccione el tipo de pago preferido</p>
             </div>
 
             <!-- Content -->
@@ -41,30 +60,30 @@
 
                 <!-- STEP 2: Payment Type Selection -->
                 <t t-if="state.step === 2">
-                    <div class="flex-1 flex flex-col justify-center items-center gap-8">
-                        <div class="grid grid-cols-2 gap-8 w-full max-w-3xl">
+                    <div class="flex-1 flex flex-col justify-center items-center gap-6 md:gap-8">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 w-full max-w-3xl">
                             
                             <!-- Base Currency Button -->
                             <button t-on-click="() => selectPaymentType('base')"
-                                    class="group p-10 bg-white dark:bg-gray-800 border-2 border-gray-100 dark:border-gray-700 rounded-[32px] hover:border-indigo-600 hover:shadow-2xl transition-all flex flex-col items-center gap-6">
-                                <div class="w-20 h-20 bg-emerald-100 dark:bg-emerald-900/30 rounded-3xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+                                    class="group p-6 md:p-10 bg-white dark:bg-gray-800 border-2 border-gray-100 dark:border-gray-700 rounded-[32px] hover:border-indigo-600 hover:shadow-2xl transition-all flex flex-col items-center gap-4 md:gap-6">
+                                <div class="w-16 h-16 md:w-20 md:h-20 bg-emerald-100 dark:bg-emerald-900/30 rounded-3xl flex items-center justify-center text-2xl md:text-3xl group-hover:scale-110 transition-transform">
                                     🇻🇪
                                 </div>
                                 <div class="text-center">
-                                    <h4 class="text-2xl font-black text-gray-800 dark:text-gray-100" t-esc="store.config.ubs_ptype_base_label"/>
-                                    <p class="text-gray-400 font-bold mt-1">Transacciones en Bolívares</p>
+                                    <h4 class="text-xl md:text-2xl font-black text-gray-800 dark:text-gray-100" t-esc="store.config.ubs_ptype_base_label"/>
+                                    <p class="text-xs md:text-sm text-gray-400 font-bold mt-1">Transacciones en Bolívares</p>
                                 </div>
                             </button>
 
                             <!-- Secondary Currency Button -->
                             <button t-on-click="() => selectPaymentType('secondary')"
-                                    class="group p-10 bg-white dark:bg-gray-800 border-2 border-gray-100 dark:border-gray-700 rounded-[32px] hover:border-indigo-600 hover:shadow-2xl transition-all flex flex-col items-center gap-6">
-                                <div class="w-20 h-20 bg-indigo-100 dark:bg-indigo-900/30 rounded-3xl flex items-center justify-center text-3xl group-hover:scale-110 transition-transform">
+                                    class="group p-6 md:p-10 bg-white dark:bg-gray-800 border-2 border-gray-100 dark:border-gray-700 rounded-[32px] hover:border-indigo-600 hover:shadow-2xl transition-all flex flex-col items-center gap-4 md:gap-6">
+                                <div class="w-16 h-16 md:w-20 md:h-20 bg-indigo-100 dark:bg-indigo-900/30 rounded-3xl flex items-center justify-center text-2xl md:text-3xl group-hover:scale-110 transition-transform">
                                     🇺🇸
                                 </div>
                                 <div class="text-center">
-                                    <h4 class="text-2xl font-black text-gray-800 dark:text-gray-100" t-esc="store.config.ubs_ptype_sec_label"/>
-                                    <p class="text-gray-400 font-bold mt-1">Transacciones en Dólares/Divisa</p>
+                                    <h4 class="text-xl md:text-2xl font-black text-gray-800 dark:text-gray-100" t-esc="store.config.ubs_ptype_sec_label"/>
+                                    <p class="text-xs md:text-sm text-gray-400 font-bold mt-1">Transacciones en Dólares/Divisa</p>
                                 </div>
                             </button>
 

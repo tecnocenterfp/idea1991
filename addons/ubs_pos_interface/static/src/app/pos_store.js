@@ -58,11 +58,19 @@ export const posStore = reactive({
             error: null,
         },
         notification: null, // { type: 'success'|'error'|'info', title: '', message: '' }
+        portalModalOpen: false,
+        stockModalOpen: false,
         changeModal: {
             isOpen: false,
             change: 0,
             selectedMethodId: null,
             reference: '',
+            onConfirm: null,
+        },
+        confirmModal: {
+            isOpen: false,
+            title: '',
+            message: '',
             onConfirm: null,
         },
     },
@@ -100,6 +108,16 @@ export const posStore = reactive({
             }, 3000);
         }
     },
+
+    askConfirmation(title, message, onConfirm) {
+        this.ui.confirmModal = {
+            isOpen: true,
+            title,
+            message,
+            onConfirm,
+        };
+    },
+
 
     // ─── Initialization ──────────────────────────────────────────────────────
     async init(configId, sessionId) {
@@ -232,12 +250,13 @@ export const posStore = reactive({
     },
 
     // ─── Cash Control Actions ────────────────────────────────────────────────
-    async openSession(openingBalance) {
-        console.log('[posStore] openSession called with balance:', openingBalance);
+    async openSession(openingBalance, openingBalanceSec = 0) {
+        console.log('[posStore] openSession called with balance:', openingBalance, 'and sec:', openingBalanceSec);
         try {
             const result = await rpcRaw('ubs_open_session', {
                 session_id: this.session.id,
-                opening_balance: openingBalance
+                opening_balance: openingBalance,
+                opening_balance_sec: openingBalanceSec
             });
             console.log('[posStore] ubs_open_session backend result:', result);
             if (result.success) {
@@ -403,7 +422,7 @@ export const posStore = reactive({
         if (existing) {
             console.log(' -> Updating existing line', existing.id);
             existing.qty += qty;
-            existing.unitPrice = price; // Update price in case quantity rule changed
+            existing.unitPrice = this._calculateProductPrice(product, existing.qty, plId);
             return existing;
         } else {
             const newLine = {
@@ -455,10 +474,17 @@ export const posStore = reactive({
 
         const matchingItem = sortedItems.find(item => {
             const matchesProduct = !item.product_id || item.product_id[0] === product.id;
-            // Note: we don't have product_tmpl_id in frontend products usually, but for now we check what we have
-            const matchesTemplate = !item.product_tmpl_id;
-            const matchesCateg = !item.categ_id || (product.pos_categ_ids && product.pos_categ_ids.includes(item.categ_id[0]));
+
+            // Extract tmpl_id from product robustly
+            const prodTmplId = Array.isArray(product.product_tmpl_id) ? product.product_tmpl_id[0] : product.product_tmpl_id;
+            const matchesTemplate = !item.product_tmpl_id || (prodTmplId && item.product_tmpl_id[0] === prodTmplId);
+
+            // Ensure pos_categ_ids parsing
+            const prodCategs = Array.isArray(product.pos_categ_ids) ? product.pos_categ_ids : (product.pos_categ_id ? [Array.isArray(product.pos_categ_id) ? product.pos_categ_id[0] : product.pos_categ_id] : []);
+            const matchesCateg = !item.categ_id || prodCategs.includes(item.categ_id[0]);
+
             const matchesQty = qty >= item.min_quantity;
+
             return matchesProduct && matchesTemplate && matchesCateg && matchesQty;
         });
 
@@ -567,6 +593,9 @@ export const posStore = reactive({
             this.removeLine(lineId);
         } else {
             line.qty = qty;
+            // Corregir: Recalcular precio automáticamente al cambiar cantidad en el carrito (reglas por volumen)
+            const plId = this.cart.pricelistId;
+            line.unitPrice = this._calculateProductPrice(line.product, qty, plId);
         }
     },
 
@@ -722,8 +751,19 @@ export const posStore = reactive({
         try {
             this.isSubmitting = true;
             const orderData = this._buildOrderPayload();
+
+            // Save portalOrderId before clearing cart to delete it later
+            const portalOrderIdToDelete = this.cart.portalOrderId;
+
             const result = await validateOrder(this.session.id, orderData);
             if (!result.error) {
+                // Auto-delete the portal order if it was successfully invoiced
+                if (portalOrderIdToDelete) {
+                    this.rpc('ubs_delete_portal_order', { order_id: portalOrderIdToDelete }).catch(e => {
+                        console.error('[posStore] Failed to auto-delete portal order:', portalOrderIdToDelete, e);
+                    });
+                }
+
                 // Success: Remove the order if we have others, otherwise clear it
                 const indexToRemove = this.selectedOrderIndex;
                 if (this.orders.length > 1) {
@@ -741,6 +781,37 @@ export const posStore = reactive({
             console.error('[posStore] Validation failed:', err);
             return { error: err.message || 'Error desconocido al validar pedido' };
         }
+    },
+
+    async importPortalOrder(portalOrder) {
+        console.log('[posStore] Importing portal order:', portalOrder.name);
+
+        // 1. Clear current cart or add to a new one? 
+        // For safety, we clear the current cart if it has items, or just fill it.
+        if (this.cart.lines.length > 0) {
+            this.addOrder();
+        }
+
+        const cart = this.cart;
+        cart.name = `Portal ${portalOrder.name}`;
+        cart.portalOrderId = portalOrder.id; // Track the original ID for post-validation deletion
+
+        // 2. Load Partner
+        const partner = this.partners.find(p => p.name === portalOrder.partner_name);
+        if (partner) {
+            this.setPartner(partner);
+        }
+
+        // 3. Load Lines
+        for (const logLine of portalOrder.lines) {
+            const product = this.products.find(p => p.id === logLine.product_id);
+            if (product) {
+                this.addToCart(product, logLine.qty);
+            }
+        }
+
+        cart.isInitialized = true;
+        this.showNotification(`Pedido ${portalOrder.name} importado con éxito`, 'success');
     },
 
     _buildOrderPayload() {

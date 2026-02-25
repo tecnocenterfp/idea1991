@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ubs_vendedor_view_form" model="ir.ui.view">
+        <field name="name">ubs.vendedor.view.form</field>
+        <field name="model">ubs.vendedor</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="d-flex gap-3">
+                        <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128', 'img_class': 'rounded'}"/>
+                        <div class="oe_title d-flex flex-column flex-grow-1 justify-content-center">
+                            <label for="name" string="Vendedor"/>
+                            <h1 class="mb-0">
+                                <field name="name" placeholder="Ej. Juan Pérez" required="1"/>
+                            </h1>
+                            <div class="text-muted">Personal del Portal de Preventa</div>
+                        </div>
+                    </div>
+                    <group>
+                        <group string="Información de Usuario" name="user_info">
+                            <field name="user_id" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Seguridad del Portal" name="portal_security">
+                            <field name="x_unique_code" password="True" placeholder="******"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="ubs_vendedor_view_tree" model="ir.ui.view">
+        <field name="name">ubs.vendedor.view.tree</field>
+        <field name="model">ubs.vendedor</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ubs_vendedor_action" model="ir.actions.act_window">
+        <field name="name">Vendedores Portal</field>
+        <field name="res_model">ubs.vendedor</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_open_pwa" model="ir.actions.act_url">
+        <field name="name">Abrir Portal PWA</field>
+        <field name="url">/ubs_portal/pwa</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="ubs_portal_menu_root" name="Portal UBS" sequence="20" web_icon="ubs_pos_ultra_portal,static/description/icon.png"/>
+    <menuitem id="ubs_vendedor_menu" name="Vendedores" parent="ubs_portal_menu_root" action="ubs_vendedor_action" sequence="5"/>
+    <menuitem id="ubs_portal_pwa_menu" name="Abrir Portal" parent="ubs_portal_menu_root" action="action_open_pwa" sequence="10"/>
+</odoo>

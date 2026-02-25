@@ -61,6 +61,17 @@
                             title="Reporte X">
                         📊
                     </button>
+                    <!-- PORTAL INTEGRATION -->
+                    <button t-on-click="onPortalPriceCheck"
+                            class="w-10 h-10 bg-blue-50 dark:bg-blue-900/40 rounded-lg flex items-center justify-center hover:bg-blue-100 dark:hover:bg-blue-800 transition-all text-lg border border-blue-200 dark:border-blue-700/50"
+                            title="Consultar Precios Portal">
+                        🔍
+                    </button>
+                    <button t-on-click="onImportPortalOrder"
+                            class="w-10 h-10 bg-orange-50 dark:bg-orange-900/40 rounded-lg flex items-center justify-center hover:bg-orange-100 dark:hover:bg-orange-800 transition-all text-lg border border-orange-200 dark:border-orange-700/50"
+                            title="Importar Pedido Portal">
+                        📥
+                    </button>
                 </div>
             </div>
 
@@ -182,6 +193,9 @@
             <DiscountModal t-if="state.showDiscountModal" onClose="() => state.showDiscountModal = false"/>
             <DiscountCodeModal t-if="state.showCouponModal" onClose="() => state.showCouponModal = false"/>
             <CustomerCouponsModal t-if="state.showCustomerCoupons" onClose="() => state.showCustomerCoupons = false"/>
+            <PortalOrderModal t-if="state.showPortalOrderModal" 
+                              onClose="() => state.showPortalOrderModal = false"
+                              onSelect="onSelectPortalOrder.bind(this)"/>
         </div>
     </t>
 

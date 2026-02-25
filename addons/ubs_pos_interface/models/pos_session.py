@@ -4,6 +4,12 @@ from odoo.exceptions import UserError
 class PosSession(models.Model):
     _inherit = 'pos.session'
 
+    ubs_cash_register_balance_start_sec = fields.Float(
+        string="Saldo Inicial en Segunda Moneda",
+        help="Efectivo inicial registrado en la moneda secundaria al abrir la sesión.",
+        readonly=True
+    )
+
     def _ubs_get_session_data(self):
         """
         Builds the full data payload for the UBS POS Interface frontend.
@@ -35,7 +41,7 @@ class PosSession(models.Model):
             'id', 'name', 'lst_price', 'standard_price',
             'uom_id', 'pos_categ_ids', 'taxes_id',
             'write_date', 'description_sale', 'barcode',
-            'qty_available', 'type',
+            'qty_available', 'type', 'product_tmpl_id',
         ])
 
         # --- Payment methods ---
@@ -213,8 +219,8 @@ class PosSession(models.Model):
             return True
         return False
 
-    def ubs_open_session(self, opening_balance):
-        """Opens the session with the specified opening balance."""
+    def ubs_open_session(self, opening_balance, opening_balance_sec=0.0):
+        """Opens the session with the specified opening balance in both currencies."""
         self.ensure_one()
         if self.state != 'opening_control':
             return {'error': 'La sesión no está en control de apertura.'}
@@ -223,6 +229,7 @@ class PosSession(models.Model):
             # Set initial balance
             self.write({
                 'cash_register_balance_start': opening_balance,
+                'ubs_cash_register_balance_start_sec': opening_balance_sec,
             })
             
             # Execute opening action
@@ -269,11 +276,22 @@ class PosSession(models.Model):
             # 1. Register closing cash balance
             self.write({'cash_register_balance_end_real': closing_cash})
 
-            # 2. Transition to closing_control if still opened
+            # 2. Automatically withdraw the counted cash, so the next session starts at 0.00
+            if closing_cash > 0:
+                reason = "Retiro Automático por Cierre de Caja"
+                # Using standard cash out method
+                try:
+                    self.try_cash_in_out('out', closing_cash, reason, False, {})
+                except Exception as cash_out_err:
+                    import logging
+                    _logger = logging.getLogger(__name__)
+                    _logger.warning("No se pudo realizar el retiro automático de efectivo: %s", cash_out_err)
+
+            # 3. Transition to closing_control if still opened
             if self.state == 'opened':
                 self.action_pos_session_closing_control()
 
-            # 3. Validate and fully close the session
+            # 4. Validate and fully close the session
             #    _validate_session() posts journals and moves state to 'closed'
             self._validate_session()
 
@@ -367,6 +385,7 @@ class PosSession(models.Model):
             'default_opening_cash': default_cash,
             'cash_control_enabled': self.config_id.cash_control,
             'current_user_id': self.env.user.id,
+            'secondary_currency_id': self.config_id.secondary_currency_id.id if hasattr(self.config_id, 'secondary_currency_id') and self.config_id.secondary_currency_id else False,
         }
 
     @api.model

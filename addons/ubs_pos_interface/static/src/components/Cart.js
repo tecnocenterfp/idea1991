@@ -5,13 +5,14 @@ import { formatCurrency } from "../app/utils/currency";
 import { DiscountModal } from "./DiscountModal";
 import { DiscountCodeModal } from "./DiscountCodeModal";
 import { CustomerCouponsModal } from "./CustomerCouponsModal";
+import { PortalOrderModal } from "./PortalOrderModal";
 
 /**
  * Cart — Right column order summary with independent scroll.
  */
 export class Cart extends Component {
     static template = "ubs_pos_v5.Cart";
-    static components = { DiscountModal, DiscountCodeModal, CustomerCouponsModal };
+    static components = { DiscountModal, DiscountCodeModal, CustomerCouponsModal, PortalOrderModal };
     static props = {};
 
     setup() {
@@ -20,6 +21,7 @@ export class Cart extends Component {
             showDiscountModal: false,
             showCouponModal: false,
             showCustomerCoupons: false,
+            showPortalOrderModal: false,
         });
         console.log('[Cart] Setup. Store instance:', this.store._startDate);
     }
@@ -71,6 +73,19 @@ export class Cart extends Component {
 
     onOpenCustomerCoupons = () => {
         this.state.showCustomerCoupons = true;
+    }
+
+    onPortalPriceCheck = () => {
+        this.store.showNotification('Función de consulta rápida vinculada al catálogo del portal.', 'info', 'Consulta de Precios');
+    }
+
+    onImportPortalOrder = () => {
+        this.state.showPortalOrderModal = true;
+    }
+
+    onSelectPortalOrder = (portalOrder) => {
+        this.state.showPortalOrderModal = false;
+        this.store.importPortalOrder(portalOrder);
     }
 
     onLineClick = (line) => {

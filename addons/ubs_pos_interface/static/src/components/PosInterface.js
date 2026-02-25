@@ -13,9 +13,12 @@ import { CashOpeningPopup } from "./CashOpeningPopup";
 import { CashMovePopup } from "./CashMovePopup";
 import { CloseSessionPopup } from "./CloseSessionPopup";
 import { RefundOrderModal } from "./RefundOrderModal";
+import { PortalOrderModal } from "./PortalOrderModal";
 import { Notification } from "./Notification";
 import { PasswordModal } from "./PasswordModal";
 import { ChangeModal } from "./ChangeModal";
+import { ConfirmModal } from "./ConfirmModal";
+import { StockConsultationModal } from "./StockConsultationModal";
 
 /**
  * PosInterface — Root component. Manages the two-column layout.
@@ -26,10 +29,24 @@ import { ChangeModal } from "./ChangeModal";
 export class PosInterface extends Component {
     static template = "ubs_pos_v5.PosInterface";
     static components = {
-        ProductGrid, Cart, PaymentPanel,
-        WelcomeScreen, LineEditModal, ProductConfigModal,
-        CashOpeningPopup, CashMovePopup, CloseSessionPopup, RefundOrderModal, ReportModal, CustomerScreen,
-        PasswordModal, Notification, ChangeModal
+        ProductGrid,
+        Cart,
+        PaymentPanel,
+        CustomerScreen,
+        LineEditModal,
+        Notification,
+        WelcomeScreen,
+        CashOpeningPopup,
+        CashMovePopup,
+        CloseSessionPopup,
+        PasswordModal,
+        ChangeModal,
+        ReportModal,
+        RefundOrderModal,
+        PortalOrderModal,
+        ProductConfigModal,
+        ConfirmModal,
+        StockConsultationModal,
     };
     static props = {};
 

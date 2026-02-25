@@ -1,0 +1,46 @@
+# -*- coding: utf-8 -*-
+from odoo import models, api
+
+class PosSession(models.Model):
+    _inherit = 'pos.session'
+
+    def ubs_get_portal_orders(self):
+        """
+        Devuelve pedidos borrador creados por el portal para ser procesados en el POS.
+        Accesible vía generic RPC puente del POS.
+        """
+        orders = self.env['sale.order'].sudo().search([
+            ('origin', '=', 'Portal UBS PWA'),
+            ('state', '=', 'draft')
+        ], order='create_date desc', limit=20)
+
+        result = []
+        for o in orders:
+            result.append({
+                'id': o.id,
+                'name': o.name,
+                'partner_name': o.partner_id.name,
+                'date': o.create_date,
+                'amount_total': o.amount_total,
+                'lines': [{
+                    'product_id': l.product_id.id,
+                    'qty': l.product_uom_qty,
+                    'price_unit': l.price_unit,
+                } for l in o.order_line]
+            })
+        return {'success': True, 'orders': result}
+
+    def ubs_delete_portal_order(self, order_id):
+        """
+        Elimina un pedido del portal (sale.order) o lo marca como cancelado
+        para que ya no aparezca como pendiente.
+        """
+        order = self.env['sale.order'].sudo().browse(order_id)
+        if order.exists() and order.state == 'draft' and order.origin == 'Portal UBS PWA':
+            # Option A: Delete completely
+            order.unlink()
+            
+            # Option B: Or cancel it
+            # order.write({'state': 'cancel'})
+            return {'success': True}
+        return {'error': 'No se pudo eliminar el pedido. Verifique que exista y siga en borrador.'}

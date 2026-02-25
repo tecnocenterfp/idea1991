@@ -36,10 +36,11 @@ services:
       - ODOO_ADMIN_PASSWORD=${ODOO_ADMIN_PASSWORD}
     volumes:
       - odoo_web_data:/var/lib/odoo
+      - ./addons:/mnt/extra-addons
     depends_on:
       db:
         condition: service_healthy
-    command: "odoo --config=/etc/odoo/odoo.conf --db_host=${DB_HOST} --db_user=${DB_USER} --db_password=${DB_PASSWORD} --db_port=5432 --workers=0 -u powered_by_odoo_remove -u ubs_pos_interface"
+    command: "odoo --config=/etc/odoo/odoo.conf --db_host=${DB_HOST} --db_user=${DB_USER} --db_password=${DB_PASSWORD} --db_port=5432 --workers=0 -u powered_by_odoo_remove -u ubs_pos_interface -u ubs_pos_ultra_portal"
     networks:
       - odoo_network
 

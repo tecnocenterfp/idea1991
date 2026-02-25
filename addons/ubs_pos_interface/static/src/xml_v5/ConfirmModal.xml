@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="ubs_pos_v5.ConfirmModal" owl="1">
+        <div class="fixed inset-0 z-[300] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-gray-900 rounded-[2.5rem] p-8 shadow-2xl w-full max-w-sm text-center animate-slide-up border border-gray-100 dark:border-gray-800">
+                <div class="w-16 h-16 bg-orange-100 dark:bg-orange-900/40 text-orange-500 rounded-full flex items-center justify-center text-3xl mx-auto mb-6">
+                    !
+                </div>
+                <h2 class="text-2xl font-black text-gray-900 dark:text-white mb-2" t-esc="store.ui.confirmModal.title"/>
+                <p class="text-gray-500 dark:text-gray-400 mb-8 font-medium text-sm" t-esc="store.ui.confirmModal.message"/>
+                
+                <div class="flex gap-4">
+                    <button t-on-click="onCancel"
+                            class="flex-1 py-4 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-2xl font-black transition-all">
+                        Cancelar
+                    </button>
+                    <button t-on-click="onConfirm"
+                            class="flex-1 py-4 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl font-black transition-all shadow-lg shadow-orange-500/30">
+                        Confirmar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -43,6 +43,23 @@ export async function rpcCall(model, method, args = [], kwargs = {}) {
 }
 
 /**
+ * Custom function to translate raw Odoo backend errors into Spanish
+ * @param {string} msg 
+ * @returns {string}
+ */
+function translateError(msg) {
+    if (typeof msg !== 'string') return msg;
+
+    // Bank Account Trust Verification (Odoo 17/18+)
+    if (msg.includes('The company bank account linked to this invoice is not trusted')) {
+        return 'La cuenta bancaria de la empresa vinculada a esta factura no es de confianza. Por favor, verifíquela en la configuración bancaria o desvincúlela antes de confirmar.';
+    }
+
+    // Fallback unhandled errors
+    return msg;
+}
+
+/**
  * Custom UBS endpoint (uses our controller routes).
  * @param {string} route  - e.g. '/pos/ui_interface/sync'
  * @param {Object} params
@@ -63,12 +80,13 @@ export async function ubsRpc(route, params = {}) {
 
     // 1. Handle standard Odoo/JSON-RPC errors (top-level)
     if (json.error) {
-        throw new Error(json.error.data?.message || json.error.message || 'RPC Error');
+        const rawMsg = json.error.data?.message || json.error.message || 'RPC Error';
+        throw new Error(translateError(rawMsg));
     }
 
     // 2. Handle custom UBS controller errors (nested in result)
     if (json.result?.error) {
-        throw new Error(json.result.error);
+        throw new Error(translateError(json.result.error));
     }
 
     return json.result?.data ?? json.result;

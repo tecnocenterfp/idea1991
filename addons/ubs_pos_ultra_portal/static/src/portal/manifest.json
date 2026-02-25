@@ -1,0 +1,15 @@
+{
+    "name": "UBS POS ULTRA PORTAL",
+    "short_name": "UBS Portal",
+    "start_url": "/ubs_portal/pwa",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#ffffff",
+    "icons": [
+        {
+            "src": "/ubs_pos_ultra_portal/static/description/icon.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

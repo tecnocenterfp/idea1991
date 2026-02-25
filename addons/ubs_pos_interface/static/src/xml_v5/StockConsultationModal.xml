@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="ubs_pos_v5.StockConsultationModal" owl="1">
+        <div class="fixed inset-0 z-[200] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-gray-50 dark:bg-gray-950 w-full max-w-5xl rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-slide-up border border-gray-200 dark:border-gray-800">
+                
+                <!-- Header -->
+                <div class="px-6 py-4 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center shadow-sm z-10">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-indigo-100 dark:bg-indigo-900/50 rounded-2xl flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                            <i class="fa fa-boxes text-xl"/>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-black text-gray-800 dark:text-white">Consulta de Precios y Stock</h2>
+                            <p class="text-sm text-gray-500 font-medium">Busca un producto para ver su disponibilidad y listas de precios</p>
+                        </div>
+                    </div>
+                    <button t-on-click="close" class="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/30 flex items-center justify-center transition-colors text-gray-500">
+                        <i class="fa fa-times text-lg"/>
+                    </button>
+                </div>
+
+                <!-- Body layout -->
+                <div class="flex-1 flex flex-col md:flex-row overflow-hidden bg-gray-50 dark:bg-gray-950">
+                    
+                    <!-- Left sidebar: Search & List -->
+                    <div class="w-full md:w-1/2 flex flex-col border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+                        <!-- Search Bar -->
+                        <div class="p-4 border-b border-gray-100 dark:border-gray-800">
+                            <div class="relative">
+                                <i class="fa fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"/>
+                                <input t-ref="searchInput"
+                                       t-model="state.searchQuery"
+                                       t-on-input="onSearchInput"
+                                       type="text"
+                                       placeholder="Buscar producto por nombre, ref o código..."
+                                       class="w-full pl-12 pr-4 py-3 bg-gray-100 dark:bg-gray-800 border-transparent rounded-2xl text-gray-800 dark:text-white focus:bg-white dark:focus:bg-gray-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all font-medium"/>
+                                <button t-if="state.searchQuery" t-on-click="clearSearch" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                                    <i class="fa fa-times-circle"/>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Product List -->
+                        <div class="flex-1 overflow-y-auto p-2">
+                            <t t-if="filteredProducts.length === 0">
+                                <div class="text-center p-8 text-gray-400 font-medium">
+                                    <i class="fa fa-box-open text-4xl mb-4 opacity-50 block"/>
+                                    No se encontraron productos.
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="flex flex-col gap-1">
+                                    <t t-foreach="filteredProducts.slice(0, 50)" t-as="product" t-key="product.id">
+                                        <button t-on-click="() => selectProduct(product)"
+                                                class="flex flex-col p-3 rounded-xl transition-all text-left w-full border border-transparent"
+                                                t-att-class="state.selectedProduct and state.selectedProduct.id === product.id ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-200 dark:border-indigo-800' : 'hover:bg-gray-50 dark:hover:bg-gray-800 hover:border-gray-200 dark:hover:border-gray-700'">
+                                            <div class="font-bold text-gray-800 dark:text-gray-200 truncate" t-esc="product.name"/>
+                                            <div class="flex justify-between items-center mt-1">
+                                                <span class="text-xs font-semibold text-gray-500" t-esc="product.default_code || 'S/C'"/>
+                                                <span class="text-sm font-black text-indigo-600 dark:text-indigo-400">
+                                                    <t t-esc="formatCurrency(product.lst_price, 'base')"/>
+                                                </span>
+                                            </div>
+                                        </button>
+                                    </t>
+                                    <div t-if="filteredProducts.length > 50" class="text-center p-2 text-xs text-gray-400 font-bold">
+                                        Mostrando los primeros 50 de <t t-esc="filteredProducts.length"/> resultados.
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Right sidebar: Product Details (Price & Stock) -->
+                    <div class="w-full md:w-1/2 flex flex-col bg-gray-50 dark:bg-gray-900 overflow-y-auto">
+                        <t t-if="!state.selectedProduct">
+                            <div class="flex-1 flex flex-col items-center justify-center text-gray-400 p-8 text-center">
+                                <div class="w-24 h-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center text-4xl mb-4">
+                                    <i class="fa fa-hand-pointer-o"/>
+                                </div>
+                                <p class="font-bold text-lg">Selecciona un producto</p>
+                                <p class="text-sm">Para ver sus precios y stock disponible.</p>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="p-6">
+                                <!-- Product Title Banner -->
+                                <div class="bg-indigo-600 rounded-2xl p-6 text-white shadow-lg mb-6 relative overflow-hidden">
+                                    <div class="relative z-10">
+                                        <div class="text-indigo-200 text-sm font-bold tracking-widest uppercase mb-1" t-esc="state.selectedProduct.default_code || 'Sin Código'"/>
+                                        <h3 class="text-2xl font-black leading-tight" t-esc="state.selectedProduct.display_name"/>
+                                    </div>
+                                    <i class="fa fa-cube absolute -right-4 -bottom-4 text-8xl text-indigo-500/30"/>
+                                </div>
+
+                                <!-- Lists of Prices -->
+                                <div class="mb-6">
+                                    <h4 class="text-sm font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                        <i class="fa fa-tags"/> Listas de Precios
+                                    </h4>
+                                    <div class="grid grid-cols-1 gap-2">
+                                        <t t-foreach="computedPrices" t-as="pl" t-key="pl.id">
+                                            <div class="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                                                <div class="font-bold text-gray-700 dark:text-gray-300" t-esc="pl.name"/>
+                                                <div class="text-lg font-black" t-att-class="pl.id === store.cart.pricelistId ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-900 dark:text-white'">
+                                                    <t t-esc="formatCurrency(pl.price, pl.currencyType)"/>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+
+                                <!-- Stock Locations -->
+                                <div>
+                                    <h4 class="text-sm font-black text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                        <i class="fa fa-cubes"/> Stock por Empresa/Ubicación
+                                    </h4>
+                                    
+                                    <t t-if="state.loadingStock">
+                                        <div class="flex justify-center py-8">
+                                            <i class="fa fa-spinner fa-spin text-3xl text-indigo-500"/>
+                                        </div>
+                                    </t>
+                                    <t t-elif="state.stockError">
+                                        <div class="bg-red-50 dark:bg-red-900/20 text-red-600 p-4 rounded-xl text-center font-bold text-sm">
+                                            <t t-esc="state.stockError"/>
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="grid grid-cols-1 gap-2">
+                                            <t t-if="state.stockData.length === 0">
+                                                <div class="bg-gray-100 dark:bg-gray-800 p-4 rounded-xl text-center text-gray-500 font-bold border border-gray-200 dark:border-gray-700">
+                                                    Sin stock disponible en ubicaciones internas.
+                                                </div>
+                                            </t>
+                                            <t t-foreach="state.stockData" t-as="stock" t-key="stock.name">
+                                                <div class="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                                                    <div class="font-bold text-gray-700 dark:text-gray-300 flex items-center gap-2">
+                                                        <i class="fa fa-building-o text-gray-400"/>
+                                                        <t t-esc="stock.name"/>
+                                                    </div>
+                                                    <div class="text-lg font-black" t-att-class="stock.qty > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'">
+                                                        <t t-esc="stock.qty"/> <span class="text-xs font-normal opacity-50">uds</span>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+                                </div>
+
+                            </div>
+                        </t>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </t>
+</templates>

@@ -45,4 +45,8 @@ export class WelcomeScreen extends Component {
         this.store.cart.isInitialized = true;
         this.props.onProceed();
     }
+
+    consultarPrecio = () => {
+        this.store.ui.stockModalOpen = true;
+    }
 }

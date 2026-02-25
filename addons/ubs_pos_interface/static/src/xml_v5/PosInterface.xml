@@ -44,6 +44,11 @@
                     </t>
                     <!-- Cash Moves -->
                     <div class="flex items-center gap-1.5 p-1 bg-gray-50 dark:bg-gray-800 rounded-xl">
+                        <button t-on-click="() => store.ui.portalModalOpen = true"
+                                class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-emerald-600 hover:bg-white dark:text-gray-400 dark:hover:bg-gray-700 transition-all">
+                            <i class="fa fa-cloud-download"/>
+                            <span class="hidden xl:inline">Portal</span>
+                        </button>
                         <button t-on-click="() => store.ui.refundModalOpen = true"
                                 class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-indigo-600 hover:bg-white dark:text-gray-400 dark:hover:bg-gray-700 transition-all">
                             <i class="fa fa-undo"/>
@@ -122,6 +127,12 @@
                 <RefundOrderModal onClose="() => store.ui.refundModalOpen = false"/>
             </t>
 
+            <!-- ── Portal Order System ──────────────────────────── -->
+            <t t-if="store.ui.portalModalOpen">
+                <PortalOrderModal onSelect="(order) => store.importPortalOrder(order)" 
+                                  onClose="() => store.ui.portalModalOpen = false"/>
+            </t>
+
             <!-- ── Product Config ────────────────────────────────── -->
             <t t-if="store.ui.selectedProduct">
                 <ProductConfigModal product="store.ui.selectedProduct" 
@@ -157,6 +168,16 @@
             <!-- ── Change Modal (UBS) ───────────────────────────── -->
             <t t-if="store.ui.changeModal.isOpen">
                 <ChangeModal/>
+            </t>
+
+            <!-- ── Stock Consultation Modal ─────────────────────── -->
+            <t t-if="store.ui.stockModalOpen">
+                <StockConsultationModal/>
+            </t>
+
+            <!-- ── Confirm Modal ────────────────────────────────── -->
+            <t t-if="store.ui.confirmModal.isOpen">
+                <ConfirmModal/>
             </t>
 
             <!-- ── Global Notifications ────────────────────────── -->

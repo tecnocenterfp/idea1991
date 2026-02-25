@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="ubs_pos_v5.PortalOrderModal" owl="1">
+        <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-gray-900 rounded-[2.5rem] shadow-2xl w-full max-w-2xl overflow-hidden border border-gray-100 dark:border-gray-800 animate-slide-up">
+                <div class="p-6 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center bg-orange-50/50 dark:bg-orange-950/20">
+                    <h2 class="text-xl font-black text-gray-800 dark:text-gray-100 flex items-center gap-3">
+                        <span class="text-2xl">📥</span> Pedidos del Portal
+                    </h2>
+                    <button t-on-click="props.onClose" class="text-gray-400 hover:text-gray-600 dark:hover:text-white transition-colors text-2xl">✕</button>
+                </div>
+                
+                <div class="p-6 max-h-[60vh] overflow-y-auto space-y-3">
+                    <t t-if="!state.orders.length">
+                        <div class="text-center py-12 text-gray-400">
+                             <p t-if="state.loading">Cargando pedidos...</p>
+                             <p t-else="">No hay pedidos pendientes en el portal.</p>
+                        </div>
+                    </t>
+                    <t t-foreach="state.orders" t-as="order" t-key="order.id">
+                        <div t-on-click="() => this.selectOrder(order)"
+                             class="p-4 rounded-2xl border border-gray-100 dark:border-gray-800 hover:border-orange-400 dark:hover:border-orange-500 cursor-pointer transition-all hover:bg-orange-50 dark:hover:bg-orange-950/20 group">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="font-black text-gray-900 dark:text-white" t-esc="order.name"/>
+                                <span class="bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-400 text-xs px-2 py-1 rounded-lg font-bold"
+                                      t-esc="formatBase(order.amount_total)"/>
+                            </div>
+                            <div class="flex justify-between items-end">
+                                <div>
+                                    <p class="text-sm font-bold text-gray-600 dark:text-gray-300" t-esc="order.partner_name"/>
+                                    <p class="text-[10px] text-gray-400" t-esc="order.date"/>
+                                </div>
+                                <div class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button t-on-click.stop="() => this.deleteOrder(order.id)" class="text-xs text-red-500 hover:text-red-700 font-bold px-2 py-1 rounded bg-red-50 dark:bg-red-900/40 hover:bg-red-100 dark:hover:bg-red-800/40 transition-colors">
+                                        Eliminar
+                                    </button>
+                                    <span class="text-xs text-orange-500 font-bold flex items-center gap-1">
+                                        Importar →
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

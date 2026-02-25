@@ -44,13 +44,26 @@
                             </div>
                         </div>
 
-                        <!-- Opening Cash Display -->
-                        <div class="space-y-2 cursor-pointer" t-on-click="() => this.onSetFocus('cash')">
-                            <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">
-                                Efectivo Inicial
-                            </label>
-                            <div t-attf-class="text-4xl font-black p-4 rounded-xl border transition-all text-right {{ state.focusField === 'cash' ? 'bg-white ring-2 ring-violet-500 border-transparent shadow-inner' : 'bg-gray-50 border-gray-100 text-gray-400 opacity-80' }}">
-                                <t t-esc="store.baseSym"/> <t t-esc="state.openingCash || '0'"/>
+                        <!-- Opening Cash Display (Dual Currency if enabled) -->
+                        <div t-attf-class="grid gap-4 {{ store.hasSecondary ? 'grid-cols-2' : 'grid-cols-1' }}">
+                            <!-- Base Currency -->
+                            <div class="space-y-2 cursor-pointer" t-on-click="() => this.onSetFocus('cash')">
+                                <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                                    Efectivo Inicial (<t t-esc="store.baseSym"/>)
+                                </label>
+                                <div t-attf-class="text-4xl font-black p-4 rounded-xl border transition-all text-right {{ state.focusField === 'cash' ? 'bg-white ring-2 ring-violet-500 border-transparent shadow-inner' : 'bg-gray-50 border-gray-100 text-gray-400 opacity-80' }}">
+                                    <t t-esc="store.baseSym"/> <t t-esc="state.openingCash || '0'"/>
+                                </div>
+                            </div>
+
+                            <!-- Secondary Currency -->
+                            <div t-if="store.hasSecondary" class="space-y-2 cursor-pointer" t-on-click="() => this.onSetFocus('cashSec')">
+                                <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                                    Efectivo Inicial (<t t-esc="store.secSym"/>)
+                                </label>
+                                <div t-attf-class="text-4xl font-black p-4 rounded-xl border transition-all text-right {{ state.focusField === 'cashSec' ? 'bg-white ring-2 ring-violet-500 border-transparent shadow-inner' : 'bg-gray-50 border-gray-100 text-gray-400 opacity-80' }}">
+                                    <t t-esc="store.secSym"/> <t t-esc="state.openingCashSec || '0'"/>
+                                </div>
                             </div>
                         </div>
                         
@@ -66,7 +79,7 @@
                     </div>
 
                     <div class="w-64 flex-none">
-                        <NumpadFloat value="state.focusField === 'pin' ? state.pin : state.openingCash" 
+                        <NumpadFloat value="state.focusField === 'pin' ? state.pin : (state.focusField === 'cashSec' ? state.openingCashSec : state.openingCash)" 
                                      onInput="onInputOpeningCash" />
                     </div>
                 </div>
