@@ -57,7 +57,40 @@
         <field name="target">new</field>
     </record>
 
+    <!-- Portal Orders Report Action & View -->
+    <record id="ubs_portal_orders_action" model="ir.actions.act_window">
+        <field name="name">Pedidos del Portal</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('origin', '=', 'Portal UBS PWA')]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <record id="ubs_portal_orders_view_tree" model="ir.ui.view">
+        <field name="name">ubs.portal.orders.view.tree</field>
+        <field name="model">sale.order</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancel'" decoration-info="state == 'draft'" decoration-success="state in ('sale', 'done')" create="0">
+                <field name="name" string="Número" readonly="1"/>
+                <field name="create_date" string="Fecha Creación" readonly="1"/>
+                <field name="partner_id" readonly="1"/>
+                <field name="amount_total" sum="Total" readonly="1"/>
+                <field name="state" decoration-success="state == 'sale' or state == 'done'" decoration-info="state == 'draft'" decoration-danger="state == 'cancel'" widget="badge" readonly="1"/>
+                <field name="invoice_status" decoration-success="invoice_status == 'invoiced'" decoration-info="invoice_status == 'to invoice'" decoration-warning="invoice_status == 'no'" widget="badge" readonly="1" string="Facturación"/>
+                <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ubs_portal_orders_action_view_tree" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="ubs_portal_orders_view_tree"/>
+        <field name="act_window_id" ref="ubs_portal_orders_action"/>
+    </record>
+
     <menuitem id="ubs_portal_menu_root" name="Portal UBS" sequence="20" web_icon="ubs_pos_ultra_portal,static/description/icon.png"/>
     <menuitem id="ubs_vendedor_menu" name="Vendedores" parent="ubs_portal_menu_root" action="ubs_vendedor_action" sequence="5"/>
+    <menuitem id="ubs_portal_orders_menu" name="Pedidos Recibidos" parent="ubs_portal_menu_root" action="ubs_portal_orders_action" sequence="8"/>
     <menuitem id="ubs_portal_pwa_menu" name="Abrir Portal" parent="ubs_portal_menu_root" action="action_open_pwa" sequence="10"/>
 </odoo>

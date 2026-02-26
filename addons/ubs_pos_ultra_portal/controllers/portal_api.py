@@ -178,12 +178,14 @@ class UbsPortalController(http.Controller):
         """
         Busca clientes existentes por nombre, móvil o email.
         Globalizado: Busca en todas las compañías.
+        Si search_term es vacío o 'all', devuelve los últimos 50.
         """
         domain = [('active', '=', True)]
-        if search_term:
+        if search_term and search_term != 'all':
             domain += ['|', '|', ('name', 'ilike', search_term), ('vat', 'ilike', search_term), ('phone', 'ilike', search_term)]
         
-        partners = request.env['res.partner'].sudo().search(domain, limit=20)
+        # Order by create_date desc to get the most recent ones if no search term
+        partners = request.env['res.partner'].sudo().search(domain, order='create_date desc', limit=50)
         result = []
         for p in partners:
             result.append({

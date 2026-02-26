@@ -14,14 +14,16 @@ export class LineEditModal extends Component {
     setup() {
         this.store = useState(posStore);
         this.state = useState({
-            mode: 'discount', // 'qty' | 'discount'
-            buffer: this.props.line.discount.toString(),
+            mode: 'price', // 'qty' | 'discount' | 'price'
+            buffer: this.props.line.unitPrice.toString(),
         });
     }
 
     setMode = (mode) => {
         this.state.mode = mode;
-        this.state.buffer = (mode === 'discount' ? this.props.line.discount : this.props.line.qty).toString();
+        if (mode === 'discount') this.state.buffer = this.props.line.discount.toString();
+        else if (mode === 'qty') this.state.buffer = this.props.line.qty.toString();
+        else if (mode === 'price') this.state.buffer = this.props.line.unitPrice.toString();
     }
 
     onInput = (val) => {
@@ -30,11 +32,13 @@ export class LineEditModal extends Component {
         if (this.state.mode === 'qty') {
             this.store.updateLineQty(this.props.line.id, num);
         }
+        // Discount and Price are handled in onConfirm to allow password checks
     }
 
-    onConfirm = () => {
+    onConfirm = async () => {
+        const num = parseFloat(this.state.buffer) || 0;
+
         if (this.state.mode === 'discount') {
-            const num = parseFloat(this.state.buffer) || 0;
             const currentDiscount = this.props.line.discount || 0;
             if (num > currentDiscount) {
                 this.store.askPassword(this.store.config.ubs_discount_password, () => {
@@ -43,6 +47,33 @@ export class LineEditModal extends Component {
                 });
             } else {
                 this.store.updateLineDiscount(this.props.line.id, num);
+                this.props.onClose();
+            }
+        } else if (this.state.mode === 'price') {
+            const currentPrice = this.props.line.unitPrice;
+            if (num !== currentPrice) {
+                const updateAndLog = async () => {
+                    this.store.updateLinePrice(this.props.line.id, num);
+                    try {
+                        await this.store.env.services.orm.call('ubs.pos.price.log', 'log_price_change', [
+                            this.store.config.id,
+                            this.store.user.id,
+                            this.props.line.product.id,
+                            currentPrice,
+                            num
+                        ]);
+                    } catch (e) {
+                        console.error('Error logging price change:', e);
+                    }
+                    this.props.onClose();
+                };
+
+                if (this.store.config.ubs_price_password) {
+                    this.store.askPassword(this.store.config.ubs_price_password, updateAndLog);
+                } else {
+                    await updateAndLog();
+                }
+            } else {
                 this.props.onClose();
             }
         } else {

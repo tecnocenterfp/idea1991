@@ -15,6 +15,13 @@ export class CustomerForm extends Component {
                 <span class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors text-lg">🔍</span>
             </div>
 
+            <div class="mb-6">
+                <button class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold py-3 px-4 rounded-xl border border-indigo-200 transition-all shadow-sm flex items-center justify-center gap-2"
+                        t-on-click="loadAllCustomers">
+                    <span class="text-lg">👥</span> Ver listado de clientes recientes
+                </button>
+            </div>
+
             <div t-if="state.customers.length" class="space-y-3 mb-10">
                 <p class="text-[10px] uppercase font-bold text-slate-400 tracking-[0.2em] mb-2 ml-2">Encontrados</p>
                 <t t-foreach="state.customers" t-as="c" t-key="c.id">
@@ -75,6 +82,21 @@ export class CustomerForm extends Component {
             email: '',
             error: null
         });
+    }
+
+    async loadAllCustomers() {
+        try {
+            this.state.searchTerm = '';
+            const data = await this.jsonRpc('/ubs_portal/get_customers', {
+                company_id: this.props.companyId,
+                search_term: 'all'
+            });
+            if (data && data.success) {
+                this.state.customers = data.customers;
+            }
+        } catch (e) {
+            console.error("Load all error", e);
+        }
     }
 
     async searchCustomers() {

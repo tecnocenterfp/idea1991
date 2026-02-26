@@ -638,6 +638,18 @@ export const posStore = reactive({
         }
     },
 
+    updateLinePrice(lineId, price) {
+        const line = this.cart.lines.find(l => l.id === lineId);
+        if (!line) return;
+
+        if (price < 0) {
+            this.showNotification('El precio no puede ser negativo.', 'error', 'Error de Precio');
+            return;
+        }
+
+        line.unitPrice = price;
+    },
+
     clearCart() {
         if (!this.cart) return;
         this.cart.lines = [];
@@ -846,11 +858,20 @@ export const posStore = reactive({
             const product = this.products.find(p => p.id === logLine.product_id);
             if (product) {
                 this.addToCart(product, logLine.qty);
+                // Si el web nos mandó el precio, forzarlo (por si es precio especial portál)
+                this.updateLinePrice(this.cart.lines[this.cart.lines.length - 1].id, logLine.price_unit);
             }
         }
 
         cart.isInitialized = true;
         this.showNotification(`Pedido ${portalOrder.name} importado con éxito`, 'success');
+
+        // 4. Auto-clean: delete portal order from server so it disappears from the queue
+        try {
+            this.rpc('delete_portal_order', { order_id: portalOrder.id });
+        } catch (e) {
+            console.error("Error intentando borrar pedido importado del portal", e);
+        }
     },
 
     _buildOrderPayload() {

@@ -59,6 +59,10 @@ class PosConfig(models.Model):
         string='Clave de Descuento',
         help='Clave requerida para aplicar descuentos a líneas o de forma global.',
     )
+    ubs_price_password = fields.Char(
+        string='Clave de Cambio de Precio',
+        help='Clave requerida para cambiar el precio de un producto en el POS.',
+    )
     ubs_ptype_base_label = fields.Char(
         string='Etiqueta Moneda Base',
         default='Manejar Bolívares (Bs)',

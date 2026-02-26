@@ -15,17 +15,21 @@
                     <div class="flex bg-gray-100 dark:bg-gray-900 p-1 rounded-2xl mb-6">
                         <button t-on-click="() => setMode('qty')"
                                 t-att-class="`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${state.mode === 'qty' ? 'bg-white dark:bg-gray-800 text-indigo-600 shadow-sm' : 'text-gray-400'}`">
-                            🔢 Cantidad
+                            🔢 Cant
                         </button>
                         <button t-on-click="() => setMode('discount')"
                                 t-att-class="`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${state.mode === 'discount' ? 'bg-white dark:bg-gray-800 text-red-500 shadow-sm' : 'text-gray-400'}`">
-                            🏷️ Descuento %
+                            🏷️ Desc %
+                        </button>
+                        <button t-on-click="() => setMode('price')"
+                                t-att-class="`flex-1 py-3 rounded-xl font-bold text-sm transition-all ${state.mode === 'price' ? 'bg-white dark:bg-gray-800 text-emerald-500 shadow-sm' : 'text-gray-400'}`">
+                            💵 Precio
                         </button>
                     </div>
 
                     <!-- Value Display -->
                     <div class="text-center mb-6">
-                        <div t-att-class="`text-5xl font-black font-mono transition-colors ${state.mode === 'discount' ? 'text-red-500' : 'text-indigo-600'}`">
+                        <div t-att-class="`text-5xl font-black font-mono transition-colors ${state.mode === 'discount' ? 'text-red-500' : state.mode === 'price' ? 'text-emerald-500' : 'text-indigo-600'}`">
                             <t t-esc="state.buffer || '0'"/>
                             <span class="text-2xl" t-if="state.mode === 'discount'">%</span>
                         </div>

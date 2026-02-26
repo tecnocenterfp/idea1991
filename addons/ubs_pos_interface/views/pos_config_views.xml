@@ -57,6 +57,10 @@
                                         <label for="ubs_delete_password" class="col-lg-5 o_light_label font-weight-bold"/>
                                         <field name="ubs_delete_password" password="True" class="col-lg-7"/>
                                     </div>
+                                    <div class="row mt-2">
+                                        <label for="ubs_price_password" class="col-lg-5 o_light_label font-weight-bold"/>
+                                        <field name="ubs_price_password" password="True" class="col-lg-7"/>
+                                    </div>
                                 </div>
                             </div>
                         </div>
