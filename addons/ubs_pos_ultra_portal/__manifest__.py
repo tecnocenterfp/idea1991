@@ -25,6 +25,7 @@ Eco-sistema de preventa UBS:
     ],
     'data': [
         'security/ubs_pos_ultra_portal_security.xml',
+        'security/ubs_vendedor_security.xml',
         'security/ir.model.access.csv',
         'views/ubs_vendedor_views.xml',
         'views/res_config_settings_views.xml',
