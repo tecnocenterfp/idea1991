@@ -14,12 +14,20 @@ class PosSession(models.Model):
 
         # Ensure we search across all companies by providing all IDs in context
         company_ids = self.env['res.company'].sudo().search([]).ids
-        orders = self.env['sale.order'].sudo().with_context(allowed_company_ids=company_ids).search([
-            ('origin', 'ilike', 'Portal UBS PWA'),
-            ('state', '=', 'draft')
+        
+        # 1. Primary search with loose origin
+        orders = self.env['sale.order'].sudo().with_context(allowed_company_ids=company_ids, active_test=False).search([
+            ('origin', 'ilike', 'Portal%'),
+            ('state', 'in', ['draft', 'sent'])
         ], order='create_date desc', limit=40)
 
-        _logger.info('UBS POS: Found %s portal orders searching across companies %s', len(orders), company_ids)
+        _logger.info('UBS POS: Found %s portal orders searching for "Portal%%" across companies %s', len(orders), company_ids)
+        
+        # 2. If nothing found, log ALL draft sale orders count for total visibility
+        if not orders:
+            all_drafts = self.env['sale.order'].sudo().with_context(allowed_company_ids=company_ids).search([('state', '=', 'draft')])
+            origins = list(set(o.origin for o in all_drafts if o.origin))
+            _logger.warning('UBS POS: No portal orders found. Total draft orders: %s. Distinct origins: %s', len(all_drafts), origins)
 
         result = []
         for o in orders:
