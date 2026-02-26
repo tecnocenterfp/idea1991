@@ -17,7 +17,7 @@ export class PortalOrderModal extends Component {
     }
     async loadOrders() {
         try {
-            const res = await this.store.rpc('ubs_get_portal_orders');
+            const res = await this.store.rpc('get_portal_orders');
             if (res && res.success) {
                 this.state.orders = res.orders;
             }
@@ -35,7 +35,7 @@ export class PortalOrderModal extends Component {
             async () => {
                 try {
                     this.state.loading = true;
-                    const res = await this.store.rpc('ubs_delete_portal_order', { order_id: orderId });
+                    const res = await this.store.rpc('delete_portal_order', { order_id: orderId });
                     if (res && res.success) {
                         this.store.showNotification('Pedido eliminado correctamente.', 'success');
                         await this.loadOrders();

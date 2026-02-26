@@ -4,7 +4,7 @@ from odoo import models, api
 class PosSession(models.Model):
     _inherit = 'pos.session'
 
-    def ubs_get_portal_orders(self):
+    def ubs_get_portal_orders(self, params=None):
         """
         Devuelve pedidos borrador creados por el portal para ser procesados en el POS.
         Accesible vía generic RPC puente del POS.
@@ -45,11 +45,14 @@ class PosSession(models.Model):
             })
         return {'success': True, 'orders': result}
 
-    def ubs_delete_portal_order(self, order_id):
+    def ubs_delete_portal_order(self, params=None):
         """
         Elimina un pedido del portal (sale.order) o lo marca como cancelado
         para que ya no aparezca como pendiente.
         """
+        order_id = params.get('order_id') if params else None
+        if not order_id:
+            return {'error': 'ID de pedido no proporcionado.'}
         order = self.env['sale.order'].sudo().browse(order_id)
         if order.exists() and order.state == 'draft' and order.origin == 'Portal UBS PWA':
             # Option A: Delete completely
@@ -59,3 +62,10 @@ class PosSession(models.Model):
             # order.write({'state': 'cancel'})
             return {'success': True}
         return {'error': 'No se pudo eliminar el pedido. Verifique que exista y siga en borrador.'}
+
+    # Alias for backward compatibility with older cached frontends that might double-prefix
+    def ubs_ubs_get_portal_orders(self, params=None):
+        return self.ubs_get_portal_orders(params)
+
+    def ubs_ubs_delete_portal_order(self, params=None):
+        return self.ubs_delete_portal_order(params)
