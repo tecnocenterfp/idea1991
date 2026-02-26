@@ -177,9 +177,9 @@ class UbsPortalController(http.Controller):
     def get_customers(self, company_id, search_term=''):
         """
         Busca clientes existentes por nombre, móvil o email.
+        Globalizado: Busca en todas las compañías.
         """
-        company = request.env['res.company'].sudo().browse(company_id)
-        domain = [('company_id', '=', company.id), ('active', '=', True)]
+        domain = [('active', '=', True)]
         if search_term:
             domain += ['|', '|', ('name', 'ilike', search_term), ('vat', 'ilike', search_term), ('phone', 'ilike', search_term)]
         
@@ -198,15 +198,15 @@ class UbsPortalController(http.Controller):
     def create_customer(self, vals, company_id):
         """
         Registra un nuevo cliente desde el portal.
+        Globalizado: company_id = False para que sea compartido.
         """
         try:
-            company = request.env['res.company'].sudo().browse(company_id)
-            partner = request.env['res.partner'].sudo().with_company(company).create({
+            partner = request.env['res.partner'].sudo().create({
                 'name': vals.get('name'),
                 'email': vals.get('email'),
                 'vat': vals.get('mobile'), # Usamos vat para la cédula/RIF
                 'phone': vals.get('mobile'), # Guardamos también en phone por si acaso
-                'company_id': company.id,
+                'company_id': False, # GLOBAL
                 'customer_rank': 1,
             })
             return {'success': True, 'partner_id': partner.id}
@@ -270,11 +270,12 @@ class UbsPortalController(http.Controller):
     def get_portal_orders(self):
         """
         Devuelve pedidos borrador creados por el portal para ser procesados en el POS.
+        Globalizado: Busca pedidos de cualquier compañía.
         """
         orders = request.env['sale.order'].sudo().search([
             ('origin', '=', 'Portal UBS PWA'),
             ('state', '=', 'draft')
-        ], order='create_date desc', limit=20)
+        ], order='create_date desc', limit=40)
 
         result = []
         for o in orders:

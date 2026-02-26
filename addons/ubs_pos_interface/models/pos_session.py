@@ -62,7 +62,8 @@ class PosSession(models.Model):
             })
 
         # --- Partners (Customers) ---
-        partners = self.env['res.partner'].search_read(
+        # Globalizado: Usar sudo() para traer todos los clientes de todas las compañías
+        partners = self.env['res.partner'].sudo().search_read(
             [],
             fields=[
                 'id', 'name', 'barcode', 'email', 'phone', 
@@ -194,8 +195,9 @@ class PosSession(models.Model):
         vals_to_create.update({
             'customer_rank': 1,
             'supplier_rank': 1,
+            'company_id': False, # Globalized
         })
-        partner = self.env['res.partner'].create(vals_to_create)
+        partner = self.env['res.partner'].sudo().create(vals_to_create)
         
         return {
             'id': partner.id,

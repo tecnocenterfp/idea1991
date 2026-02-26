@@ -122,6 +122,15 @@ export const posStore = reactive({
 
 
     // ─── Initialization ──────────────────────────────────────────────────────
+    addFirstSearchResultToCart() {
+        if (this.filteredProducts.length === 1) {
+            this.addToCart(this.filteredProducts[0]);
+            this.ui.searchText = '';
+            return true;
+        }
+        return false;
+    },
+
     async init(configId, sessionId) {
         this._startDate = Date.now();
         console.log('!!! [posStore] VERSIÓN 2.5 CARGADA - Diagnostic log');
@@ -131,7 +140,9 @@ export const posStore = reactive({
         this.loading = true;
         this.error = null;
         try {
+            console.log(`[posStore] Initiating GLOBAL sync for sessionId: ${sessionId}`);
             const data = await syncSession(sessionId);
+            console.log('[posStore] Sync data received. Companies allowed:', data.session.company_id);
             this.session = data.session;
             this.config = data.config;
             this.products = data.products;

@@ -12,7 +12,7 @@ class PosSession(models.Model):
         orders = self.env['sale.order'].sudo().search([
             ('origin', '=', 'Portal UBS PWA'),
             ('state', '=', 'draft')
-        ], order='create_date desc', limit=20)
+        ], order='create_date desc', limit=40)
 
         result = []
         for o in orders:
