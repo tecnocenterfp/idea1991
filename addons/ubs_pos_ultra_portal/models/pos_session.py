@@ -9,10 +9,17 @@ class PosSession(models.Model):
         Devuelve pedidos borrador creados por el portal para ser procesados en el POS.
         Accesible vía generic RPC puente del POS.
         """
-        orders = self.env['sale.order'].sudo().search([
-            ('origin', '=', 'Portal UBS PWA'),
+        import logging
+        _logger = logging.getLogger(__name__)
+
+        # Ensure we search across all companies by providing all IDs in context
+        company_ids = self.env['res.company'].sudo().search([]).ids
+        orders = self.env['sale.order'].sudo().with_context(allowed_company_ids=company_ids).search([
+            ('origin', 'ilike', 'Portal UBS PWA'),
             ('state', '=', 'draft')
         ], order='create_date desc', limit=40)
+
+        _logger.info('UBS POS: Found %s portal orders searching across companies %s', len(orders), company_ids)
 
         result = []
         for o in orders:
