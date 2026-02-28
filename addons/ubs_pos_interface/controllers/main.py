@@ -3,6 +3,7 @@ import json
 import logging
 from odoo import http
 from odoo.http import request
+from odoo.addons.web.controllers.home import Home
 
 _logger = logging.getLogger(__name__)
 
@@ -41,10 +42,19 @@ class UbsPosInterfaceController(http.Controller):
                     'config_id': config_id,
                 })
 
+        # Build session_info similarly to how the standard POS does it
+        try:
+            session_info = request.env['ir.http'].sudo().session_info()
+        except Exception:
+            session_info = {}
+
         return request.render('ubs_pos_interface.pos_interface_index', {
             'config_id': config_id,
             'session_id': session.id,
             'config_name': config.name,
+            'session_info': session_info,
+            'json': json,
+            'debug': request.session.debug,
         })
 
     @http.route(
