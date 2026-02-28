@@ -61,12 +61,7 @@ export class PaymentPanel extends Component {
     }
 
     get paymentMethods() {
-        const type = this.store.cart?.currentPaymentType || 'base';
-        const all = this.store.paymentMethods;
-        // Filter by selected currency type:
-        // 'secondary' → only VEF/Bs methods (is_secondary_currency === true)
-        // 'base'      → only USD/base methods (is_secondary_currency === false)
-        return all.filter(m => type === 'secondary' ? m.is_secondary_currency : !m.is_secondary_currency);
+        return this.store.paymentMethods;
     }
 
     get remainingBase() {

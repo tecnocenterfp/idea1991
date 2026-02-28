@@ -211,10 +211,7 @@
                                     onClose="() => store.ui.selectedProduct = null"/>
             </t>
 
-            <!-- ── Welcome Screen ──────────────────────────────── -->
-            <t t-if="store.cart and !store.cart.isInitialized and store.cashControl.state !== 'opening_control'">
-                <WelcomeScreen onProceed="() => {}"/>
-            </t>
+
 
             <!-- ── Cash Opening Popup ──────────────────────────── -->
             <t t-if="store.cashControl.state === 'opening_control'">

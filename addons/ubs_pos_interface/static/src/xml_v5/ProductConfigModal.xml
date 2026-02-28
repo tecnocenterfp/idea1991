@@ -70,26 +70,49 @@
                 <div class="w-full md:w-1/2 p-4 sm:p-8 bg-gray-50 dark:bg-gray-900 flex flex-col min-h-0">
                     <h3 class="text-[10px] sm:text-sm font-black text-gray-400 uppercase tracking-widest mb-4 sm:mb-6">Listas de Precios Aplicables</h3>
                     
-                    <div class="flex-1 overflow-y-auto space-y-2 pr-1">
+                    <div class="flex-1 overflow-y-auto space-y-4 pr-1">
                         <t t-foreach="applicablePricelists" t-as="pl" t-key="pl.id">
-                            <div t-on-click="() => state.selectedPricelistId = pl.id"
-                                 class="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl cursor-pointer border-2 transition-all flex justify-between items-center group"
-                                 t-att-class="state.selectedPricelistId === pl.id ? 'bg-indigo-600 border-indigo-600 shadow-lg scale-[1.01]' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-800'">
-                                
-                                <div class="flex flex-col min-w-0 pr-2">
-                                    <span class="font-bold text-xs sm:text-sm truncate" 
-                                          t-att-class="state.selectedPricelistId === pl.id ? 'text-white' : 'text-gray-700 dark:text-gray-200'"
-                                          t-esc="pl.name"/>
-                                    <span class="text-[9px] sm:text-xs uppercase font-black tracking-tighter"
-                                          t-att-class="state.selectedPricelistId === pl.id ? 'text-indigo-200' : 'text-gray-400'">
-                                          Precio Unitario
-                                    </span>
+                            <div class="mb-4 last:mb-0">
+                                <div class="flex items-center gap-2 mb-2 px-1">
+                                    <div class="h-px flex-1 bg-gray-100 dark:bg-gray-800"></div>
+                                    <h4 class="text-[9px] sm:text-[10px] font-black uppercase text-gray-400 tracking-widest" t-esc="pl.name"/>
+                                    <div class="h-px flex-1 bg-gray-100 dark:bg-gray-800"></div>
                                 </div>
+                                <div class="grid grid-cols-1 gap-2">
+                                    <t t-foreach="pl.tiers" t-as="tier" t-key="tier.min_qty">
+                                        <div t-on-click="() => { state.selectedPricelistId = pl.id; if(tier.min_qty > 0) state.qty = String(tier.min_qty); }"
+                                             class="p-3 sm:p-4 rounded-xl sm:rounded-2xl cursor-pointer border-2 transition-all flex justify-between items-center group relative overflow-hidden"
+                                             t-att-class="state.selectedPricelistId === pl.id &amp;&amp; (parseFloat(state.qty) === (tier.min_qty || 1) || (tier.min_qty === 0 &amp;&amp; parseFloat(state.qty) === 1)) ? 'bg-indigo-600 border-indigo-600 shadow-lg scale-[1.01]' : 'bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-800'">
+                                            
+                                            <!-- Selection indicator -->
+                                            <div t-if="state.selectedPricelistId === pl.id &amp;&amp; (parseFloat(state.qty) === (tier.min_qty || 1) || (tier.min_qty === 0 &amp;&amp; parseFloat(state.qty) === 1))" 
+                                                 class="absolute -right-2 -top-2 w-8 h-8 bg-white/20 rotate-45 flex items-end justify-center pb-1">
+                                                <i class="fa fa-check text-[10px] text-white"></i>
+                                            </div>
 
-                                <div class="text-right flex-shrink-0">
-                                    <span class="text-lg sm:text-xl font-black"
-                                          t-att-class="state.selectedPricelistId === pl.id ? 'text-white' : 'text-indigo-600 dark:text-indigo-400'"
-                                          t-esc="format(pl.calculatedPrice)"/>
+                                            <div class="flex flex-col min-w-0 pr-2">
+                                                <span class="font-black text-xs sm:text-sm tracking-tight" 
+                                                      t-att-class="state.selectedPricelistId === pl.id &amp;&amp; (parseFloat(state.qty) === (tier.min_qty || 1) || (tier.min_qty === 0 &amp;&amp; parseFloat(state.qty) === 1)) ? 'text-white' : 'text-gray-800 dark:text-gray-100'">
+                                                    <t t-if="tier.min_qty > 0">
+                                                        <i class="fa fa-tags mr-1 opacity-50"></i> <t t-esc="tier.min_qty"/>+ Unidades
+                                                    </t>
+                                                    <t t-else="">
+                                                        <i class="fa fa-tag mr-1 opacity-50"></i> Unitario
+                                                    </t>
+                                                </span>
+                                                <span class="text-[9px] sm:text-[10px] uppercase font-black tracking-tighter opacity-70"
+                                                      t-att-class="state.selectedPricelistId === pl.id &amp;&amp; (parseFloat(state.qty) === (tier.min_qty || 1) || (tier.min_qty === 0 &amp;&amp; parseFloat(state.qty) === 1)) ? 'text-indigo-200' : 'text-gray-400'">
+                                                      Condición de venta
+                                                </span>
+                                            </div>
+            
+                                            <div class="text-right flex-shrink-0">
+                                                <span class="text-base sm:text-xl font-black tabular-nums"
+                                                      t-att-class="state.selectedPricelistId === pl.id &amp;&amp; (parseFloat(state.qty) === (tier.min_qty || 1) || (tier.min_qty === 0 &amp;&amp; parseFloat(state.qty) === 1)) ? 'text-white' : 'text-emerald-500 dark:text-emerald-400'"
+                                                      t-esc="format(tier.price)"/>
+                                            </div>
+                                        </div>
+                                    </t>
                                 </div>
                             </div>
                         </t>

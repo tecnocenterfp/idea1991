@@ -23,12 +23,6 @@
                 <field name="product_id"/>
                 <field name="user_id"/>
                 <field name="config_id"/>
-                <group expand="0" string="Agrupar Por">
-                    <filter string="Producto" name="group_product" domain="[]" context="{'group_by':'product_id'}"/>
-                    <filter string="Cajero" name="group_user" domain="[]" context="{'group_by':'user_id'}"/>
-                    <filter string="Punto de Venta" name="group_config" domain="[]" context="{'group_by':'config_id'}"/>
-                    <filter string="Fecha (Día)" name="group_date" domain="[]" context="{'group_by':'create_date:day'}"/>
-                </group>
             </search>
         </field>
     </record>

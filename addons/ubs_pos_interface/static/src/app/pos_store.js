@@ -206,7 +206,7 @@ export const posStore = reactive({
                 payments: [],
                 partner: null,
                 pricelistId: this.config?.pricelist_id || (this.pricelists[0] ? this.pricelists[0].id : null),
-                isInitialized: false,
+                isInitialized: true,
                 currentPaymentType: 'base',
             }
         };

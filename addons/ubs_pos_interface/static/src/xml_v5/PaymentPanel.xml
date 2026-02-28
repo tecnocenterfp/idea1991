@@ -43,8 +43,13 @@
                                             <t t-elif="state.selectedMethod.name.toUpperCase().includes('MÓVIL') or state.selectedMethod.name.toUpperCase().includes('PAGOMOVIL')">📱</t>
                                             <t t-else="">💴</t>
                                         </span>
-                                        <span t-attf-class="text-xs font-black uppercase tracking-tight #{state.selectedMethod ? 'text-gray-800 dark:text-white' : 'text-gray-400'}"
-                                              t-esc="state.selectedMethod ? state.selectedMethod.name : 'Elegir Pago'"/>
+                                        <div class="flex flex-col items-start">
+                                            <span t-attf-class="text-[10px] font-black uppercase tracking-widest #{state.selectedMethod?.is_secondary_currency ? 'text-emerald-500' : 'text-indigo-500'}" 
+                                                  t-if="state.selectedMethod"
+                                                  t-esc="state.selectedMethod.is_secondary_currency ? 'Bolívares (Bs)' : 'Dólares (USD)'"/>
+                                            <span t-attf-class="text-xs font-black uppercase tracking-tight #{state.selectedMethod ? 'text-gray-800 dark:text-white' : 'text-gray-400'}"
+                                                  t-esc="state.selectedMethod ? state.selectedMethod.name : 'Elegir Pago'"/>
+                                        </div>
                                     </div>
                                     <i t-attf-class="fa #{state.methodsDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-indigo-500 text-[10px]"/>
                                 </button>
@@ -56,7 +61,11 @@
                                         <t t-foreach="paymentMethods" t-as="method" t-key="method.id">
                                             <button t-on-click="() => { onSelectMethod(method); state.methodsDropdownOpen = false; }"
                                                     class="w-full flex items-center justify-between p-3 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-colors border-b border-gray-50 dark:border-gray-800 last:border-0 text-left">
-                                                <span class="text-xs font-bold text-gray-700 dark:text-gray-200" t-esc="method.name"/>
+                                                <div class="flex items-center gap-2">
+                                                    <span t-attf-class="w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black #{method.is_secondary_currency ? 'bg-emerald-500 text-white' : 'bg-indigo-500 text-white'}" 
+                                                          t-esc="method.is_secondary_currency ? store.secSym : store.baseSym"/>
+                                                    <span class="text-xs font-bold text-gray-700 dark:text-gray-200" t-esc="method.name"/>
+                                                </div>
                                                 <i t-if="state.selectedMethod and state.selectedMethod.id === method.id" class="fa fa-check text-indigo-500 text-[10px]"/>
                                             </button>
                                         </t>

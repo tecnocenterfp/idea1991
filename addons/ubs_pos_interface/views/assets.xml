@@ -10,19 +10,19 @@
         <!-- 1. Odoo Core Infrastructure & Libraries -->
         <record id="asset_web_loader" model="ir.asset">
             <field name="name">Web Loader</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">web/static/src/module_loader.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_web_owl" model="ir.asset">
             <field name="name">Owl</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">web/static/lib/owl/owl.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_web_odoo_module" model="ir.asset">
             <field name="name">Odoo Module</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">web/static/lib/owl/odoo_module.js</field>
             <field name="directive">append</field>
         </record>
@@ -30,13 +30,13 @@
         <!-- Core Templates Support (Required by XML compilation) -->
         <record id="asset_web_template_inheritance" model="ir.asset">
             <field name="name">Template Inheritance</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">web/static/src/core/template_inheritance.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_web_templates" model="ir.asset">
             <field name="name">Templates</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">web/static/src/core/templates.js</field>
             <field name="directive">append</field>
         </record>
@@ -44,7 +44,7 @@
         <!-- 2. CSS Styles -->
         <record id="asset_ubs_css" model="ir.asset">
             <field name="name">UBS POS CSS</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/css/pos_interface.css</field>
             <field name="directive">append</field>
         </record>
@@ -53,19 +53,19 @@
         <!-- 3. Utilities & Store -->
         <record id="asset_ubs_rpc" model="ir.asset">
             <field name="name">RPC Utils</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/app/utils/rpc.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_currency" model="ir.asset">
             <field name="name">Currency Utils</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/app/utils/currency.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_store" model="ir.asset">
             <field name="name">POS Store</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/app/pos_store.js</field>
             <field name="directive">append</field>
         </record>
@@ -73,146 +73,140 @@
         <!-- 4. Components -->
         <record id="asset_ubs_comp_numpad" model="ir.asset">
             <field name="name">NumpadFloat</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/NumpadFloat.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_currency" model="ir.asset">
             <field name="name">CurrencyInput</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/CurrencyInput.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_product" model="ir.asset">
             <field name="name">ProductGrid</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/ProductGrid.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_discount" model="ir.asset">
             <field name="name">DiscountModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/DiscountModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_discount_code" model="ir.asset">
             <field name="name">DiscountCodeModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/DiscountCodeModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_customer_coupons" model="ir.asset">
             <field name="name">CustomerCouponsModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/CustomerCouponsModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_cart" model="ir.asset">
             <field name="name">Cart</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/Cart.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_payment" model="ir.asset">
             <field name="name">PaymentPanel</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/PaymentPanel.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_customer" model="ir.asset">
             <field name="name">CustomerScreen</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/CustomerScreen.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_line_edit" model="ir.asset">
             <field name="name">LineEditModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/LineEditModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_report" model="ir.asset">
             <field name="name">ReportModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/ReportModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_config" model="ir.asset">
             <field name="name">ProductConfigModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/ProductConfigModal.js</field>
-            <field name="directive">append</field>
-        </record>
-        <record id="asset_ubs_comp_welcome" model="ir.asset">
-            <field name="name">WelcomeScreen</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
-            <field name="path">ubs_pos_interface/static/src/components/WelcomeScreen.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_cash_open" model="ir.asset">
             <field name="name">CashOpeningPopup</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/CashOpeningPopup.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_cash_move" model="ir.asset">
             <field name="name">CashMovePopup</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/CashMovePopup.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_password" model="ir.asset">
             <field name="name">PasswordModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/PasswordModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_change" model="ir.asset">
             <field name="name">ChangeModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/ChangeModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_refund" model="ir.asset">
             <field name="name">RefundOrderModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/RefundOrderModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_main" model="ir.asset">
             <field name="name">PosInterface</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/PosInterface.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_portal_modal" model="ir.asset">
             <field name="name">PortalOrderModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/PortalOrderModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_confirm" model="ir.asset">
             <field name="name">ConfirmModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/ConfirmModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_stock_consult" model="ir.asset">
             <field name="name">StockConsultationModal</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/StockConsultationModal.js</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_comp_notification" model="ir.asset">
             <field name="name">Notification</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/Notification.js</field>
             <field name="directive">append</field>
         </record>
 
         <record id="asset_ubs_comp_close_session" model="ir.asset">
             <field name="name">CloseSessionPopup</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/components/CloseSessionPopup.js</field>
             <field name="directive">append</field>
         </record>
@@ -220,7 +214,7 @@
         <!-- 5. App Entry Point -->
         <record id="asset_ubs_app_main" model="ir.asset">
             <field name="name">Main App</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/app/main.js</field>
             <field name="directive">append</field>
         </record>
@@ -228,139 +222,133 @@
         <!-- 6. XML Templates -->
         <record id="asset_ubs_xml_numpad" model="ir.asset">
             <field name="name">NumpadFloat XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/NumpadFloat.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_product" model="ir.asset">
             <field name="name">ProductGrid XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/ProductGrid.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_cart" model="ir.asset">
             <field name="name">Cart XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/Cart.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_payment" model="ir.asset">
             <field name="name">PaymentPanel XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/PaymentPanel.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_customer" model="ir.asset">
             <field name="name">CustomerScreen XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/CustomerScreen.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_line_edit" model="ir.asset">
             <field name="name">LineEditModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/LineEditModal.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_discount" model="ir.asset">
             <field name="name">DiscountModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/DiscountModal.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_discount_code" model="ir.asset">
             <field name="name">DiscountCodeModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/DiscountCodeModal.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_customer_coupons" model="ir.asset">
             <field name="name">CustomerCouponsModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/CustomerCouponsModal.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_config" model="ir.asset">
             <field name="name">ProductConfigModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/ProductConfigModal.xml</field>
-            <field name="directive">append</field>
-        </record>
-        <record id="asset_ubs_xml_welcome" model="ir.asset">
-            <field name="name">WelcomeScreen XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
-            <field name="path">ubs_pos_interface/static/src/xml_v5/WelcomeScreen.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_cash_open" model="ir.asset">
             <field name="name">CashOpeningPopup XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/CashOpeningPopup.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_cash_move" model="ir.asset">
             <field name="name">CashMovePopup XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/CashMovePopup.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_password" model="ir.asset">
             <field name="name">PasswordModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/PasswordModal.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_change" model="ir.asset">
             <field name="name">ChangeModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/ChangeModal.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_close_session" model="ir.asset">
             <field name="name">CloseSessionPopup XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/CloseSessionPopup.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_report" model="ir.asset">
             <field name="name">ReportModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/ReportModal.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_main" model="ir.asset">
             <field name="name">PosInterface XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/PosInterface.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_notification" model="ir.asset">
             <field name="name">Notification XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/Notification.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_refund" model="ir.asset">
             <field name="name">RefundOrderModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/RefundOrderModal.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_portal_modal" model="ir.asset">
             <field name="name">PortalOrderModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/PortalOrderModal.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_confirm" model="ir.asset">
             <field name="name">ConfirmModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/ConfirmModal.xml</field>
             <field name="directive">append</field>
         </record>
         <record id="asset_ubs_xml_stock_consult_modal" model="ir.asset">
             <field name="name">StockConsultationModal XML</field>
-            <field name="bundle">ubs_pos_interface.main_v61</field>
+            <field name="bundle">ubs_pos_interface.main_v63</field>
             <field name="path">ubs_pos_interface/static/src/xml_v5/StockConsultationModal.xml</field>
             <field name="directive">append</field>
         </record>

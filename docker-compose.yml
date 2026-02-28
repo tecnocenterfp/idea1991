@@ -36,7 +36,7 @@ services:
       - ODOO_ADMIN_PASSWORD=${ODOO_ADMIN_PASSWORD}
     volumes:
       - odoo_web_data:/var/lib/odoo
-      - ./addons:/var/lib/odoo/addons/19.0
+      - ./addons:/mnt/extra-addons
     depends_on:
       db:
         condition: service_healthy

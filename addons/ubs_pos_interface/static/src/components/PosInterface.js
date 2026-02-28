@@ -35,7 +35,6 @@ export class PosInterface extends Component {
         CustomerScreen,
         LineEditModal,
         Notification,
-        WelcomeScreen,
         CashOpeningPopup,
         CashMovePopup,
         CloseSessionPopup,
