@@ -30,6 +30,18 @@ const Store = {
         return `${sym} ${val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     },
 
+    // Etiquetas dinámicas de moneda desde config POS
+    getLabel(currency = 'base') {
+        const labels = this.company?.labels || {};
+        if (currency === 'base') return labels.base || 'Moneda Base';
+        if (currency === 'sec') return labels.sec || 'Ref. Secundaria';
+        if (currency === 'third') return labels.third || 'Ref. Tercera';
+        return '';
+    },
+
+    hasSec() { return !!(this.company && this.company.secondary_currency); },
+    hasThird() { return !!(this.company && this.company.third_currency); },
+
     saveSession(data) {
         this.token = true;
         this.vendedor = data.vendedor;
@@ -351,7 +363,8 @@ Views.Catalog = {
                         </div>
                         <div class="mt-2">
                             <p class="text-brand-600 font-black">${Store.formatMoney(p.price)}</p>
-                            ${Store.company.secondary_currency ? `<p class="text-[10px] text-gray-500">${Store.formatMoney(p.price, 'sec')}</p>` : ''}
+                            ${Store.hasSec() ? `<p class="text-[10px] text-gray-500">${Store.formatMoney(p.price, 'sec')}</p>` : ''}
+                            ${Store.hasThird() ? `<p class="text-[10px] text-gray-400">${Store.formatMoney(p.price, 'third')}</p>` : ''}
                         </div>
                     </div>
                 </div>
@@ -394,32 +407,44 @@ Views.Catalog = {
             </div>
         `;
 
-        // Precios
+        // ── SECCIÓN DE PRECIOS (Triple Moneda) ──
+        const colCount = 1 + (Store.hasSec() ? 1 : 0) + (Store.hasThird() ? 1 : 0);
         html += `
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-                <h3 class="text-sm font-bold text-gray-800 border-b border-gray-100 pb-2 mb-3"><i class="fa-solid fa-tag text-brand-500 me-2"></i> PRECIO APLICABLE</h3>
-                <div class="grid grid-cols-2 gap-4">
-                    <div>
-                        <p class="text-gradient bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-600 font-black text-2xl">${Store.formatMoney(p.price)}</p>
-                        <p class="text-xs text-gray-400 font-medium uppercase tracking-wider mt-1">Precio Base</p>
+                <h3 class="text-sm font-bold text-gray-800 border-b border-gray-100 pb-2 mb-3"><i class="fa-solid fa-tag text-brand-500 me-2"></i> PRECIOS DEL PRODUCTO</h3>
+                <div class="grid grid-cols-${colCount} gap-3">
+                    <div class="bg-brand-50 rounded-xl p-3 text-center">
+                        <p class="font-black text-xl text-brand-700">${Store.formatMoney(p.price)}</p>
+                        <p class="text-[10px] text-brand-600 font-bold uppercase tracking-wider mt-1">${Store.getLabel('base')}</p>
                     </div>
-                    ${Store.company.secondary_currency ? `
-                    <div class="border-l border-gray-100 pl-4">
-                        <p class="text-gray-700 font-bold text-lg">${Store.formatMoney(p.price, 'sec')}</p>
-                        <p class="text-xs text-gray-400 font-medium uppercase tracking-wider mt-1">Ref. Sec</p>
+                    ${Store.hasSec() ? `
+                    <div class="bg-blue-50 rounded-xl p-3 text-center">
+                        <p class="font-black text-xl text-blue-700">${Store.formatMoney(p.price, 'sec')}</p>
+                        <p class="text-[10px] text-blue-600 font-bold uppercase tracking-wider mt-1">${Store.getLabel('sec')}</p>
+                    </div>` : ''}
+                    ${Store.hasThird() ? `
+                    <div class="bg-purple-50 rounded-xl p-3 text-center">
+                        <p class="font-black text-xl text-purple-700">${Store.formatMoney(p.price, 'third')}</p>
+                        <p class="text-[10px] text-purple-600 font-bold uppercase tracking-wider mt-1">${Store.getLabel('third')}</p>
                     </div>` : ''}
                 </div>
         `;
 
-        // Reglas
+        // ── REGLAS DE LISTA DE PRECIOS (Descuentos por Volumen) ──
         if (p.price_rules && p.price_rules.length > 0) {
             html += `<div class="mt-4 pt-3 border-t border-gray-100">
-                        <p class="text-xs text-gray-500 font-bold mb-2 uppercase tracking-wide">Descuentos por Volumen / Regla</p>
+                        <p class="text-xs text-gray-500 font-bold mb-2 uppercase tracking-wide"><i class="fa-solid fa-layer-group text-blue-400 me-1.5"></i> CONDICIONES DE LISTA DE PRECIOS</p>
                         <div class="space-y-2">`;
             p.price_rules.forEach(rule => {
-                html += `<div class="flex justify-between items-center bg-gray-50 px-3 py-2 rounded-lg border border-gray-200">
-                            <span class="text-sm font-bold text-gray-700"><i class="fa-solid fa-layer-group text-blue-400 me-1.5"></i>Desde ${rule.min_qty} uds.</span>
-                            <span class="text-brand-600 font-black">${Store.formatMoney(rule.price)} c/u</span>
+                html += `<div class="bg-gray-50 px-3 py-2.5 rounded-lg border border-gray-200">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-sm font-bold text-gray-700"><i class="fa-solid fa-boxes-stacked text-amber-500 me-1.5"></i>Desde ${rule.min_qty} uds.</span>
+                            </div>
+                            <div class="flex gap-2 flex-wrap">
+                                <span class="bg-brand-100 text-brand-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price)}</span>
+                                ${Store.hasSec() ? `<span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price, 'sec')}</span>` : ''}
+                                ${Store.hasThird() ? `<span class="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price, 'third')}</span>` : ''}
+                            </div>
                          </div>`;
             });
             html += `</div></div>`;
@@ -517,9 +542,12 @@ Views.Cart = {
         html += `
             <div class="bg-gray-900 text-white p-5 rounded-2xl shadow-xl">
                 <p class="text-sm text-gray-400 font-bold uppercase tracking-wider mb-2">Resumen Total</p>
-                <div class="flex justify-between items-end">
+                <div class="flex justify-between items-end flex-wrap gap-1">
                     <span class="text-3xl font-black">${Store.formatMoney(total)}</span>
-                    ${Store.company.secondary_currency ? `<span class="text-gray-400 font-medium pb-1">${Store.formatMoney(total, 'sec')}</span>` : ''}
+                    <div class="flex flex-col items-end gap-0.5 pb-1">
+                        ${Store.hasSec() ? `<span class="text-gray-400 font-medium text-sm">${Store.formatMoney(total, 'sec')}</span>` : ''}
+                        ${Store.hasThird() ? `<span class="text-gray-500 font-medium text-xs">${Store.formatMoney(total, 'third')}</span>` : ''}
+                    </div>
                 </div>
             </div>
         `;

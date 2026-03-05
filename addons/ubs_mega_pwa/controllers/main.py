@@ -131,8 +131,12 @@ class UbsMegaPwaController(http.Controller):
                 'currency_symbol': company.currency_id.symbol,
 
                 'secondary_currency': secondary_currency,
-
                 'third_currency': third_currency,
+                'labels': {
+                    'base': pos_config.ubs_ptype_base_label if pos_config else 'Base',
+                    'sec': pos_config.ubs_ptype_sec_label if pos_config else 'Secundaria',
+                    'third': pos_config.ubs_ptype_third_label if pos_config else 'Referencia',
+                }
 
             }
 
