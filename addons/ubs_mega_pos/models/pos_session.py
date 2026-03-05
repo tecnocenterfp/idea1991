@@ -474,6 +474,7 @@ class PosSession(models.Model):
             result.append({
                 'id': o.id,
                 'name': o.name,
+                'partner_id': o.partner_id.id,
                 'partner_name': o.partner_id.name,
                 'date': o.create_date,
                 'amount_total': o.amount_total,
