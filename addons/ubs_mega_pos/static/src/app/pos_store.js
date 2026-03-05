@@ -42,10 +42,10 @@
             _pwModalOpen: false, _pwExpected: null, _pwOnSuccess: null, _pwOnFail: null,
         },
         get activeOrder() { return this.orders[this.selectedOrderIndex] || this.orders[0]; },
-        get baseSym() { return this.config.currency_symbol || 'Bs.'; },
-        get secSym() { return this.config.secondary_currency_symbol || '$'; },
+        get baseSym() { return this.config.ubs_ptype_base_label || this.config.currency_symbol || 'Bs.'; },
+        get secSym() { return this.config.ubs_ptype_sec_label || this.config.secondary_currency_symbol || '$'; },
         get secRate() { return this.config.secondary_rate || 1; },
-        get thirdSym() { return this.config.third_currency_symbol || '€'; },
+        get thirdSym() { return this.config.ubs_ptype_third_label || this.config.third_currency_symbol || '€'; },
         get thirdRate() { return this.config.third_rate || 1; },
         get hasSecondary() { return Boolean(this.config.secondary_currency_id); },
         get hasThird() { return Boolean(this.config.third_currency_id); },
@@ -380,11 +380,26 @@
                 this.clearCart(); return ret;
             } catch (e) { this.showNotification(e.message, 'error'); return null; }
         },
-        importPortalOrder(po) {
+        async importPortalOrder(po) {
             const o = this.activeOrder;
             const target = o.lines.length ? (this.addOrder(), this.activeOrder) : o;
             for (const l of po.lines || []) { const p = this.products.find(x => x.id === l.product_id); if (p) this.addToCart(p, l.qty, l.price_unit); }
-            if (po.partner_id) { const pr = this.partners.find(x => x.id === po.partner_id); if (pr) this.setPartner(pr); }
+            if (po.partner_id) {
+                let pr = this.partners.find(x => x.id === po.partner_id);
+                if (!pr) {
+                    try {
+                        const r = await MegaPos.rpc('pos.session', 'ubs_get_partner_info', [this._sessionId], { partner_id: po.partner_id });
+                        if (r && !r.error) {
+                            pr = r.data || r;
+                            this.partners.push(pr);
+                            console.log('[importPortalOrder] Socio recuperado del servidor:', pr);
+                        }
+                    } catch (e) {
+                        console.error('[importPortalOrder] Error recuperando socio:', e);
+                    }
+                }
+                if (pr) this.setPartner(pr);
+            }
             this.showNotification(`Pedido "${po.name}" importado`, 'info');
         },
         async openSession(cash, cashSec, cashThird) {

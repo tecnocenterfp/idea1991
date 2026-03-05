@@ -486,6 +486,27 @@ class PosSession(models.Model):
             })
         return {'success': True, 'orders': result}
 
+    def ubs_get_partner_info(self, partner_id):
+        """Retorna información completa de un socio para el POS (caso de socios nuevos)."""
+        partner = self.env['res.partner'].sudo().browse(partner_id)
+        if not partner.exists():
+            return {'error': 'Socio no encontrado.'}
+        
+        return {
+            'id': partner.id,
+            'name': partner.name,
+            'barcode': partner.barcode,
+            'email': partner.email,
+            'phone': partner.phone,
+            'universal_id_type': partner.universal_id_type,
+            'universal_id_number': partner.universal_id_number,
+            'property_product_pricelist': partner.property_product_pricelist.id if partner.property_product_pricelist else False,
+            'credit': partner.credit,
+            'credit_limit': partner.credit_limit,
+            'ubs_loyalty_points': partner.ubs_loyalty_points,
+            'ubs_total_debt': partner.ubs_total_debt,
+        }
+
     def ubs_delete_portal_order(self, params=None):
         order_id = params.get('order_id') if params else None
         if not order_id:
