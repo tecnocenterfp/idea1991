@@ -76,7 +76,7 @@ RUN chown odoo:odoo /etc/odoo/odoo.conf
 COPY entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 
-VOLUME ["/var/lib/odoo", "/opt/odoo-custom-addons"]
+VOLUME ["/var/lib/odoo"]
 
 EXPOSE 8069 8072
 
