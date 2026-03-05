@@ -59,14 +59,14 @@ RUN pip install --no-cache-dir -r requirements.txt
 RUN pip install --no-cache-dir .
 
 # Añadimos los addons locales
-COPY ./addons /mnt/extra-addons
+COPY ./addons /opt/odoo-custom-addons
 
 # Crear usuario odoo
 RUN useradd -m -d /var/lib/odoo -U -r -s /bin/bash odoo
 
 # Crear directorios con permisos correctos (antes del VOLUME)
-RUN mkdir -p /var/lib/odoo /mnt/extra-addons /etc/odoo && \
-    chown -R odoo:odoo /var/lib/odoo /mnt/extra-addons
+RUN mkdir -p /var/lib/odoo /opt/odoo-custom-addons /etc/odoo && \
+    chown -R odoo:odoo /var/lib/odoo /opt/odoo-custom-addons
 
 # Copiar configuración
 COPY odoo.conf /etc/odoo/odoo.conf
@@ -76,7 +76,7 @@ RUN chown odoo:odoo /etc/odoo/odoo.conf
 COPY entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 
-VOLUME ["/var/lib/odoo", "/mnt/extra-addons"]
+VOLUME ["/var/lib/odoo", "/opt/odoo-custom-addons"]
 
 EXPOSE 8069 8072
 
