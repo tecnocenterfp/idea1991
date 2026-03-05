@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- ───────────────────────────────────────────────────────────────────── -->
+    <!--  SPA Principal — UBS MEGA POS                                        -->
+    <!-- ───────────────────────────────────────────────────────────────────── -->
+    <template id="spa_index" name="UBS MEGA POS">
+        &lt;!DOCTYPE html&gt;
+        <html class="h-full">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+                <meta name="apple-mobile-web-app-capable" content="yes"/>
+                <meta name="mobile-web-app-capable" content="yes"/>
+                <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+                <meta name="theme-color" content="#4f46e5"/>
+                <title t-out="(config_name or 'POS') + ' — UBS MEGA POS'"/>
+
+                <!-- PWA -->
+                <link rel="manifest" href="/mega_pos/manifest.webmanifest" crossorigin="use-credentials"/>
+                <link rel="apple-touch-icon" href="/web/static/img/odoo-icon-ios.png"/>
+
+                <!-- Odoo environment -->
+                <script type="text/javascript">
+                    window.odoo = <t t-out="json.dumps({
+                        'csrf_token': request.csrf_token(None),
+                        '__session_info__': session_info,
+                        'mega_pos_config_id': config_id,
+                        'mega_pos_session_id': session_id,
+                        'debug': debug,
+                    })"/>;
+                    window.odoo.loadMenusPromise = Promise.resolve();
+                </script>
+
+                <!-- Fonts -->
+                <link rel="preconnect" href="https://fonts.googleapis.com"/>
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+                <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+
+                <!-- FontAwesome -->
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"/>
+
+                <!-- Tailwind CSS (CDN local) -->
+                <script src="/ubs_mega_pos/static/lib/tailwind.js"></script>
+                <script>
+                    tailwind.config = {
+                        darkMode: 'class',
+                        theme: {
+                            extend: {
+                                fontFamily: {
+                                    sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                                },
+                                colors: {
+                                    accent: '#6366f1',
+                                    'accent-dark': '#4f46e5',
+                                },
+                                animation: {
+                                    'slide-up': 'slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                                    'slide-down': 'slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                                    'fade-in': 'fadeIn 0.2s ease-out',
+                                    'bounce-subtle': 'bounceSub 2s infinite ease-in-out',
+                                    'shimmer': 'shimmer 2s infinite',
+                                },
+                                keyframes: {
+                                    slideUp: { from: { opacity: '0', transform: 'translateY(20px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+                                    slideDown: { from: { opacity: '0', transform: 'translateY(-10px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+                                    fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
+                                    bounceSub: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-3px)' } },
+                                    shimmer: { '0%': { backgroundPosition: '-200% 0' }, '100%': { backgroundPosition: '200% 0' } },
+                                }
+                            }
+                        }
+                    }
+                </script>
+
+                <!-- QRCode.js para el modal de instalación PWA -->
+                <script src="/ubs_mega_pos/static/lib/qrcode.min.js"></script>
+
+                <!-- CSS Bundle (solo CSS) -->
+                <t t-call-assets="ubs_mega_pos.spa" t-css="True" t-js="False"/>
+            </head>
+            <body class="mega-pos-body overflow-hidden bg-gray-50 dark:bg-gray-950 h-full m-0 font-sans">
+                <!-- Mount point de la SPA -->
+                <div id="mega_pos_root"
+                     t-att-data-config-id="config_id"
+                     t-att-data-session-id="session_id"
+                     class="h-full flex flex-col"/>
+
+                <!-- JS Bundle -->
+                <t t-call-assets="ubs_mega_pos.spa" t-css="False" t-js="True"/>
+            </body>
+        </html>
+    </template>
+
+    <!-- ───────────────────────────────────────────────────────────────────── -->
+    <!--  Página de error: sin sesión activa                                  -->
+    <!-- ───────────────────────────────────────────────────────────────────── -->
+    <template id="no_session" name="UBS MEGA POS — Sin Sesión">
+        <t t-call="web.layout">
+            <t t-set="title">Sin Sesión Activa</t>
+            <div class="flex items-center justify-center h-screen bg-gray-100">
+                <div class="text-center p-8 bg-white rounded-3xl shadow-2xl max-w-md w-full mx-4">
+                    <div class="text-7xl mb-6">🔒</div>
+                    <h1 class="text-2xl font-black text-gray-800 mb-2">Sin Sesión Activa</h1>
+                    <p class="text-gray-500 mb-6">
+                        No hay una sesión POS abierta para
+                        <strong><t t-esc="config.name"/></strong>.
+                    </p>
+                    <a t-attf-href="/odoo/point-of-sale/configuration/#{config.id}"
+                       class="inline-flex items-center gap-2 bg-indigo-600 text-white px-6 py-3 rounded-2xl font-semibold hover:bg-indigo-700 transition-all">
+                        <span>⚙️</span> Configurar Sesión en Odoo
+                    </a>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,604 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     ProductGrid — Catálogo de productos
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<t t-name="ubs_mega_pos.ProductGrid">
+    <div class="flex flex-col h-full overflow-hidden bg-gray-50 dark:bg-gray-950">
+        <!-- Barra de búsqueda -->
+        <div class="p-3 bg-white dark:bg-gray-900 border-b border-gray-100 dark:border-gray-800 flex gap-2">
+            <div class="flex-1 relative">
+                <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"/>
+                <input
+                    type="search"
+                    class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all min-h-[44px]"
+                    placeholder="Buscar producto o código de barras…"
+                    t-model="store.ui.searchQuery"/>
+            </div>
+        </div>
+
+        <!-- Grid de productos -->
+        <div class="flex-1 overflow-y-auto p-3">
+            <t t-if="!store.filteredProducts.length">
+                <div class="flex flex-col items-center justify-center h-64 gap-4 text-gray-400">
+                    <i class="fa fa-search text-5xl opacity-30"/>
+                    <p class="font-semibold">No se encontraron productos</p>
+                    <p class="text-xs">DEBUG: Total config: <t t-esc="store.products.length"/> / filtered: <t t-esc="store.filteredProducts.length"/></p>
+                </div>
+            </t>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
+                <t t-foreach="store.filteredProducts" t-as="product" t-key="product.id">
+                    <div class="mp-product-card bg-white dark:bg-gray-900 rounded-2xl overflow-hidden cursor-pointer relative"
+                         t-on-click="() => this.onProductClick(product)">
+                        <!-- Imagen -->
+                        <div class="aspect-square overflow-hidden bg-gray-100 dark:bg-gray-800 relative">
+                            <img t-att-src="getImageUrl(product)"
+                                 t-att-alt="product.name"
+                                 class="w-full h-full object-cover"
+                                 loading="lazy"
+                                 onerror="this.src='/web/static/img/placeholder.png'"/>
+                            
+                            <!-- Etiqueta de Stock (Cantidad) - Diseño estilo Pill (Pastilla) -->
+                            <div class="absolute top-2 left-2 z-10 flex">
+                                <t t-if="(product.qty_available || 0) > 0">
+                                    <span class="bg-[#10b981] text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+                                        <i class="fa fa-check-circle"/> <t t-esc="Math.round(product.qty_available || 0)"/>
+                                    </span>
+                                </t>
+                                <t t-else="">
+                                    <span class="bg-[#f43f5e] text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+                                        <i class="fa fa-exclamation-triangle"/> <t t-esc="Math.round(product.qty_available || 0)"/>
+                                    </span>
+                                </t>
+                            </div>
+
+                        </div>
+                        <!-- Info -->
+                        <div class="p-2.5">
+                            <p class="text-xs font-bold text-gray-900 dark:text-white leading-tight line-clamp-2 mb-1" t-esc="product.name"/>
+                            <p class="text-sm font-black text-indigo-600 dark:text-indigo-400">
+                                <t t-esc="store.baseSym"/> <t t-esc="getProductPrice(product).toFixed(2)"/>
+                            </p>
+                            <t t-if="store.hasSecondary">
+                                <p class="text-xs font-bold text-gray-500 dark:text-gray-400">
+                                    <t t-esc="store.secSym"/> <t t-esc="(getProductPrice(product) * store.secRate).toFixed(2)"/>
+                                </p>
+                            </t>
+                            <t t-if="store.hasThird">
+                                <p class="text-xs font-bold text-gray-500 dark:text-gray-400">
+                                    <t t-esc="store.thirdSym"/> <t t-esc="(getProductPrice(product) * store.thirdRate).toFixed(2)"/>
+                                </p>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </div>
+</t>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     Cart — Panel derecho (cliente inline + moneda inline + totales)
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<t t-name="ubs_mega_pos.Cart">
+    <div class="flex flex-col h-full bg-white dark:bg-gray-900 overflow-hidden">
+
+        <!-- ZONA SUPERIOR: Cliente + Moneda + Lista de precios (INLINE) -->
+        <div class="p-3 border-b border-gray-100 dark:border-gray-800 space-y-2">
+
+            <!-- Selector de cliente inline -->
+            <div class="mp-customer-bar flex items-center gap-2 px-3 py-2">
+                <i class="fa fa-user text-gray-400 text-sm flex-shrink-0"/>
+                <t t-if="store.activeOrder.partnerId">
+                    <!-- Cliente asignado: nombre + X -->
+                    <div class="flex-1 flex flex-col min-w-0">
+                        <span class="text-sm font-bold text-gray-900 dark:text-white truncate" t-esc="store.activeOrder.partnerName"/>
+                        <button class="text-xs font-bold text-indigo-500 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 tracking-wide mt-0.5 truncate flex items-center gap-1 transition-colors text-left"
+                                title="Canjear Puntos"
+                                t-on-click="() => state.showPointsModal = true">
+                            <i class="fa fa-diamond" /> <t t-esc="store.activeOrder.partnerPoints || 0"/> PUNTOS
+                        </button>
+                    </div>
+                    <button class="text-gray-400 hover:text-rose-500 transition-colors text-xs font-bold min-h-[36px] min-w-[36px] flex items-center justify-center -mr-2"
+                            t-on-click="() => store.setPartner(null)">✕</button>
+                </t>
+                <t t-else="">
+                    <!-- Input que lanza el modal -->
+                    <input type="text"
+                           class="flex-1 text-sm font-medium bg-transparent outline-none placeholder-gray-400 dark:text-white dark:placeholder-gray-600 min-h-[36px]"
+                           placeholder="Buscar o seleccionar cliente…"
+                           t-model="store.ui.customerSearchQuery"
+                           t-on-click="() => state.showCustomerDrawer = true"
+                           t-on-keydown="(ev) => ev.key === 'Enter' &amp;&amp; (state.showCustomerDrawer = true)"/>
+                    <button class="text-indigo-500 hover:text-indigo-700 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center"
+                            t-on-click="() => state.showCustomerDrawer = true" title="Ver todos">
+                        <i class="fa fa-search text-xs"/>
+                    </button>
+                </t>
+            </div>
+
+            <!-- Moneda toggle + Lista de precios -->
+            <div class="flex items-center gap-2">
+                <!-- Toggle de moneda -->
+                <div class="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
+                    <button class="px-2 py-1 text-xs font-bold rounded-lg transition-colors"
+                            t-att-class="store.activeOrder.currentCurrency === 'base' ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
+                            t-on-click="() => store.activeOrder.currentCurrency = 'base'">
+                        <t t-esc="store.baseSym"/>
+                    </button>
+                    <t t-if="store.hasSecondary">
+                        <button class="px-2 py-1 text-xs font-bold rounded-lg transition-colors"
+                                t-att-class="store.activeOrder.currentCurrency === 'sec' ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
+                                t-on-click="() => store.activeOrder.currentCurrency = 'sec'">
+                            <t t-esc="store.secSym"/>
+                        </button>
+                    </t>
+                    <t t-if="store.hasThird">
+                        <button class="px-2 py-1 text-xs font-bold rounded-lg transition-colors"
+                                t-att-class="store.activeOrder.currentCurrency === 'third' ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
+                                t-on-click="() => store.activeOrder.currentCurrency = 'third'">
+                            <t t-esc="store.thirdSym"/>
+                        </button>
+                    </t>
+                </div>
+                <!-- Selector de lista de precios -->
+                <t t-if="store.pricelists.length > 1">
+                    <select class="flex-1 text-xs font-bold rounded-xl border border-gray-200 dark:border-gray-700 px-2 py-2 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none min-h-[38px]"
+                            t-on-change="onPricelistChange">
+                        <t t-foreach="store.pricelists" t-as="pl" t-key="pl.id">
+                            <option t-att-value="pl.id"
+                                    t-att-selected="pl.id === store.activeOrder.pricelistId"
+                                    t-esc="pl.name"/>
+                        </t>
+                    </select>
+                </t>
+            </div>
+        </div>
+
+        <!-- LÍNEAS DEL CARRITO -->
+        <div class="flex-1 overflow-y-auto p-3 space-y-1.5">
+            <t t-if="!store.cartLines.length">
+                <div class="flex flex-col items-center justify-center h-full gap-3 text-gray-300 dark:text-gray-600 py-16">
+                    <i class="fa fa-shopping-cart text-6xl"/>
+                    <p class="font-bold text-sm">Carrito vacío</p>
+                    <p class="text-xs text-center px-4">Toca un producto para agregarlo</p>
+                </div>
+            </t>
+            <t t-foreach="store.cartLines" t-as="line" t-key="line.id">
+                <div t-attf-class="mp-cart-line flex items-start gap-2 p-2.5
+                    #{store.ui.selectedLineId === line.id ? 'bg-indigo-50 dark:bg-indigo-900/20 border-indigo-300 dark:border-indigo-700' : ''}"
+                     t-on-click="() => this.onLineClick(line)">
+                    <!-- Info del producto -->
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold text-gray-900 dark:text-white truncate" t-esc="line.name"/>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span class="text-xs text-gray-500"><t t-esc="line.qty"/> × <t t-esc="formatBase(line.unitPrice)"/></span>
+                            <t t-if="line.discount > 0">
+                                <span class="text-xs text-rose-500 font-bold">-<t t-esc="line.discount"/>%</span>
+                            </t>
+                        </div>
+                    </div>
+                    <!-- Total -->
+                    <div class="text-right flex-shrink-0">
+                        <p class="text-sm font-black text-gray-900 dark:text-white">
+                            <t t-esc="formatBase(getLineTotalBase(line))"/>
+                        </p>
+                        <t t-if="store.hasSecondary">
+                            <p class="text-xs text-gray-400">
+                                <t t-esc="formatSec(getLineTotalBase(line) * store.secRate)"/>
+                            </p>
+                        </t>
+                        <t t-if="store.hasThird">
+                            <p class="text-[10px] text-gray-400">
+                                <t t-esc="formatThird(getLineTotalBase(line) * store.thirdRate)"/>
+                            </p>
+                        </t>
+                    </div>
+                    <!-- Botón eliminar -->
+                    <button class="text-gray-300 hover:text-rose-500 transition-colors p-1 rounded-lg flex-shrink-0 min-h-[36px] min-w-[28px] flex items-center justify-center"
+                            t-on-click.stop="() => this.onRemoveLine(line.id)">
+                        <i class="fa fa-times text-xs"/>
+                    </button>
+                </div>
+            </t>
+        </div>
+
+        <!-- ZONA DE TOTALES + ACCIONES -->
+        <div class="flex-shrink-0 border-t border-gray-100 dark:border-gray-800">
+            <!-- Resumen de totales -->
+            <div class="mp-totals-card p-4 m-3 rounded-2xl text-white">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-white/80 text-sm font-semibold">Subtotal</span>
+                    <span class="font-bold" t-esc="formatBase(store.cartSubtotal)"/>
+                </div>
+                <t t-if="store.amountTax > 0">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-white/80 text-sm font-semibold">IVA</span>
+                        <span class="font-bold" t-esc="formatBase(store.amountTax)"/>
+                    </div>
+                </t>
+                <div class="flex justify-between items-center mt-2 pt-2 border-t border-white/20">
+                    <span class="font-black text-lg">TOTAL</span>
+                    <div class="text-right">
+                        <div class="font-black text-xl" t-esc="formatBase(store.cartTotal)"/>
+                        <div class="flex flex-col text-right">
+                            <t t-if="store.hasSecondary">
+                                <span class="text-white/70 text-sm font-semibold" t-esc="formatSec(store.cartTotalSec)"/>
+                            </t>
+                            <t t-if="store.hasThird">
+                                <span class="text-white/70 text-[11px] font-semibold" t-esc="formatThird(store.cartTotalThird)"/>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="px-3 pb-3 space-y-2">
+                <!-- Botón pagar -->
+                <button t-on-click="onPay"
+                        t-att-disabled="!store.canValidateOrder"
+                        class="mp-btn mp-btn-success w-full text-base gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <i class="fa fa-credit-card"/>
+                    <span>Cobrar <t t-esc="formatBase(store.cartTotal)"/></span>
+                </button>
+                <!-- Acciones secundarias -->
+                <div class="flex gap-2">
+                    <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs gap-1.5 min-h-[40px]"
+                            t-on-click="() => state.showCouponModal = true">
+                        <i class="fa fa-tag"/>Cupón
+                    </button>
+                    <!-- Botón del Portal PWA integrado nativamente -->
+                    <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs gap-1.5 min-h-[40px]"
+                            t-on-click="() => state.showPortalModal = true">
+                        <i class="fa fa-mobile"/>Portal
+                    </button>
+                    <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs gap-1.5 min-h-[40px]"
+                            t-on-click="() => state.showPointsModal = true"
+                            t-att-disabled="!store.activeOrder.partnerId">
+                        <i class="fa fa-gift"/>Puntos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sub-modales del Cart -->
+            <t t-if="state.showPointsModal">
+                <PointsRedeemModal onClose="() => state.showPointsModal = false"/>
+            </t>
+            <t t-if="state.showCouponModal">
+                <DiscountCodeModal onClose="() => state.showCouponModal = false"/>
+            </t>
+            <t t-if="state.showCustomerCoupons and store.activeOrder.partnerId">
+                <CustomerCouponsModal onClose="() => state.showCustomerCoupons = false"/>
+            </t>
+            <t t-if="state.showPortalModal">
+                <PortalOrderModal
+                    onSelect="(order) => { store.importPortalOrder(order); state.showPortalModal = false; }"
+                    onClose="() => state.showPortalModal = false"/>
+            </t>
+            <t t-if="state.showCustomerDrawer">
+                <CustomerScreen onClose="() => state.showCustomerDrawer = false"/>
+            </t>
+        </div>
+    </div>
+</t>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     QrInstallModal
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<t t-name="ubs_mega_pos.QrInstallModal">
+    <div class="mp-modal-backdrop">
+        <div class="mp-modal w-full max-w-sm p-6 mp-animate-slide-up text-center">
+            <div class="text-4xl mb-1">📱</div>
+            <h2 class="text-xl font-black text-gray-900 dark:text-white mb-1">Instalar UBS MEGA POS</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Escanea el código QR con tu teléfono para abrir o instalar la app</p>
+
+            <!-- QR Canvas -->
+            <div class="mp-qr-container flex justify-center mb-4">
+                <div t-ref="qrContainer" id="ubs-mega-qr-canvas"/>
+            </div>
+
+            <!-- URL copiable -->
+            <div class="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 mb-4 flex items-center gap-2">
+                <span class="flex-1 text-xs text-gray-500 dark:text-gray-400 truncate text-left font-mono" t-esc="posUrl"/>
+                <button t-on-click="copyUrl"
+                        class="text-xs font-bold px-3 py-1.5 rounded-lg transition-all"
+                        t-attf-class="#{state.copied ? 'bg-emerald-500 text-white' : 'bg-indigo-600 text-white hover:bg-indigo-700'}">
+                    <t t-if="state.copied">✓ Copiado</t>
+                    <t t-else="">Copiar</t>
+                </button>
+            </div>
+
+            <!-- Instrucciones -->
+            <div class="text-left space-y-2 mb-5">
+                <div class="flex items-start gap-2 text-xs text-gray-600 dark:text-gray-400">
+                    <span class="text-base flex-shrink-0">🍎</span>
+                    <span><strong>iOS:</strong> Abre Safari → toca <strong>[↑]</strong> → "Agregar a pantalla de inicio"</span>
+                </div>
+                <div class="flex items-start gap-2 text-xs text-gray-600 dark:text-gray-400">
+                    <span class="text-base flex-shrink-0">🤖</span>
+                    <span><strong>Android:</strong> Abre Chrome → toca <strong>[⋮]</strong> → "Instalar aplicación"</span>
+                </div>
+            </div>
+
+            <button class="mp-btn bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 w-full"
+                    t-on-click="props.onClose">✕ Cerrar</button>
+        </div>
+    </div>
+</t>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     CashOpeningPopup (+ CashMovePopup, CloseSessionPopup, ChangeModal, ReportModal)
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<t t-name="ubs_mega_pos.CashOpeningPopup">
+    <div class="mp-modal-backdrop">
+        <div class="mp-modal w-full max-w-sm p-6 mp-animate-slide-up">
+            <div class="text-center mb-5">
+                <div class="text-5xl mb-2">🏦</div>
+                <h2 class="text-xl font-black text-gray-900 dark:text-white">Apertura de Caja</h2>
+                <p class="text-sm text-gray-500 mt-1">Ingresa el saldo inicial de efectivo</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">
+                        Efectivo Inicial (<t t-esc="store.baseSym"/>)
+                    </label>
+                    <input type="number" step="0.01" min="0"
+                           class="w-full rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-lg font-black text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none"
+                           t-model="state.openingCash"/>
+                </div>
+                <t t-if="store.hasSecondary">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">
+                            Efectivo Inicial (<t t-esc="store.secSym"/>)
+                        </label>
+                        <input type="number" step="0.01" min="0"
+                               class="w-full rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-lg font-black text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none"
+                               t-model="state.openingCashSec"/>
+                    </div>
+                </t>
+                <t t-if="store.hasThird">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">
+                            Efectivo Inicial (<t t-esc="store.thirdSym"/>)
+                        </label>
+                        <input type="number" step="0.01" min="0"
+                               class="w-full rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-lg font-black text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800 focus:ring-2 focus:ring-indigo-500 outline-none"
+                               t-model="state.openingCashThird"/>
+                    </div>
+                </t>
+            </div>
+            <button class="mp-btn mp-btn-primary w-full mt-6 text-base gap-2"
+                    t-on-click="confirm" t-att-disabled="state.loading">
+                <t t-if="state.loading"><i class="fa fa-spinner fa-spin"/>  Abriendo...</t>
+                <t t-else="">✅ Abrir Sesión</t>
+            </button>
+        </div>
+    </div>
+</t>
+
+<t t-name="ubs_mega_pos.CashMovePopup">
+    <div class="mp-modal-backdrop" t-on-click.self="props.onClose">
+        <div class="mp-modal w-full max-w-sm p-6 mp-animate-slide-up">
+            <h2 class="text-xl font-black text-gray-900 dark:text-white mb-4">Movimiento de Caja</h2>
+            <div class="flex gap-2 mb-4">
+                <button t-attf-class="mp-btn flex-1 #{state.moveType === 'in' ? 'mp-btn-success' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'}"
+                        t-on-click="() => state.moveType = 'in'">↓ Entrada</button>
+                <button t-attf-class="mp-btn flex-1 #{state.moveType === 'out' ? 'mp-btn-danger' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'}"
+                        t-on-click="() => state.moveType = 'out'">↑ Salida</button>
+            </div>
+            <input type="number" step="0.01" min="0" placeholder="Monto"
+                   class="w-full rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-xl font-black mb-3 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                   t-model="state.amount"/>
+            <input type="text" placeholder="Razón o descripción…"
+                   class="w-full rounded-xl border border-gray-200 dark:border-gray-700 px-4 py-3 text-sm mb-4 bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 focus:ring-2 focus:ring-indigo-500 outline-none"
+                   t-model="state.reason"/>
+            <div class="flex gap-3">
+                <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200" t-on-click="props.onClose">Cancelar</button>
+                <button class="mp-btn mp-btn-primary flex-1" t-on-click="confirm" t-att-disabled="state.loading">
+                    <t t-if="state.loading"><i class="fa fa-spinner fa-spin"/> Guardando…</t>
+                    <t t-else="">✅ Registrar</t>
+                </button>
+            </div>
+        </div>
+    </div>
+</t>
+
+<t t-name="ubs_mega_pos.CloseSessionPopup">
+    <!-- Ensure flex center for vertical/horizontal centering, and p-4 for mobile spacing -->
+    <div class="mp-modal-backdrop flex items-center justify-center p-4 z-50" t-on-click.self="props.onClose">
+        <!-- Changed max-w-lg to max-w-md for compactness -->
+        <div class="mp-modal w-full max-w-md bg-white dark:bg-gray-900 rounded-3xl shadow-2xl p-0 mp-animate-slide-up overflow-hidden flex flex-col max-h-full">
+            
+            <!-- Header Premium (More compact: p-4 instead of p-6, smaller icon) -->
+            <div class="bg-gradient-to-br from-indigo-600 to-purple-700 p-4 text-center shrink-0">
+                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-2 backdrop-blur-md border border-white/30">
+                    <span class="text-2xl">🔒</span>
+                </div>
+                <h2 class="text-xl font-black text-white leading-tight">Cerrar Sesión</h2>
+                <p class="text-indigo-100/80 text-[10px] font-bold uppercase tracking-widest mt-1">Finalización de Jornada</p>
+            </div>
+
+            <!-- Body Area (Scrollable, more compact gaps and paddings) -->
+            <div class="p-4 space-y-4 overflow-y-auto mp-custom-scrollbar">
+                
+                <t t-if="state.closingData">
+                    <!-- Grid de Resumen Rápido -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-2xl border border-gray-100 dark:border-gray-800 flex flex-col justify-center">
+                            <p class="text-[9px] font-black text-gray-400 uppercase tracking-wider mb-1">Órdenes Atendidas</p>
+                            <p class="text-2xl font-black text-gray-900 dark:text-white leading-none" t-esc="state.closingData.orders_count || 0"/>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-2xl border border-gray-100 dark:border-gray-800 text-right space-y-1">
+                            <p class="text-[9px] font-black text-gray-400 uppercase tracking-wider mb-1.5 border-b border-gray-200 dark:border-gray-700 pb-1">Fondo Inicial</p>
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="font-bold text-gray-500">Base</span>
+                                <span class="font-black text-indigo-600 dark:text-indigo-400" t-esc="this.formatBase(state.closingData.opening_balance || 0)"/>
+                            </div>
+                            <t t-if="this.store.config.secondary_currency_id">
+                                <div class="flex justify-between items-center text-xs">
+                                    <span class="font-bold text-gray-500">Div</span>
+                                    <span class="font-black text-emerald-600 dark:text-emerald-400" t-esc="this.formatSec(state.closingData.opening_balance_sec || 0)"/>
+                                </div>
+                            </t>
+                            <t t-if="this.store.config.third_currency_id">
+                                <div class="flex justify-between items-center text-xs">
+                                    <span class="font-bold text-gray-500">Bs.</span>
+                                    <span class="font-black text-amber-600 dark:text-amber-400" t-esc="this.formatThird(state.closingData.opening_balance_third || 0)"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Ventas a Crédito (Oculto si es 0) -->
+                    <t t-if="(state.closingData.credit_sales || 0) > 0">
+                        <div class="bg-rose-50 dark:bg-rose-900/20 p-3 rounded-2xl border border-rose-100 dark:border-rose-900/50 flex justify-between items-center">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-full bg-rose-200 dark:bg-rose-800 flex items-center justify-center text-rose-600 dark:text-rose-300">
+                                    <i class="fa fa-handshake-o text-xs"/>
+                                </div>
+                                <span class="font-black text-rose-700 dark:text-rose-400 text-xs uppercase tracking-wider">Ventas a Crédito</span>
+                            </div>
+                            <span class="font-black text-rose-700 dark:text-rose-300 text-lg">
+                                <t t-esc="this.formatBase(state.closingData.credit_sales)"/>
+                            </span>
+                        </div>
+                    </t>
+
+                    <!-- Desglose por Métodos de Pago -->
+                    <div>
+                        <h3 class="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                            <i class="fa fa-list-ul text-indigo-500"/> Desglose de Caja
+                        </h3>
+                        <div class="space-y-1.5 bg-gray-50/50 dark:bg-gray-800/20 p-2 rounded-2xl border border-gray-100 dark:border-gray-800">
+                            <t t-foreach="state.closingData.payments" t-as="p" t-key="p.method_name">
+                                <div class="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded-xl shadow-[0_2px_4px_-2px_rgba(0,0,0,0.05)] text-sm">
+                                    <div class="flex items-center gap-2">
+                                        <div t-attf-class="w-7 h-7 rounded-lg flex items-center justify-center text-xs
+                                            #{p.method_name.toLowerCase().includes('efectivo') ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' :
+                                              p.method_name.toLowerCase().includes('pago') ? 'bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400' :
+                                              'bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400'}">
+                                            <i t-attf-class="fa #{p.method_name.toLowerCase().includes('efectivo') ? 'fa-money' :
+                                                                  p.method_name.toLowerCase().includes('pago') ? 'fa-mobile' :
+                                                                  'fa-university'}"/>
+                                        </div>
+                                        <span class="font-bold text-gray-700 dark:text-gray-300 text-xs" t-esc="p.method_name"/>
+                                    </div>
+                                    <span class="font-black text-gray-900 dark:text-white">
+                                        <t t-esc="p.currency_symbol || this.store.baseSym"/> <t t-esc="p.amount.toFixed(2)"/>
+                                    </span>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- Efectivo Esperado Destacado -->
+                    <div class="bg-indigo-50 dark:bg-indigo-900/20 rounded-2xl p-3 border border-indigo-100 dark:border-indigo-800/50">
+                        <div class="flex items-center gap-1.5 mb-2">
+                            <div class="w-6 h-6 rounded-full bg-indigo-200 dark:bg-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-300">
+                                <i class="fa fa-calculator text-[10px]"/>
+                            </div>
+                            <span class="font-black text-gray-700 dark:text-gray-200 uppercase tracking-tight text-[10px]">Físico Esperado</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="bg-white dark:bg-indigo-900/50 p-2 rounded-xl border border-indigo-100 dark:border-indigo-800 text-center shadow-sm">
+                                <p class="text-[8px] font-black text-indigo-400 uppercase tracking-wider mb-0.5">Base</p>
+                                <p class="text-sm font-black text-indigo-700 dark:text-indigo-300 leading-none" t-esc="this.formatBase(state.closingData.expected_cash_base || 0)"/>
+                            </div>
+                            <t t-if="this.store.config.secondary_currency_id">
+                                <div class="bg-white dark:bg-emerald-900/50 p-2 rounded-xl border border-emerald-100 dark:border-emerald-800 text-center shadow-sm">
+                                    <p class="text-[8px] font-black text-emerald-400 uppercase tracking-wider mb-0.5">Divisa</p>
+                                    <p class="text-sm font-black text-emerald-700 dark:text-emerald-300 leading-none" t-esc="this.formatSec(state.closingData.expected_cash_sec || 0)"/>
+                                </div>
+                            </t>
+                            <t t-if="this.store.config.third_currency_id">
+                                <div class="bg-white dark:bg-amber-900/50 p-2 rounded-xl border border-amber-100 dark:border-amber-800 text-center shadow-sm">
+                                    <p class="text-[8px] font-black text-amber-400 uppercase tracking-wider mb-0.5">Bs.</p>
+                                    <p class="text-sm font-black text-amber-700 dark:text-amber-300 leading-none" t-esc="this.formatThird(state.closingData.expected_cash_third || 0)"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Input de Efectivo Real y Notas -->
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Físico a Declarar</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div class="relative">
+                                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-indigo-500 text-xs" t-esc="this.store.baseSym"/>
+                                <input type="number" step="0.01" min="0" autocomplete="off"
+                                       class="w-full rounded-xl border border-gray-300 dark:border-gray-600 pl-8 pr-1 py-2.5 text-sm font-black bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:border-indigo-500 focus:bg-white dark:focus:bg-gray-700 outline-none transition-colors"
+                                       t-model="state.closingCash"/>
+                            </div>
+                            <t t-if="this.store.config.secondary_currency_id">
+                                <div class="relative">
+                                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-emerald-500 text-xs" t-esc="this.store.secSym"/>
+                                    <input type="number" step="0.01" min="0" autocomplete="off"
+                                           class="w-full rounded-xl border border-gray-300 dark:border-gray-600 pl-7 pr-1 py-2.5 text-sm font-black bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:border-emerald-500 focus:bg-white dark:focus:bg-gray-700 outline-none transition-colors"
+                                           t-model="state.closingCashSec"/>
+                                </div>
+                            </t>
+                            <t t-if="this.store.config.third_currency_id">
+                                <div class="relative">
+                                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-amber-500 text-xs" t-esc="this.store.thirdSym"/>
+                                    <input type="number" step="0.01" min="0" autocomplete="off"
+                                           class="w-full rounded-xl border border-gray-300 dark:border-gray-600 pl-8 pr-1 py-2.5 text-sm font-black bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:border-amber-500 focus:bg-white dark:focus:bg-gray-700 outline-none transition-colors"
+                                           t-model="state.closingCashThird"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                    <div>
+                        <textarea rows="2" placeholder="Observaciones extras del cierre…"
+                                  class="w-full rounded-xl border border-gray-200 dark:border-gray-700 px-3 py-2 text-xs bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-300 focus:border-indigo-500 focus:bg-white dark:focus:bg-gray-700 outline-none resize-none transition-colors"
+                                  t-model="state.notes"/>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="p-4 bg-gray-50 dark:bg-gray-800/80 flex gap-3 border-t border-gray-100 dark:border-gray-800 shrink-0">
+                <button class="mp-btn flex-1 bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:bg-gray-100 transition-colors text-sm font-bold py-2.5" 
+                        t-on-click="props.onClose">Cancelar</button>
+                <button class="mp-btn mp-btn-danger flex-[1.5] shadow-lg shadow-rose-500/20 gap-2 text-sm font-black py-2.5" 
+                        t-on-click="confirm" t-att-disabled="state.loading">
+                    <t t-if="state.loading"><i class="fa fa-spinner fa-spin"/> Procesando…</t>
+                    <t t-else=""><i class="fa fa-power-off"/> CERRAR SESIÓN</t>
+                </button>
+            </div>
+        </div>
+    </div>
+</t>
+
+<t t-name="ubs_mega_pos.ChangeModal">
+    <div class="mp-modal-backdrop">
+        <div class="mp-modal w-full max-w-xs p-8 text-center mp-animate-slide-up">
+            <div class="text-6xl mb-3">💰</div>
+            <h2 class="text-2xl font-black text-gray-900 dark:text-white mb-2">¡Vuelto!</h2>
+            <div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-2xl p-4 mb-2">
+                <div class="text-4xl font-black">
+                    <t t-esc="this.store.baseSym"/> <t t-esc="props.change.toFixed(2)"/>
+                </div>
+                <t t-if="this.store.hasSecondary">
+                    <div class="text-white/80 text-lg font-bold">
+                        <t t-esc="this.store.secSym"/> <t t-esc="props.changeSec.toFixed(2)"/>
+                    </div>
+                </t>
+                <t t-if="this.store.hasThird">
+                    <div class="text-white/80 text-sm font-bold">
+                        <t t-esc="this.store.thirdSym"/> <t t-esc="(props.change * this.store.thirdRate).toFixed(2)"/>
+                    </div>
+                </t>
+            </div>
+            <button class="mp-btn mp-btn-primary w-full mt-4 text-base" t-on-click="props.onClose">
+                ✅ Listo
+            </button>
+        </div>
+    </div>
+</t>
+
+
+</templates>

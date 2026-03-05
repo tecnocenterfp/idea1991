@@ -1,0 +1,514 @@
+// ubs_mega_pos/static/src/app/pos_store.js
+// Sin @odoo-module — script global. Requiere: rpc.js, currency.js cargados antes.
+(function () {
+    'use strict';
+    const { reactive } = owl;
+    const { rpc, megaRpc } = window.MegaPos;
+    const { formatCurrency, toSecondary } = window.MegaPos;
+
+    function createOrder(id) {
+        return {
+            id, lines: [], partnerId: null, partnerName: 'Consumidor Final', partnerPoints: 0,
+            pricelistId: null, currentCurrency: 'base', payments: [],
+            loyaltyPointsSpent: 0, toInvoice: false, isCreditSale: false,
+        };
+    }
+    function makeLineId() { return Date.now() + Math.random(); }
+
+    async function syncSession(sessionId) {
+        return await megaRpc('/mega_pos/sync', { session_id: sessionId });
+    }
+    async function validateOrder(sessionId, orderData) {
+        return await megaRpc('/mega_pos/validate_order', { session_id: sessionId, order: orderData });
+    }
+    async function sessionRpc(sessionId, method, params = {}) {
+        return await megaRpc('/mega_pos/rpc', { session_id: sessionId, method, params });
+    }
+
+    const posStore = reactive({
+        _ready: false, _configId: null, _sessionId: null,
+        session: {}, config: {}, products: [], partners: [],
+        pricelists: [], pricelistItems: [], paymentMethods: [], taxes: [],
+        cashControl: { state: 'unknown', cashControlEnabled: false, defaultOpeningCash: 0 },
+        orders: [createOrder(1)], selectedOrderIndex: 0, _nextOrderId: 2,
+        ui: {
+            loading: true, loadingMessage: 'Iniciando UBS MEGA POS...', error: null,
+            notification: null, searchQuery: '', selectedCategoryId: null,
+            paymentPanelOpen: false, cashOpeningOpen: false,
+            closeSessionOpen: false, selectedLineId: null,
+            mobileTab: 'catalog', customerSearchQuery: '', customerDropdownOpen: false,
+            lineEditModal: null, productConfigModal: null, qrModalOpen: false,
+            actionMenuOpen: false, stockModalOpen: false, refundModalOpen: false, stockSearchInit: '',
+            _pwModalOpen: false, _pwExpected: null, _pwOnSuccess: null, _pwOnFail: null,
+        },
+        get activeOrder() { return this.orders[this.selectedOrderIndex] || this.orders[0]; },
+        get baseSym() { return this.config.currency_symbol || 'Bs.'; },
+        get secSym() { return this.config.secondary_currency_symbol || '$'; },
+        get secRate() { return this.config.secondary_rate || 1; },
+        get thirdSym() { return this.config.third_currency_symbol || '€'; },
+        get thirdRate() { return this.config.third_rate || 1; },
+        get hasSecondary() { return Boolean(this.config.secondary_currency_id); },
+        get hasThird() { return Boolean(this.config.third_currency_id); },
+        get cartLines() { return this.activeOrder?.lines || []; },
+        get cartSubtotal() {
+            return this.cartLines.reduce((acc, l) => acc + l.unitPrice * l.qty * (1 - l.discount / 100), 0);
+        },
+        get amountTax() {
+            let total = 0;
+            const included = this.config.iface_tax_included === 'total';
+            for (const line of this.cartLines) {
+                for (const tId of (line.taxIds || [])) {
+                    const tax = this.taxes.find(t => t.id === tId);
+                    if (!tax || tax.amount_type !== 'percent') continue;
+                    const base = line.unitPrice * line.qty * (1 - line.discount / 100);
+                    total += included ? (base - base / (1 + tax.amount / 100)) : (base * tax.amount / 100);
+                }
+            }
+            return total;
+        },
+        get cartTotal() {
+            return this.config.iface_tax_included === 'total' ? this.cartSubtotal : this.cartSubtotal + this.amountTax;
+        },
+        get cartTotalSec() { return toSecondary(this.cartTotal, this.secRate); },
+        get cartTotalThird() { return toSecondary(this.cartTotal, this.thirdRate); },
+        get amountPaid() {
+            const secRate = this.secRate || 1;
+            const thirdRate = this.thirdRate || 1;
+            return (this.activeOrder?.payments || []).reduce((s, p) => {
+                if (p.isSecondary) return s + p.amount / secRate;
+                if (p.isThird) return s + p.amount / thirdRate;
+                return s + p.amount;
+            }, 0);
+        },
+        get remainingDue() { return Math.max(0, this.cartTotal - this.amountPaid); },
+        get remainingDueSec() { return toSecondary(this.remainingDue, this.secRate); },
+        get remainingDueThird() { return toSecondary(this.remainingDue, this.thirdRate); },
+        get change() { return Math.max(0, this.amountPaid - this.cartTotal); },
+        get canValidateOrder() { return this.cartLines.length > 0; },
+        get filteredProducts() {
+            const q = (this.ui.searchQuery || '').toLowerCase().trim();
+            const catId = this.ui.selectedCategoryId;
+            return this.products.filter(p => {
+                if (catId && !(p.pos_categ_ids || []).includes(catId)) return false;
+                if (q && !(p.name || '').toLowerCase().includes(q) && !(p.barcode || '').toLowerCase().includes(q)) return false;
+                return true;
+            });
+        },
+        get filteredCustomers() {
+            const q = (this.ui.customerSearchQuery || '').toLowerCase().trim();
+            if (!q) return this.partners.slice(0, 30);
+            return this.partners.filter(p =>
+                (p.name || '').toLowerCase().includes(q) ||
+                (p.universal_id_number || '').toLowerCase().includes(q) ||
+                (p.email || '').toLowerCase().includes(q) ||
+                (p.phone || '').toLowerCase().includes(q)
+            ).slice(0, 100);
+        },
+
+        async init(configId, sessionId) {
+            this._configId = configId;
+            this._sessionId = sessionId;
+            this.ui.loading = true; this.ui.error = null;
+            try {
+                const res = await syncSession(sessionId);
+                if (res.error) { this.ui.error = res.error; this.ui.loading = false; return; }
+                const d = res.data;
+                this.session = d.session; this.config = d.config;
+                this.products = d.products || []; this.paymentMethods = d.payment_methods || [];
+                this.partners = d.partners || []; this.pricelists = d.pricelists || [];
+                this.pricelistItems = d.pricelist_items || []; this.taxes = d.taxes || [];
+                this.cashControl = d.cash_data || {};
+                const defaultPl = this.pricelists[0];
+                for (const o of this.orders) { if (!o.pricelistId && defaultPl) o.pricelistId = defaultPl.id; }
+                if (localStorage.getItem('mp_theme') === 'dark') document.documentElement.classList.add('dark');
+                this.ui.loading = false; this._ready = true;
+                console.log('[UBS MEGA POS] Init completo. Productos:', this.products.length);
+            } catch (e) {
+                console.error('[UBS MEGA POS] Error init:', e);
+                this.ui.error = e.message || 'Error de comunicación';
+                this.ui.loading = false;
+            }
+        },
+
+        addOrder() {
+            const o = createOrder(this._nextOrderId++);
+            if (this.pricelists[0]) o.pricelistId = this.pricelists[0].id;
+            this.orders.push(o); this.selectedOrderIndex = this.orders.length - 1;
+        },
+        removeOrder(idx) {
+            if (this.orders.length === 1) { this.orders[0] = createOrder(this._nextOrderId++); this.selectedOrderIndex = 0; return; }
+            this.orders.splice(idx, 1);
+            if (this.selectedOrderIndex >= this.orders.length) this.selectedOrderIndex = this.orders.length - 1;
+        },
+        selectOrder(idx) { this.selectedOrderIndex = idx; this.ui.paymentPanelOpen = false; },
+
+        addToCart(product, qty = 1, priceOverride = null) {
+            const isService = product.type === 'service';
+            const restrict = this.config.ubs_restrict_out_of_stock;
+            const available = product.qty_available || 0;
+
+            // Buscar línea existente (sin descuento manual y sin precio manual)
+            const existing = this.activeOrder.lines.find(l => l.productId === product.id && l.discount === 0 && !l.priceManuallySet);
+            const currentQty = existing ? existing.qty : 0;
+            const newTotalQty = currentQty + qty;
+
+            if (qty <= 0) {
+                this.showNotification('La cantidad debe ser mayor a cero', 'warning');
+                return;
+            }
+
+            if (restrict && !isService && newTotalQty > available) {
+                this.showNotification(`Solo quedan ${available} und. de "${product.name}"`, 'warning');
+                return;
+            }
+
+            if (existing && !priceOverride) {
+                existing.qty = newTotalQty;
+                // Recalcular precio para la nueva cantidad total
+                existing.unitPrice = this._calcPrice(product, existing.qty, this.activeOrder.pricelistId);
+            } else {
+                const price = priceOverride !== null ? priceOverride : this._calcPrice(product, qty, this.activeOrder.pricelistId);
+                this.activeOrder.lines.push({
+                    id: makeLineId(),
+                    productId: product.id,
+                    name: product.name,
+                    unitPrice: price,
+                    qty,
+                    discount: 0,
+                    taxIds: product.taxes_id || [],
+                    note: '',
+                    priceManuallySet: priceOverride !== null
+                });
+            }
+            this.ui.selectedLineId = this.activeOrder.lines.at(-1).id;
+        },
+        _calcPrice(product, qty, plId) {
+            if (!plId || !this.pricelistItems.length) return product.lst_price;
+
+            // Filtrar items por lista de precios
+            const items = this.pricelistItems.filter(i => (i.pricelist_id[0] || i.pricelist_id) === plId);
+
+            // Ordenar por prioridad de aplicación (variante > producto > categoría > global) y luego por cantidad mínima descendente
+            const sortedItems = [...items].sort((a, b) => {
+                if (a.applied_on !== b.applied_on) return a.applied_on.localeCompare(b.applied_on);
+                return (b.min_quantity || 0) - (a.min_quantity || 0);
+            });
+
+            for (const item of sortedItems) {
+                if ((item.min_quantity || 0) > qty) continue;
+
+                let match = false;
+                const getVal = (v) => Array.isArray(v) ? v[0] : v;
+
+                const pId = getVal(product.id);
+                const pTmplId = getVal(product.product_tmpl_id);
+                const iTmplId = getVal(item.product_tmpl_id);
+                const iProdId = getVal(item.product_id);
+                const iCatId = getVal(item.categ_id);
+
+                if (item.applied_on === '0_product_variant' && iProdId === pId) match = true;
+                else if (item.applied_on === '1_product' && iTmplId === pTmplId) match = true;
+                else if (item.applied_on === '2_product_category' && (product.pos_categ_ids || []).includes(iCatId)) match = true;
+                else if (item.applied_on === '3_global') match = true;
+
+                if (!match) continue;
+
+                // Cálculo del precio según el tipo
+                if (item.compute_price === 'fixed') {
+                    return item.fixed_price || 0;
+                } else if (item.compute_price === 'percentage') {
+                    return product.lst_price * (1 - (item.percent_price || 0) / 100);
+                } else if (item.compute_price === 'formula') {
+                    let basePrice = product.lst_price; // Simplificado a list_price por ahora
+                    if (item.base === 'standard_price') basePrice = product.standard_price || basePrice;
+
+                    let price = basePrice * (1 - (item.price_discount || 0) / 100);
+                    price += (item.price_surcharge || 0);
+
+                    if (item.price_round) {
+                        price = Math.round(price / item.price_round) * item.price_round;
+                    }
+                    if (item.price_min_margin) price = Math.max(price, basePrice + item.price_min_margin);
+                    if (item.price_max_margin) price = Math.min(price, basePrice + item.price_max_margin);
+
+                    return price;
+                }
+                break;
+            }
+            return product.lst_price;
+        },
+        removeLine(lineId) {
+            this.activeOrder.lines = this.activeOrder.lines.filter(l => l.id !== lineId);
+            if (this.ui.selectedLineId === lineId) this.ui.selectedLineId = null;
+        },
+        updateLineQty(lineId, qty) {
+            const l = this.activeOrder.lines.find(l => l.id === lineId);
+            if (l) {
+                const product = this.products.find(p => p.id === l.productId);
+                const isService = product && product.type === 'service';
+                const restrict = this.config.ubs_restrict_out_of_stock;
+                const available = product ? (product.qty_available || 0) : 0;
+
+                if (qty <= 0) {
+                    this.showNotification('Cantidad inválida. Mínimo 1 unit.', 'warning');
+                    return;
+                }
+
+                if (restrict && !isService && qty > available) {
+                    this.showNotification(`Stock insuficiente: ${available} disponible`, 'warning');
+                    return;
+                }
+
+                l.qty = qty;
+                // Si el precio no fue puesto manualmente, recalcular según reglas de volumen
+                if (!l.priceManuallySet && product) {
+                    l.unitPrice = this._calcPrice(product, l.qty, this.activeOrder.pricelistId);
+                }
+            }
+        },
+        updateLinePrice(lineId, p) {
+            const l = this.activeOrder.lines.find(l => l.id === lineId);
+            if (l) {
+                l.unitPrice = p;
+                l.priceManuallySet = true; // Marcar como manual para que no se cambie solo al variar cantidad
+            }
+        },
+        updateLineDiscount(lineId, d) {
+            const l = this.activeOrder.lines.find(l => l.id === lineId);
+            if (l) l.discount = Math.min(100, Math.max(0, parseFloat(d) || 0));
+        },
+        clearCart() {
+            this.activeOrder.lines = []; this.activeOrder.payments = [];
+            this.activeOrder.partnerId = null; this.activeOrder.partnerName = 'Consumidor Final';
+            this.ui.selectedLineId = null; this.ui.paymentPanelOpen = false;
+        },
+        setPartner(partner) {
+            const o = this.activeOrder;
+            if (!partner) { o.partnerId = null; o.partnerName = 'Consumidor Final'; o.partnerPoints = 0; }
+            else { o.partnerId = partner.id; o.partnerName = partner.name; o.partnerPoints = Math.round(partner.ubs_loyalty_points || 0); }
+            this.ui.customerDropdownOpen = false; this.ui.customerSearchQuery = '';
+        },
+        async createPartner(vals) {
+            try {
+                const r = await MegaPos.rpc('pos.session', 'ubs_create_partner', [this._sessionId], { vals });
+                const partner = r.data || r;
+                this.partners.push(partner); this.setPartner(partner);
+                this.showNotification(`Cliente "${partner.name}" creado.`, 'success');
+                return partner;
+            } catch (e) { this.showNotification(e.message, 'error'); throw e; }
+        },
+        setCurrency(type) {
+            this.activeOrder.currentCurrency = type;
+        },
+        setPricelist(plId) {
+            this.activeOrder.pricelistId = plId;
+            // Recalcular todos los precios que no son manuales
+            this.activeOrder.lines.forEach(l => {
+                if (!l.priceManuallySet) {
+                    const product = this.products.find(p => p.id === l.productId);
+                    if (product) {
+                        l.unitPrice = this._calcPrice(product, l.qty, plId);
+                    }
+                }
+            });
+        },
+        addPayment(method, amount, reference = '') {
+            // Detectar si el método es de moneda secundaria o tercera
+            const isSecCurr = this.hasSecondary && method.currency_id === this.config.secondary_currency_id;
+            const isThirdCurr = this.hasThird && method.currency_id === this.config.third_currency_id;
+            const sym = isSecCurr ? this.secSym : isThirdCurr ? this.thirdSym : this.baseSym;
+            this.activeOrder.payments.push({
+                id: makeLineId(),
+                methodId: method.id,
+                methodName: method.name,
+                amount: parseFloat(amount) || 0,
+                currency: sym,
+                isSecondary: isSecCurr,
+                isThird: isThirdCurr,
+                reference,
+            });
+        },
+        removePayment(pId) { this.activeOrder.payments = this.activeOrder.payments.filter(p => p.id !== pId); },
+        async validateAndSubmit() {
+            if (!this.canValidateOrder) { this.showNotification('El carrito está vacío.', 'error'); return null; }
+            const o = this.activeOrder;
+            // Convertir cada pago a moneda base para el backend
+            const toBase = (p) => {
+                if (p.isSecondary && this.secRate) return p.amount / this.secRate;
+                if (p.isThird && this.thirdRate) return p.amount / this.thirdRate;
+                return p.amount;
+            };
+            const uuid = `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+            const orderData = {
+                uuid: uuid,
+                id: uuid,
+                session_id: this._sessionId,
+                access_token: uuid,
+                partner_id: o.partnerId || false,
+                pricelist_id: o.pricelistId || false,
+                amount_total: this.cartTotal,
+                amount_paid: this.amountPaid,
+                amount_tax: this.amountTax,
+                amount_return: this.change,
+                to_invoice: true, // Forzado para generar siempre factura y cuenta por cobrar
+                is_refund: o.lines.some(l => l.qty < 0),
+                ubs_loyalty_points_earned: 0,
+                ubs_loyalty_points_spent: o.loyaltyPointsSpent || 0,
+                lines: o.lines.map(l => {
+                    const subtotal = l.qty * l.unitPrice * (1 - (l.discount || 0) / 100);
+                    return [0, 0, {
+                        product_id: l.productId,
+                        qty: l.qty,
+                        price_unit: l.unitPrice,
+                        discount: l.discount,
+                        tax_ids: [[6, 0, l.taxIds || []]],
+                        price_subtotal: subtotal,
+                        price_subtotal_incl: subtotal, // Odoo calculará el tax final si es necesario
+                    }];
+                }),
+                payment_ids: o.payments.map(p => [0, 0, {
+                    payment_method_id: p.methodId,
+                    amount: toBase(p),
+                    name: new Date().toISOString(),
+                }]),
+            };
+            try {
+                const r = await validateOrder(this._sessionId, orderData);
+                if (r.error) { this.showNotification(r.error, 'error'); return null; }
+                this.showNotification('¡Venta procesada!', 'success', '✅ Listo');
+                const ret = { change: this.change };
+                this.clearCart(); return ret;
+            } catch (e) { this.showNotification(e.message, 'error'); return null; }
+        },
+        importPortalOrder(po) {
+            const o = this.activeOrder;
+            const target = o.lines.length ? (this.addOrder(), this.activeOrder) : o;
+            for (const l of po.lines || []) { const p = this.products.find(x => x.id === l.product_id); if (p) this.addToCart(p, l.qty, l.price_unit); }
+            if (po.partner_id) { const pr = this.partners.find(x => x.id === po.partner_id); if (pr) this.setPartner(pr); }
+            this.showNotification(`Pedido "${po.name}" importado`, 'info');
+        },
+        async openSession(cash, cashSec, cashThird) {
+            try {
+                const r = await MegaPos.rpc('pos.session', 'ubs_open_session', [this._sessionId], {
+                    opening_balance: parseFloat(cash) || 0,
+                    opening_balance_sec: parseFloat(cashSec) || 0,
+                    opening_balance_third: parseFloat(cashThird) || 0
+                });
+                if (r.success || r.data?.success) { this.cashControl.state = 'opened'; this.session.state = 'opened'; }
+                return r;
+            } catch (e) { this.showNotification(e.message, 'error'); return null; }
+        },
+        async closeSession(cash, cashSec, cashThird, notes) {
+            try {
+                const r = await MegaPos.rpc('pos.session', 'ubs_close_session_details', [this._sessionId], {
+                    closing_cash: parseFloat(cash) || 0,
+                    closing_cash_secondary: parseFloat(cashSec) || 0,
+                    closing_cash_third: parseFloat(cashThird) || 0,
+                    notes
+                });
+                const res = r.data || r;
+                if (res.success) {
+                    this.showNotification('Sesión cerrada. Redirigiendo...', 'success');
+                    setTimeout(() => window.location.href = '/odoo/point-of-sale', 2000);
+                } else if (res.error) {
+                    this.showNotification(res.error, 'error');
+                }
+                return res;
+            } catch (e) {
+                this.showNotification(e.message, 'error');
+                return { error: e.message };
+            }
+        },
+        async getRecentOrders() {
+            try {
+                const r = await sessionRpc(this._sessionId, 'ubs_get_recent_orders');
+                if (r.error) { this.showNotification(r.error, 'error'); return []; }
+                return r.data || [];
+            } catch (e) { this.showNotification(e.message, 'error'); return []; }
+        },
+        redeemPoints(points, productId = null) {
+            const partner = this.partners.find(p => p.id === this.activeOrder.partnerId);
+            if (!partner) return;
+
+            const mode = this.config.ubs_loyalty_reward_mode || 'global';
+
+            const doRedeem = () => {
+                if (mode === 'global') {
+                    if (!points || points <= 0 || points > this.activeOrder.partnerPoints) return;
+                    const discountValue = points * (this.config.ubs_loyalty_currency_per_point || 0);
+                    if (discountValue <= 0) {
+                        this.showNotification('La conversión de puntos da 0 monto base. Revisa la configuración del Backend.', 'warning');
+                        return;
+                    }
+
+                    const discountProduct = this.products.find(p => p.id === this.config.ubs_discount_product_id);
+                    if (!discountProduct) {
+                        this.showNotification('Falta configurar un producto para el descuento global en los Ajustes.', 'error');
+                        return;
+                    }
+
+                    // Añadir línea negativa en el carrito
+                    this.addToCart(discountProduct, 1, -discountValue);
+                    this.activeOrder.loyaltyPointsSpent += points;
+                    this.activeOrder.partnerPoints -= points; // Restar los puntos de la UI actual
+                    this.showNotification(`Canjeados ${points} pts por un descuento de ${this.formatCurrency(-discountValue, this.baseSym)}`, 'success', '💸 Puntos Usados');
+
+                } else if (mode === 'products') {
+                    if (!productId) return;
+                    const productToRedeem = this.products.find(p => p.id === productId);
+                    if (!productToRedeem) {
+                        this.showNotification('Producto no encontrado.', 'error');
+                        return;
+                    }
+
+                    // Cuántos puntos cuesta? Se calcula dividiendo el precio del producto entre el valor del punto
+                    const pointValue = this.config.ubs_loyalty_currency_per_point || 0;
+                    if (pointValue <= 0) {
+                        this.showNotification('El valor del punto es 0. Revise la configuración.', 'error');
+                        return;
+                    }
+
+                    const pointsNeeded = Math.ceil(productToRedeem.lst_price / pointValue);
+
+                    if (pointsNeeded > this.activeOrder.partnerPoints) {
+                        this.showNotification(`Necesitas ${pointsNeeded} puntos para canjear este producto.`, 'warning');
+                        return;
+                    }
+
+                    // Añadir producto regalado al carrito (precio 0 o equivalente a -precio para balancear, optaremos por darlo a precio 0)
+                    this.addToCart(productToRedeem, 1, 0);
+
+                    this.activeOrder.loyaltyPointsSpent += pointsNeeded;
+                    this.activeOrder.partnerPoints -= pointsNeeded;
+                    this.showNotification(`Producto "${productToRedeem.name}" canjeado por ${pointsNeeded} pts`, 'success', '🎁 Regalo Canjeado');
+                }
+            };
+
+            if (this.config.ubs_loyalty_password) {
+                this.askPassword(this.config.ubs_loyalty_password, doRedeem);
+            } else {
+                doRedeem();
+            }
+        },
+        askPassword(expected, onSuccess) { this.ui._pwExpected = expected; this.ui._pwOnSuccess = onSuccess; this.ui._pwModalOpen = true; },
+        showNotification(message, type = 'info', title = '') {
+            this.ui.notification = { message, type, title, ts: Date.now() };
+            setTimeout(() => { this.ui.notification = null; }, type === 'error' ? 5000 : 3500);
+        },
+        toggleDarkMode() { const d = document.documentElement.classList.toggle('dark'); localStorage.setItem('mp_theme', d ? 'dark' : 'light'); },
+        loadRefundOrder(orig, lines) {
+            this.addOrder();
+            const o = this.activeOrder;
+            if (orig.partner_id) { const p = this.partners.find(x => x.id === orig.partner_id); if (p) { o.partnerId = p.id; o.partnerName = p.name; } }
+            for (const l of lines) { o.lines.push({ id: makeLineId(), productId: l.product_id, name: l.product_name, unitPrice: l.price_unit, qty: -Math.abs(l.qty_to_refund || l.qty), discount: l.discount || 0, taxIds: l.tax_ids || [], note: `DEVOL:${orig.ref || ''}` }); }
+        },
+        formatCurrency(amount, symbol = null) {
+            return formatCurrency(amount, symbol || this.baseSym);
+        },
+    });
+
+    window.MegaPos.posStore = posStore;
+    window.MegaPos.sessionRpc = sessionRpc;
+    window.MegaPos.validateOrder = validateOrder;
+    window.MegaPos.syncSession = syncSession;
+})();

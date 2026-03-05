@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PosInterface — Layout raíz del MEGA POS
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<t t-name="ubs_mega_pos.PosInterface">
+    <div t-attf-class="flex flex-col h-full overflow-hidden select-none #{store.ui.loading ? 'items-center justify-center bg-gray-50 dark:bg-gray-900' : ''}" id="mega_pos_app">
+
+        <t t-if="store.ui.loading">
+            <div class="text-center px-4">
+                <i class="fa fa-circle-o-notch fa-spin text-5xl text-indigo-600 mb-6"/>
+                <h1 class="text-2xl font-black text-gray-800 dark:text-gray-100 mb-2" t-esc="store.ui.loadingMessage || 'Cargando...'"/>
+                <t t-if="store.ui.error">
+                    <div class="mt-4 p-4 bg-rose-50 dark:bg-rose-900/20 rounded-2xl border border-rose-200 dark:border-rose-800 max-w-md mx-auto">
+                        <p class="text-rose-600 dark:text-rose-400 font-bold text-sm" t-esc="store.ui.error"/>
+                    </div>
+                </t>
+            </div>
+            <Notification/>
+        </t>
+        <t t-else="">
+            <!-- ── Pantalla de apertura de caja ────────────────────────────── -->
+            <t t-if="showCashOpening">
+                <CashOpeningPopup onClose="() => store.ui.cashOpeningOpen = false"/>
+            </t>
+
+            <!-- ── Contenido principal (cuando sesión está abierta) ────────── -->
+            <t t-else="">
+
+            <!-- NAVBAR FLOTANTE -->
+            <nav class="mp-navbar mp-glass flex items-center justify-between px-4 py-2 z-30">
+                <!-- Izquierda: Logo + Nombre -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg flex-shrink-0">
+                        <span class="text-white font-black text-sm">MP</span>
+                    </div>
+                    <div class="hidden sm:block min-w-0">
+                        <div class="font-black text-gray-900 dark:text-white text-sm leading-tight truncate" t-esc="sessionName"/>
+                        <div class="text-xs text-gray-400 truncate" t-esc="operatorName"/>
+                    </div>
+                </div>
+
+                <!-- Centro: Multi-ticket tabs -->
+                <div class="hidden lg:flex items-center gap-1 overflow-x-auto max-w-xs">
+                    <t t-foreach="store.orders" t-as="order" t-key="order.id">
+                        <button
+                            t-attf-class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all min-h-[34px]
+                                #{store.selectedOrderIndex === order_index
+                                    ? 'bg-indigo-600 text-white shadow-md'
+                                    : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'}"
+                            t-on-click="() => store.selectOrder(order_index)">
+                            <t t-if="store.selectedOrderIndex === order_index">
+                                #<t t-esc="order_index + 1"/>
+                                <t t-if="order.lines.length"> (<t t-esc="order.lines.length"/>)</t>
+                            </t>
+                            <t t-else="">#<t t-esc="order_index + 1"/></t>
+                        </button>
+                    </t>
+                    <button class="w-8 h-8 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 hover:bg-indigo-100 hover:text-indigo-600 transition-all"
+                            t-on-click="addNewOrder" title="Nueva orden">
+                        <i class="fa fa-plus text-xs"/>
+                    </button>
+                </div>
+
+                <!-- Derecha: Acciones -->
+                <div class="flex items-center gap-1.5">
+                    <!-- Reloj -->
+                    <span id="mp-clock" class="hidden xl:block text-xs font-bold text-gray-500 dark:text-gray-400 px-2"/>
+
+                    <!-- QR Instalar App -->
+                    <button class="mp-btn bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 px-3 py-1.5 text-xs rounded-xl gap-1.5 min-h-[38px]"
+                            t-on-click="openQrModal" title="Instalar App en Teléfono">
+                        <i class="fa fa-qrcode"/>
+                        <span class="hidden xl:inline font-bold">App</span>
+                    </button>
+
+                    <!-- Dark mode -->
+                    <button class="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:bg-gray-200 transition-all"
+                            t-on-click="toggleDarkMode" title="Cambiar tema">
+                        <i class="fa fa-moon-o dark:hidden"/>
+                        <i class="fa fa-sun-o hidden dark:block"/>
+                    </button>
+
+                    <!-- Botones de Acción Directos -->
+                    <div class="flex items-center gap-2">
+                        <button class="mp-btn bg-gray-100 dark:bg-gray-800 text-sky-600 dark:text-sky-400 px-3 py-1.5 text-xs rounded-xl gap-1.5 min-h-[38px] hover:bg-sky-50 transition-all font-bold"
+                                t-on-click="() => this.executeAction('recent_orders')" title="Últimas Facturas">
+                            <i class="fa fa-history"/>
+                            <span class="hidden xl:inline">Facturas</span>
+                        </button>
+                        <button class="mp-btn bg-gray-100 dark:bg-gray-800 text-purple-600 dark:text-purple-400 px-3 py-1.5 text-xs rounded-xl gap-1.5 min-h-[38px] hover:bg-purple-50 transition-all font-bold"
+                                t-on-click="() => this.executeAction('stock')" title="Consulta de Stock">
+                            <i class="fa fa-search"/>
+                            <span class="hidden xl:inline">Stock</span>
+                        </button>
+                        <button class="mp-btn bg-gray-100 dark:bg-gray-800 text-amber-600 dark:text-amber-400 px-3 py-1.5 text-xs rounded-xl gap-1.5 min-h-[38px] hover:bg-amber-50 transition-all font-bold"
+                                t-on-click="() => this.executeAction('refund')" title="Devolución">
+                            <i class="fa fa-undo"/>
+                            <span class="hidden xl:inline">Devolución</span>
+                        </button>
+                        <button class="mp-btn bg-rose-500 text-white px-3 py-1.5 text-xs rounded-xl gap-1.5 min-h-[38px] hover:bg-rose-600 transition-all font-bold shadow-sm"
+                                t-on-click="() => this.executeAction('close')" title="Cerrar Sesión">
+                            <i class="fa fa-power-off"/>
+                            <span class="hidden xl:inline">Cerrar</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- ÁREA PRINCIPAL -->
+            <div class="flex flex-1 overflow-hidden gap-0 min-h-0">
+                <!-- CATÁLOGO (desktop: 66%, mobile: tab completo) -->
+                <div t-attf-class="flex-1 overflow-hidden flex flex-col min-h-0
+                    #{store.ui.mobileTab !== 'catalog' ? 'hidden lg:flex' : 'flex'}">
+                    <ProductGrid/>
+                </div>
+
+                <!-- CARRITO (desktop: side, mobile: tab) -->
+                <div t-attf-class="lg:w-96 xl:w-[420px] overflow-hidden flex flex-col min-h-0 border-l border-gray-200/50 dark:border-gray-800/50
+                    #{store.ui.mobileTab !== 'cart' ? 'hidden lg:flex' : 'flex w-full'}">
+                    <Cart/>
+                </div>
+            </div>
+
+            <!-- BOTTOM TABS (solo mobile) -->
+            <nav class="lg:hidden mp-bottom-nav">
+                <button t-on-click="() => store.ui.mobileTab = 'catalog'"
+                        t-attf-class="#{store.ui.mobileTab === 'catalog' ? 'active' : ''}">
+                    <i class="fa fa-th-large"/>
+                    <span>Catálogo</span>
+                </button>
+                <button t-on-click="() => store.ui.mobileTab = 'cart'"
+                        t-attf-class="relative #{store.ui.mobileTab === 'cart' ? 'active' : ''}">
+                    <i class="fa fa-shopping-cart"/>
+                    <t t-if="store.cartLines.length">
+                        <span class="absolute top-2 right-1/4 w-5 h-5 bg-rose-500 text-white rounded-full text-xs flex items-center justify-center font-bold animate-bounce-subtle">
+                            <t t-esc="store.cartLines.length"/>
+                        </span>
+                    </t>
+                    <span>Carrito</span>
+                </button>
+                <button t-on-click="addNewOrder">
+                    <i class="fa fa-plus-circle"/>
+                    <span>Nueva</span>
+                </button>
+                <button t-on-click="() => this.executeAction('stock')">
+                    <i class="fa fa-search"/>
+                    <span>Stock</span>
+                </button>
+                <button t-on-click="() => this.executeAction('close')">
+                    <i class="fa fa-power-off"/>
+                    <span>Cerrar</span>
+                </button>
+            </nav>
+
+            <!-- ── Modales ────────────────────────────────────────────── -->
+            <t t-if="store.ui.paymentPanelOpen">
+                <PaymentPanel/>
+            </t>
+            <t t-if="store.ui.closeSessionOpen">
+                <CloseSessionPopup onClose="() => store.ui.closeSessionOpen = false"/>
+            </t>
+            <t t-if="store.ui.qrModalOpen">
+                <QrInstallModal onClose="() => store.ui.qrModalOpen = false"/>
+            </t>
+            <t t-if="store.ui.stockModalOpen">
+                <StockConsultationModal onClose="() => store.ui.stockModalOpen = false"/>
+            </t>
+            <t t-if="store.ui.refundModalOpen">
+                <RefundOrderModal onClose="() => store.ui.refundModalOpen = false"/>
+            </t>
+            <t t-if="store.ui.recentOrdersModalOpen">
+                <RecentOrdersModal onClose="() => store.ui.recentOrdersModalOpen = false"/>
+            </t>
+            <t t-if="store.ui.lineEditModal">
+                <LineEditModal t-key="store.ui.lineEditModal.id" line="store.ui.lineEditModal" onClose="() => store.ui.lineEditModal = null"/>
+            </t>
+            <t t-if="store.ui.productConfigModal">
+                <ProductConfigModal product="store.ui.productConfigModal" onClose="() => store.ui.productConfigModal = null"/>
+            </t>
+            <t t-if="store.ui._pwModalOpen">
+                <PasswordModal expected="store.ui._pwExpected" title="'Autorización Requerida'"
+                               onClose="() => store.ui._pwModalOpen = false"
+                               onSuccess="() => { store.ui._pwModalOpen = false; store.ui._pwOnSuccess &amp;&amp; store.ui._pwOnSuccess(); }"/>
+            </t>
+
+            <!-- Notificaciones toast -->
+            <Notification/>
+        </t>
+        </t>
+
+    </div>
+</t>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     Notification Toast
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<t t-name="ubs_mega_pos.Notification">
+    <t t-if="store.ui.notification">
+        <div t-key="store.ui.notification.ts"
+             t-attf-class="mp-toast
+                #{store.ui.notification.type === 'success' ? 'bg-emerald-600 text-white' :
+                  store.ui.notification.type === 'error'   ? 'bg-rose-600 text-white' :
+                  store.ui.notification.type === 'warning' ? 'bg-amber-500 text-white' :
+                  'bg-indigo-600 text-white'}">
+            <div class="flex items-start gap-3">
+                <span class="text-xl flex-shrink-0">
+                    <t t-if="store.ui.notification.type === 'success'">✅</t>
+                    <t t-elif="store.ui.notification.type === 'error'">❌</t>
+                    <t t-elif="store.ui.notification.type === 'warning'">⚠️</t>
+                    <t t-else="">ℹ️</t>
+                </span>
+                <div>
+                    <t t-if="store.ui.notification.title">
+                        <div class="font-black text-sm" t-esc="store.ui.notification.title"/>
+                    </t>
+                    <div class="text-sm font-medium opacity-95" t-esc="store.ui.notification.message"/>
+                </div>
+            </div>
+        </div>
+    </t>
+</t>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     NumpadFloat
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<t t-name="ubs_mega_pos.NumpadFloat">
+    <div class="flex flex-col gap-2">
+        <!-- Display -->
+        <div class="bg-gray-50 dark:bg-gray-800 rounded-2xl p-3 text-right font-black text-2xl text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 min-h-[56px] flex items-center justify-end">
+            <t t-esc="props.value || '0'"/>
+        </div>
+        <!-- Keys -->
+        <div class="grid grid-cols-3 gap-2">
+            <t t-foreach="keys" t-as="key" t-key="key">
+                <button class="mp-numpad-btn"
+                        t-on-click="() => this.press(key)" t-esc="key"/>
+            </t>
+        </div>
+        <button class="mp-btn bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 w-full mt-1"
+                t-on-click="() => this.press('C')">Limpiar</button>
+    </div>
+</t>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     PasswordModal
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<t t-name="ubs_mega_pos.PasswordModal">
+    <div class="mp-modal-backdrop" t-on-click.self="props.onClose">
+        <div class="mp-modal w-full max-w-sm p-6 mp-animate-slide-up">
+            <div class="text-center mb-4">
+                <div class="text-4xl mb-2">🔐</div>
+                <h2 class="text-lg font-black text-gray-900 dark:text-white" t-esc="props.title || 'Ingrese la clave'"/>
+            </div>
+            <!-- Dots -->
+            <div class="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 text-center text-3xl tracking-widest font-black text-indigo-600 dark:text-indigo-400 mb-2 min-h-[64px] flex items-center justify-end">
+                <t t-if="dots" t-esc="dots"/>
+                <span t-else="" class="text-gray-300">_ _ _ _ _</span>
+            </div>
+            <t t-if="state.error">
+                <div class="text-center text-rose-600 text-sm font-bold mb-2 animate-bounce" t-esc="state.error"/>
+            </t>
+            <!-- Numpad -->
+            <div class="grid grid-cols-3 gap-2 mt-3">
+                <t t-foreach="['7','8','9','4','5','6','1','2','3','','0','⌫']" t-as="k" t-key="k">
+                    <button t-if="k" class="mp-numpad-btn" t-on-click="() => this.onKey(k)" t-esc="k"/>
+                    <div t-else=""/>
+                </t>
+            </div>
+            <div class="flex gap-3 mt-4">
+                <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200" t-on-click="props.onClose">Cancelar</button>
+                <button class="mp-btn mp-btn-primary flex-1" t-on-click="confirm">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</t>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     ConfirmModal
+     ═══════════════════════════════════════════════════════════════════════════ -->
+<t t-name="ubs_mega_pos.ConfirmModal">
+    <div class="mp-modal-backdrop" t-on-click.self="props.onCancel">
+        <div class="mp-modal w-full max-w-sm p-6 mp-animate-slide-up">
+            <h2 class="text-lg font-black text-gray-900 dark:text-white mb-2" t-esc="props.title"/>
+            <p class="text-gray-600 dark:text-gray-400 mb-6" t-esc="props.message"/>
+            <div class="flex gap-3">
+                <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200" t-on-click="props.onCancel">
+                    <t t-esc="props.cancelText || 'Cancelar'"/>
+                </button>
+                <button t-attf-class="mp-btn flex-1 #{props.danger ? 'mp-btn-danger' : 'mp-btn-primary'}" t-on-click="props.onConfirm">
+                    <t t-esc="props.confirmText || 'Confirmar'"/>
+                </button>
+            </div>
+        </div>
+    </div>
+</t>
+
+</templates>

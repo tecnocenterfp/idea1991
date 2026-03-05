@@ -1,0 +1,115 @@
+<odoo>
+    <!-- Acción de Reporte PDF: Trazabilidad PWA -> POS -->
+    <record id="action_report_pos_traceability_ubs" model="ir.actions.report">
+        <field name="name">Certificado de Trazabilidad PWA</field>
+        <field name="model">pos.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">ubs_mega_pos.report_pos_traceability_template</field>
+        <field name="report_file">ubs_mega_pos.report_pos_traceability_template</field>
+        <field name="print_report_name">'Trazabilidad PWA - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="point_of_sale.model_pos_order"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- Buscador de Pagos por Referencia -->
+    <record id="view_pos_payment_search_ubs_mega" model="ir.ui.view">
+        <field name="name">pos.payment.search.ubs.mega</field>
+        <field name="model">pos.payment</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_payment_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='pos_order_id']" position="after">
+                <field name="ubs_reference" string="Referencia Bancaria / Pago"/>
+            </xpath>
+            <xpath expr="//filter[@name='group_by_payment_method']" position="after">
+                <filter string="Por Referencia" name="group_by_ref" context="{'group_by': 'ubs_reference'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Vista Lista de Auditoría de Preventas (PWA -> POS) -->
+    <record id="view_pos_order_tree_audit_ubs_mega" model="ir.ui.view">
+        <field name="name">pos.order.tree.audit.ubs.mega</field>
+        <field name="model">pos.order</field>
+        <field name="arch" type="xml">
+            <list string="Auditoría de Preventas" decoration-danger="ubs_audit_status == 'alert'" decoration-success="ubs_audit_status == 'ok'" create="0" edit="0">
+                <field name="ubs_sale_order_id" widget="many2one" string="Pedido PWA (Click)"/>
+                <field name="ubs_pwa_date" string="Fecha Pedido"/>
+                <field name="name" string="Factura POS (Click)"/>
+                <field name="date_order" string="Fecha Factura"/>
+                <field name="partner_id"/>
+                <field name="ubs_payment_summary" string="Forma de Pago"/>
+                <field name="amount_total" sum="Total" widget="monetary"/>
+                <field name="ubs_audit_status" widget="badge" decoration-danger="ubs_audit_status == 'alert'" decoration-success="ubs_audit_status == 'ok'"/>
+                <field name="ubs_audit_log" string="Notas Auditoría"/>
+                <field name="state" invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Acción para Auditoría -->
+    <record id="action_pos_order_audit_ubs_mega" model="ir.actions.act_window">
+        <field name="name">Auditoría PWA -> POS (Trazabilidad)</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">pos.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_pos_order_tree_audit_ubs_mega"/>
+        <field name="domain">[('ubs_audit_status', '!=', 'none')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No hay pedidos de preventa auditados aún.
+            </p>
+            <p>
+                Aquí aparecerán los pedidos enviados desde la PWA comparados con la facturación final.
+            </p>
+        </field>
+    </record>
+
+    <!-- Acción para Buscar Pagos Detallados -->
+    <record id="action_pos_payment_detailed_ubs_mega" model="ir.actions.act_window">
+        <field name="name">Buscador de Cobros (Referencias)</field>
+        <field name="res_model">pos.payment</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_pos_payment_search_ubs_mega"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Usa el buscador para localizar transacciones por su número de referencia.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menús en Reportes de POS -->
+    <menuitem id="menu_pos_audit_root"
+              name="Auditoría y Trazabilidad"
+              parent="point_of_sale.menu_point_rep"
+              sequence="50"/>
+
+    <menuitem id="menu_pos_audit_traceability"
+              name="Trazabilidad PWA -> POS"
+              parent="menu_pos_audit_root"
+              action="action_pos_order_audit_ubs_mega"
+              sequence="10"/>
+
+    <menuitem id="menu_pos_payment_search_mega"
+              name="Buscador de Cobros / Referencias"
+              parent="menu_pos_audit_root"
+              action="action_pos_payment_detailed_ubs_mega"
+              sequence="20"/>
+
+    <menuitem id="menu_pos_reports_sessions_mega"
+              name="Cierres de Caja Detallados"
+              parent="menu_pos_audit_root"
+              action="point_of_sale.action_pos_session"
+              sequence="25"/>
+
+    <menuitem id="menu_pos_reports_top_products_mega"
+              name="Productos Más Vendidos"
+              parent="menu_pos_audit_root"
+              action="point_of_sale.action_report_pos_order_all"
+              sequence="35"/>
+
+    <menuitem id="menu_pos_reports_detailed_sales"
+              name="Ventas Detalladas con Auditoría"
+              parent="menu_pos_audit_root"
+              action="point_of_sale.action_pos_order_line_form"
+              sequence="30"/>
+</odoo>

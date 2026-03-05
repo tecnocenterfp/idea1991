@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="ubs_product_stock_status" inherit_id="website_sale.product">
+        <!-- BOTÓN EN DETALLES DEL PRODUCTO -->
+        <xpath expr="//div[@id='product_details']" position="inside">
+            <t t-set="store_availability" t-value="product.sudo().get_ubs_all_stores_stock_status()"/>
+            
+            <div t-if="store_availability" class="mt-4 ubs-stock-trigger-container">
+                <button type="button" class="btn btn-link text-decoration-none p-0 d-flex align-items-center ubs-modal-btn w-100" 
+                        data-bs-toggle="modal" data-bs-target="#ubsStockModal">
+                    <div class="ubs-btn-icon-wrapper rounded-circle border border-2 border-primary d-flex align-items-center justify-content-center me-3" 
+                         style="width: 48px; height: 48px; background: rgba(var(--o-primary-rgb), 0.05);">
+                        <i class="fa fa-building-o text-primary"/>
+                    </div>
+                    <div class="text-start flex-grow-1">
+                        <span class="d-block fw-bold text-dark mb-0 h6">Disponibilidad en Sucursales</span>
+                        <small class="text-muted small">Haz clic para ver stock en tiempo real</small>
+                    </div>
+                    <i class="fa fa-chevron-right text-muted small opacity-50 ms-2"/>
+                </button>
+                
+                <style>
+                    .ubs-modal-btn:hover .ubs-btn-icon-wrapper { background: rgba(var(--o-primary-rgb), 0.15) !important; transform: scale(1.05); transition: all 0.2s ease; }
+                    .ubs-modal-btn:hover { background: #f8f9fa; border-radius: 12px; padding: 4px 8px !important; margin: -4px -8px; }
+                </style>
+            </div>
+        </xpath>
+
+        <!-- MODAL FUERA DEL CONTENEDOR DE DETALLE (MÁXIMA SEGURIDAD DE LAYOUT) -->
+        <xpath expr="//section[@id='product_detail']" position="after">
+            <t t-set="store_availability" t-value="product.sudo().get_ubs_all_stores_stock_status()"/>
+            <div t-if="store_availability" class="modal fade" id="ubsStockModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-sm">
+                    <div class="modal-content border-0" style="border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.15);">
+                        <div class="modal-header border-0 pb-0 pt-4 px-4">
+                            <h5 class="modal-title fw-bold text-dark h5 mb-0">Sucursales</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body p-4 pt-3">
+                            <div class="ubs-store-list">
+                                <t t-foreach="store_availability" t-as="store_info">
+                                    <div class="d-flex align-items-center justify-content-between py-3 border-bottom border-light last-child-no-border">
+                                        <div class="d-flex flex-column">
+                                            <span class="fw-bold text-dark small mb-0"><t t-esc="store_info['name']"/></span>
+                                            <small class="text-muted" style="font-size: 0.75rem;">
+                                                <i class="fa fa-map-marker me-1 opacity-50"/> <t t-esc="store_info['city']"/>
+                                            </small>
+                                        </div>
+                                        <div class="ms-2">
+                                            <t t-set="status" t-value="store_info['status']"/>
+                                            <span t-if="status == store_info['label_available']" 
+                                                  class="badge badge-pill fw-bold" 
+                                                  style="background: #e6fdf5; color: #027a48; border: 1px solid #abefd6; padding: 6px 12px;">
+                                                <i class="fa fa-circle me-1" style="font-size: 6px; vertical-align: middle;"/> <t t-esc="status"/>
+                                            </span>
+                                            <span t-elif="status == store_info['label_low']" 
+                                                  class="badge badge-pill fw-bold" 
+                                                  style="background: #fffbeb; color: #b54708; border: 1px solid #fedf89; padding: 6px 12px;">
+                                                <i class="fa fa-circle me-1" style="font-size: 6px; vertical-align: middle;"/> <t t-esc="status"/>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="mt-4 p-3 rounded-4 bg-light border border-light">
+                                <small class="text-muted d-block" style="font-size: 0.7rem; line-height: 1.3;">
+                                    <i class="fa fa-info-circle me-1 text-primary opacity-75"/> Información actualizada automáticamente según el inventario central.
+                                </small>
+                            </div>
+                        </div>
+                        <div class="modal-footer border-0 pb-4 pt-0">
+                            <button type="button" class="btn btn-primary w-100 fw-bold py-2" data-bs-dismiss="modal" style="border-radius: 12px;">Cerrar</button>
+                        </div>
+                    </div>
+                </div>
+                <style>
+                    .last-child-no-border:last-child { border-bottom: 0 !important; }
+                    .modal-dialog.modal-sm { max-width: 400px; }
+                </style>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Ocultar mensaje nativo de disponibilidad de website_sale_stock -->
+    <template id="ubs_hide_stock_availability" inherit_id="website_sale_stock.website_sale_stock_product">
+        <xpath expr="//div[contains(@class, 'availability_messages')]" position="attributes">
+            <attribute name="style">display: none !important;</attribute>
+            <attribute name="class" add="d-none" separator=" "/>
+        </xpath>
+    </template>
+
+    <!-- Ocultar componente nativo de Click & Collect -->
+    <template id="ubs_hide_collect_availability" inherit_id="website_sale_collect.product_page_click_and_collect">
+        <xpath expr="//*[contains(@name, 'website_sale_collect.ClickAndCollectAvailability')]" position="attributes">
+            <attribute name="style">display: none !important;</attribute>
+            <attribute name="class" add="d-none" separator=" "/>
+        </xpath>
+    </template>
+
+    <!-- Ocultar la sección nativa de métodos de entrega de Odoo -->
+    <template id="ubs_hide_native_delivery" inherit_id="website_sale.checkout">
+        <xpath expr="//t[@t-call='website_sale.delivery_form']" position="replace">
+            <div id="native_delivery_hidden" class="d-none" style="display: none !important;"/>
+        </xpath>
+    </template>
+
+    <template id="ubs_checkout_delivery_selection" inherit_id="website_sale.checkout">
+        <xpath expr="//div[@id='shop_checkout']" position="before">
+            <div class="card mb-3 ubs-delivery-box shadow-sm" id="ubs_delivery_options">
+                <div class="card-header bg-primary text-white font-weight-bold">
+                    <i class="fa fa-truck me-2"/> ¿Cómo quieres recibir tu pedido?
+                </div>
+                <div class="card-body">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input ubs-delivery-type" type="radio" name="ubs_delivery_type" id="delivery_pickup" value="pickup" t-att-checked="'checked' if website_sale_order.ubs_delivery_type == 'pickup' else None"/>
+                        <label class="form-check-label font-weight-bold" for="delivery_pickup">
+                            Retiro en Tienda (Gratis)
+                        </label>
+                        <div class="mt-2" id="pickup_store_container" t-att-style="'display: block;' if website_sale_order.ubs_delivery_type == 'pickup' else 'display: none;'">
+                            <t t-set="pickup_stores" t-value="website_sale_order.get_ubs_available_pickup_companies()"/>
+                            <select t-if="pickup_stores" name="ubs_pickup_store_id" id="ubs_pickup_store_id" class="form-select form-select-sm">
+                                <option value="">Selecciona una tienda...</option>
+                                <t t-foreach="pickup_stores" t-as="store">
+                                    <option t-att-value="store.id" t-att-selected="'selected' if website_sale_order.ubs_pickup_store_id.id == store.id else None">
+                                        <t t-esc="store.name"/> - <t t-esc="store.city"/>
+                                    </option>
+                                </t>
+                            </select>
+                            <div t-else="" class="alert alert-warning small py-1 px-2 mb-0 mt-1">
+                                <i class="fa fa-info-circle me-1"/> No hay tiendas cercanas con stock para todos tus productos.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-check border-top pt-2">
+                        <input class="form-check-input ubs-delivery-type" type="radio" name="ubs_delivery_type" id="delivery_shipping" value="shipping" t-att-checked="'checked' if website_sale_order.ubs_delivery_type == 'shipping' else None"/>
+                        <label class="form-check-label font-weight-bold" for="delivery_shipping">
+                            Envío por Agencia
+                        </label>
+                        <div class="mt-2" id="shipping_agency_container" t-att-style="'display: block;' if website_sale_order.ubs_delivery_type == 'shipping' else 'display: none;'">
+                            <label class="small text-muted mb-1">Empresa de Envío:</label>
+                            <select name="ubs_shipping_agency_id" id="ubs_shipping_agency_id" class="form-select form-select-sm mb-2">
+                                <option value="">Selecciona agencia...</option>
+                                <t t-foreach="request.env['res.partner'].sudo().search([('ubs_is_shipping_agency', '=', True)])" t-as="agency">
+                                    <option t-att-value="agency.id" t-att-selected="'selected' if website_sale_order.ubs_shipping_agency_id.id == agency.id else None">
+                                        <t t-esc="agency.name"/>
+                                    </option>
+                                </t>
+                            </select>
+                            <label class="small text-muted mb-1">Dirección de Entrega:</label>
+                            <textarea name="ubs_shipping_address_custom" id="ubs_shipping_address_custom" class="form-control form-control-sm" rows="2" placeholder="Escribe la dirección exacta aquí..."><t t-esc="website_sale_order.ubs_shipping_address_custom"/></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <script type="text/javascript">
+                document.addEventListener('DOMContentLoaded', function() {
+                    const containers = {
+                        pickup: document.getElementById('pickup_store_container'),
+                        shipping: document.getElementById('shipping_agency_container')
+                    };
+
+                    function updatePersistence() {
+                        const data = {
+                            delivery_type: document.querySelector('input[name="ubs_delivery_type"]:checked')?.value,
+                            pickup_store_id: document.getElementById('ubs_pickup_store_id')?.value,
+                            shipping_agency_id: document.getElementById('ubs_shipping_agency_id')?.value,
+                            shipping_address_custom: document.getElementById('ubs_shipping_address_custom')?.value
+                        };
+                        
+                        console.log("UBS_LOGISTICS: Updating...", data);
+                        fetch('/ubs_web_consulta/update_delivery', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({params: data})
+                        }).then(response => response.json())
+                          .then(res => console.log("UBS_LOGISTICS: Saved", res));
+                    }
+
+                    document.querySelectorAll('.ubs-delivery-type').forEach(radio => {
+                        radio.addEventListener('change', function() {
+                            const type = this.value;
+                            if(containers.pickup) containers.pickup.style.display = (type === 'pickup') ? 'block' : 'none';
+                            if(containers.shipping) containers.shipping.style.display = (type === 'shipping') ? 'block' : 'none';
+                            updatePersistence();
+                        });
+                    });
+
+                    ['ubs_pickup_store_id', 'ubs_shipping_agency_id', 'ubs_shipping_address_custom'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if(el) el.addEventListener('change', updatePersistence);
+                    });
+                });
+            </script>
+        </xpath>
+    </template>
+</odoo>

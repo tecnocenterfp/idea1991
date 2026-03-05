@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Filtro Especial para Stock Bajo -->
+    <record id="product_template_search_view_inherit_ubs" model="ir.ui.view">
+        <field name="name">product.template.search.inherit.ubs</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='filter_to_sell']" position="before">
+                <filter string="Stock Bajo" name="filter_low_stock" domain="[('ubs_is_low_stock', '=', True)]"/>
+                <separator/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Acción de Ventana para el Reporte de Stock Bajo -->
+    <record id="action_ubs_low_stock_report" model="ir.actions.act_window">
+        <field name="name">Reporte de Stock Bajo</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="search_view_id" ref="product.product_template_search_view"/>
+        <field name="context">{'search_default_filter_low_stock': 1, 'default_purchase_ok': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                ¡Todo está bajo control!
+            </p>
+            <p>
+                No hay productos con stock por debajo del mínimo configurado.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menú en Inventario -> Reportes -->
+    <menuitem id="menu_ubs_low_stock_report"
+              name="Stock Bajo para Compras"
+              parent="stock.menu_warehouse_report"
+              action="action_ubs_low_stock_report"
+              sequence="150"/>
+</odoo>

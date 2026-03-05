@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ubs_mega_coupon_user,ubs.mega.coupon.user,model_ubs_mega_coupon,point_of_sale.group_pos_user,1,0,0,0
+access_ubs_mega_coupon_manager,ubs.mega.coupon.manager,model_ubs_mega_coupon,point_of_sale.group_pos_manager,1,1,1,1
+access_ubs_mega_price_log_pos,ubs.mega.price.log.pos,model_ubs_mega_price_log,point_of_sale.group_pos_user,1,0,1,0
+access_ubs_mega_price_log_manager,ubs.mega.price.log.manager,model_ubs_mega_price_log,point_of_sale.group_pos_manager,1,1,1,1
+access_ubs_mega_vendedor_user,ubs.mega.vendedor.user,model_ubs_mega_vendedor,base.group_user,1,0,0,0
+access_ubs_mega_vendedor_manager,ubs.mega.vendedor.manager,model_ubs_mega_vendedor,point_of_sale.group_pos_manager,1,1,1,1

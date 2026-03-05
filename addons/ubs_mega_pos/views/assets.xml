@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!--
+            UBS MEGA POS — Asset Bundle via ir.asset records
+            Bundle: ubs_mega_pos.spa
+            
+            NOTA: Los templates XML NO se incluyen aquí—se cargan via fetch() en main.js
+            para evitar la dependencia de @web/core/templates (y su cadena de deps del core de Odoo).
+        -->
+
+        <!-- 1. Odoo Core Infrastructure (OWL + Module Loader) -->
+        <record id="asset_mp_loader" model="ir.asset">
+            <field name="name">MP: Web Loader</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">web/static/src/module_loader.js</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_mp_owl" model="ir.asset">
+            <field name="name">MP: OWL</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">web/static/lib/owl/owl.js</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_mp_odoo_module" model="ir.asset">
+            <field name="name">MP: OWL Odoo Module</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">web/static/lib/owl/odoo_module.js</field>
+            <field name="directive">append</field>
+        </record>
+
+        <!-- 2. CSS -->
+        <record id="asset_mp_css" model="ir.asset">
+            <field name="name">MP: CSS</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/css/mega_pos.css</field>
+            <field name="directive">append</field>
+        </record>
+
+        <!-- 3. Utilities -->
+        <record id="asset_mp_rpc" model="ir.asset">
+            <field name="name">MP: RPC Utils</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/app/utils/rpc.js</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_mp_currency" model="ir.asset">
+            <field name="name">MP: Currency Utils</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/app/utils/currency.js</field>
+            <field name="directive">append</field>
+        </record>
+
+        <!-- 4. Store -->
+        <record id="asset_mp_store" model="ir.asset">
+            <field name="name">MP: POS Store</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/app/pos_store.js</field>
+            <field name="directive">append</field>
+        </record>
+
+        <record id="asset_mp_comp_qr" model="ir.asset">
+            <field name="name">MP: QrInstallModal</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/components/QrInstallModal.js</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_mp_comp_cash" model="ir.asset">
+            <field name="name">MP: CashOpeningPopup</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/components/CashOpeningPopup.js</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_mp_comp_customer" model="ir.asset">
+            <field name="name">MP: CustomerScreen</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/components/CustomerScreen.js</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_mp_comp_payment" model="ir.asset">
+            <field name="name">MP: PaymentPanel</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/components/PaymentPanel.js</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_mp_comp_grid" model="ir.asset">
+            <field name="name">MP: ProductGrid+Cart</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/components/ProductGrid.js</field>
+            <field name="directive">append</field>
+        </record>
+        <record id="asset_mp_comp_interface" model="ir.asset">
+            <field name="name">MP: PosInterface</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/components/PosInterface.js</field>
+            <field name="directive">append</field>
+        </record>
+
+        <!-- 6. App Entry Point (siempre al final) -->
+        <record id="asset_mp_main" model="ir.asset">
+            <field name="name">MP: Main</field>
+            <field name="bundle">ubs_mega_pos.spa</field>
+            <field name="path">ubs_mega_pos/static/src/app/main.js</field>
+            <field name="directive">append</field>
+        </record>
+
+        <!--
+            NOTA: Los templates XML NO van en el bundle ir.asset.
+            Se cargan directamente via fetch() desde main.js usando:
+                /ubs_mega_pos/static/src/xml/PosInterface.xml
+                /ubs_mega_pos/static/src/xml/Cart.xml
+                /ubs_mega_pos/static/src/xml/Components.xml
+            Esto evita la cadena de dependencias @web/core/templates → @web/core/browser → etc.
+        -->
+
+    </data>
+</odoo>

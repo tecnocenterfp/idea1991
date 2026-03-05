@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- LISTA de cupones -->
+    <record id="view_ubs_mega_coupon_list" model="ir.ui.view">
+        <field name="name">ubs.mega.coupon.list</field>
+        <field name="model">ubs.mega.coupon</field>
+        <field name="arch" type="xml">
+            <list string="Cupones UBS MEGA POS">
+                <field name="name" string="Código"/>
+                <field name="discount_percentage" string="Descuento %"/>
+                <field name="discount_fixed" string="Descuento Fijo"/>
+                <field name="partner_id" string="Cliente Exclusivo"/>
+                <field name="is_used" string="Usado"/>
+                <field name="active" string="Activo"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- FORM de cupones -->
+    <record id="view_ubs_mega_coupon_form" model="ir.ui.view">
+        <field name="name">ubs.mega.coupon.form</field>
+        <field name="model">ubs.mega.coupon</field>
+        <field name="arch" type="xml">
+            <form string="Cupón de Descuento">
+                <sheet>
+                    <div class="oe_button_box" name="button_box"/>
+                    <div class="oe_title">
+                        <label for="name" string="Código del Cupón"/>
+                        <h1><field name="name" placeholder="Ej. DESC20 (auto-generado si vacío)"/></h1>
+                    </div>
+                    <group>
+                        <group string="Descuento">
+                            <field name="discount_percentage" string="Porcentaje (%)"/>
+                            <field name="discount_fixed" string="Monto Fijo"/>
+                        </group>
+                        <group string="Restricciones">
+                            <field name="partner_id" string="Solo para Cliente"/>
+                            <field name="active"/>
+                            <field name="is_used" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ubs_mega_coupon" model="ir.actions.act_window">
+        <field name="name">Cupones UBS MEGA POS</field>
+        <field name="res_model">ubs.mega.coupon</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- MENÚ en el backend -->
+    <menuitem id="menu_ubs_mega_coupon"
+              name="Cupones MEGA POS"
+              parent="point_of_sale.menu_point_root"
+              action="action_ubs_mega_coupon"
+              sequence="95"/>
+</odoo>

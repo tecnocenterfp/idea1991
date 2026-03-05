@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_res_partner_form_ubs_mega" model="ir.ui.view">
+        <field name="name">res.partner.form.ubs.mega</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <page name="sales_purchases" position="after">
+                <page string="🎯 Lealtad UBS" name="ubs_mega_loyalty">
+                    <group>
+                        <field name="ubs_loyalty_points"
+                               string="Puntos de Lealtad"
+                               readonly="1"
+                               help="Puntos acumulados desde el programa de lealtad nativo de Odoo."/>
+                    </group>
+                </page>
+            </page>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_pos_traceability_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page text-sm">
+                        <div class="row mb-4">
+                            <div class="col-12 text-center">
+                                <h3 class="font-weight-bold">Auditoría de Trazabilidad PWA -> POS</h3>
+                                <h5>Orden: <t t-esc="o.name"/></h5>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3 border-bottom pb-2">
+                            <div class="col-6">
+                                <strong>Pedido PWA:</strong> <span t-field="o.ubs_sale_order_id.name"/><br/>
+                                <strong>Fecha Pedido:</strong> <span t-field="o.ubs_pwa_date"/><br/>
+                                <strong>Factura POS:</strong> <span t-field="o.name"/><br/>
+                                <strong>Fecha Factura:</strong> <span t-field="o.date_order"/><br/>
+                            </div>
+                            <div class="col-6 text-right">
+                                <strong>Cliente:</strong> <span t-field="o.partner_id.name"/><br/>
+                                <strong>Métodos de Pago:</strong> <span t-field="o.ubs_payment_summary"/><br/>
+                                <strong>Estado Auditoría:</strong> 
+                                <span t-if="o.ubs_audit_status == 'ok'" class="text-success font-weight-bold">CORRECTO</span>
+                                <span t-if="o.ubs_audit_status == 'alert'" class="text-danger font-weight-bold">DISCREPANCIA DETECTADA</span>
+                                <span t-if="o.ubs_audit_status == 'none'" class="text-muted">No aplica (Venta directa POS)</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <h6 class="border-bottom pb-1">RESULTADO DE LA AUDITORÍA</h6>
+                            <div class="p-3 bg-light border rounded">
+                                <p style="white-space: pre-line;" t-field="o.ubs_audit_log"/>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <h6>Detalle de Productos Facturados (POS)</h6>
+                            <table class="table table-sm o_main_table border">
+                                <thead style="background-color: #f8f9fa;">
+                                    <tr>
+                                        <th>Producto</th>
+                                        <th class="text-right">Cant.</th>
+                                        <th class="text-right">Precio</th>
+                                        <th class="text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="o.lines" t-as="line">
+                                        <td><span t-field="line.product_id.name"/></td>
+                                        <td class="text-right"><span t-field="line.qty"/></td>
+                                        <td class="text-right"><span t-field="line.price_unit" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/></td>
+                                        <td class="text-right"><span t-field="line.price_subtotal_incl" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="row justify-content-end mt-3">
+                            <div class="col-4 border-top pt-2 text-right">
+                                <strong>TOTAL FINAL: <span t-field="o.amount_total" t-options='{"widget": "monetary", "display_currency": o.currency_id}'/></strong>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-5 text-center text-muted border-top pt-4" style="font-size: 10px;">
+                            Reporte generado automáticamente por UBS MEGA POS - <t t-esc="context_today().strftime('%d/%m/%Y %H:%M:%S')"/>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

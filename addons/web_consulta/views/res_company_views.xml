@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_company_form_ubs_web" model="ir.ui.view">
+        <field name="name">res.company.form.ubs.web</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Web Consulta (Stock/Retiro)" name="web_consulta_settings">
+                    <group>
+                        <group string="Retiros">
+                            <field name="ubs_web_can_pickup"/>
+                        </group>
+                        <group string="Stock Semántico">
+                            <field name="ubs_web_low_stock_threshold"/>
+                            <field name="ubs_web_stock_label_available"/>
+                            <field name="ubs_web_stock_label_low"/>
+                            <field name="ubs_web_stock_label_empty"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

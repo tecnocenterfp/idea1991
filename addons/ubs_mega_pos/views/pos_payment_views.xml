@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- pos.payment.method: campo de referencia UBS MEGA POS -->
+    <record id="view_payment_method_form_ubs_mega" model="ir.ui.view">
+        <field name="name">pos.payment.method.form.ubs.mega</field>
+        <field name="model">pos.payment.method</field>
+        <field name="inherit_id" ref="point_of_sale.pos_payment_method_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='journal_id']" position="after">
+                <field name="ubs_require_reference"
+                       string="Requerir Número de Referencia (UBS MEGA POS)"/>
+                <field name="ubs_is_credit"
+                       string="Es Venta a Crédito (UBS MEGA POS)"/>
+                <field name="ubs_is_courtesy"
+                       string="Es Pago de Cortesía (UBS MEGA POS)"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Vista Lista de Pagos con Referencia -->
+    <record id="view_pos_payment_tree_ubs_mega" model="ir.ui.view">
+        <field name="name">pos_payment_tree_ubs_mega</field>
+        <field name="model">pos.payment</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_payment_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='payment_method_id']" position="after">
+                <field name="ubs_reference" string="Ref. Pago"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

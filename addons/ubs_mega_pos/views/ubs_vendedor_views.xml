@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ubs_mega_vendedor_list" model="ir.ui.view">
+        <field name="name">ubs.mega.vendedor.list</field>
+        <field name="model">ubs.mega.vendedor</field>
+        <field name="arch" type="xml">
+            <list string="Vendedores Portal UBS MEGA POS">
+                <field name="image_1920" widget="image" string="Foto" optional="show"/>
+                <field name="name" string="Nombre"/>
+                <field name="x_unique_code" string="Código PIN"/>
+                <field name="company_id" string="Empresa"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ubs_mega_vendedor_form" model="ir.ui.view">
+        <field name="name">ubs.mega.vendedor.form</field>
+        <field name="model">ubs.mega.vendedor</field>
+        <field name="arch" type="xml">
+            <form string="Vendedor Portal">
+                <sheet>
+                    <div class="oe_button_box" name="button_box"/>
+                    <widget name="web_ribbon" title="Archivado" bg_color="bg-danger" invisible="active"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_1920'}"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Nombre del vendedor"/></h1>
+                    </div>
+                    <group>
+                        <group string="Acceso">
+                            <field name="user_id" string="Usuario Odoo"/>
+                            <field name="x_unique_code" string="Código PIN (6 dígitos)"
+                                   help="Este código es el que usa el vendedor para iniciar sesión en el portal."/>
+                        </group>
+                        <group string="Configuración">
+                            <field name="company_id" string="Empresa"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ubs_mega_vendedor" model="ir.actions.act_window">
+        <field name="name">Vendedores Portal</field>
+        <field name="res_model">ubs.mega.vendedor</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_ubs_mega_vendedor"
+              name="Vendedores Portal"
+              parent="point_of_sale.menu_point_root"
+              action="action_ubs_mega_vendedor"
+              sequence="96"/>
+</odoo>

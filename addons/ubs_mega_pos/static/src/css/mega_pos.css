@@ -1,0 +1,537 @@
+/* ================================================================
+   UBS MEGA POS — Sistema de Diseño Principal
+   Glassmorphism + Dark Mode + Animaciones Premium
+   ================================================================ */
+
+/* ── CSS Custom Properties ──────────────────────────────────── */
+:root {
+    --mp-bg: #f3f4f6;
+    --mp-surface: rgba(255, 255, 255, 0.88);
+    --mp-border: rgba(229, 231, 235, 0.5);
+    --mp-text: #1f2937;
+    --mp-text-muted: #6b7280;
+    --mp-accent: #6366f1;
+    --mp-accent-hover: #4f46e5;
+    --mp-success: #059669;
+    --mp-danger: #e11d48;
+    --mp-warning: #d97706;
+    --mp-radius: 1.25rem;
+    --mp-radius-lg: 1.75rem;
+    --mp-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+    --mp-shadow-xl: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+    --mp-glass-border: rgba(255, 255, 255, 0.35);
+}
+
+html.dark {
+    --mp-bg: #09090b;
+    --mp-surface: rgba(20, 20, 28, 0.88);
+    --mp-border: rgba(63, 63, 70, 0.45);
+    --mp-text: #f4f4f5;
+    --mp-text-muted: #a1a1aa;
+    --mp-glass-border: rgba(255, 255, 255, 0.08);
+}
+
+/* ── Resets Globales ────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+    background-color: var(--mp-bg);
+    color: var(--mp-text);
+}
+
+body.mega-pos-body {
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* ── Glassmorphism ──────────────────────────────────────────── */
+.mp-glass {
+    background: var(--mp-surface);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1px solid var(--mp-glass-border);
+}
+
+/* ── Navbar Flotante ────────────────────────────────────────── */
+.mp-navbar {
+    margin: 0.6rem 0.75rem;
+    border-radius: var(--mp-radius);
+    box-shadow: var(--mp-shadow);
+    border: 1px solid var(--mp-border);
+}
+
+/* ── Tarjetas de Producto ───────────────────────────────────── */
+.mp-product-card {
+    transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: 1px solid var(--mp-border);
+    min-height: 44px;
+    /* PWA touch target */
+    cursor: pointer;
+}
+
+.mp-product-card:hover {
+    transform: translateY(-6px) scale(1.02);
+    box-shadow: 0 20px 30px -8px rgba(99, 102, 241, 0.2);
+    border-color: var(--mp-accent);
+}
+
+.mp-product-card img {
+    transition: transform 0.5s ease;
+    pointer-events: none;
+}
+
+.mp-product-card:hover img {
+    transform: scale(1.08);
+}
+
+/* ── Líneas del Carrito ─────────────────────────────────────── */
+.mp-cart-line {
+    border-radius: 0.875rem;
+    border: 1px solid transparent;
+    transition: all 0.25s ease;
+    min-height: 44px;
+}
+
+.mp-cart-line:hover {
+    background: white;
+    border-color: rgba(99, 102, 241, 0.25);
+    box-shadow: 0 4px 8px -2px rgba(0, 0, 0, 0.06);
+}
+
+html.dark .mp-cart-line:hover {
+    background: #1e1e2d;
+    border-color: rgba(139, 92, 246, 0.25);
+}
+
+/* ── Tarjeta de Totales (Gradiente Vibrante) ────────────────── */
+.mp-totals-card {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.mp-totals-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 60%);
+    pointer-events: none;
+}
+
+/* ── Toggle de Moneda (Pill) ────────────────────────────────── */
+.mp-currency-toggle {
+    display: flex;
+    background: rgba(0, 0, 0, 0.06);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+}
+
+html.dark .mp-currency-toggle {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.mp-currency-toggle button {
+    flex: 1;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: transparent;
+    color: var(--mp-text-muted);
+    min-height: 34px;
+}
+
+.mp-currency-toggle button.active {
+    background: white;
+    color: var(--mp-accent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+html.dark .mp-currency-toggle button.active {
+    background: #1e1e2d;
+    color: #818cf8;
+}
+
+/* ── Selector de Cliente Inline ─────────────────────────────── */
+.mp-customer-bar {
+    border-radius: 0.875rem;
+    border: 1.5px solid var(--mp-border);
+    background: var(--mp-surface);
+    transition: border-color 0.2s ease;
+}
+
+.mp-customer-bar:focus-within {
+    border-color: var(--mp-accent);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+/* ── Botones con Tap Target Mínimo ──────────────────────────── */
+.mp-btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.875rem;
+    font-weight: 700;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    border: none;
+    padding: 0.625rem 1.25rem;
+}
+
+.mp-btn:active {
+    transform: scale(0.97);
+}
+
+.mp-btn-primary {
+    background: var(--mp-accent);
+    color: white;
+}
+
+.mp-btn-primary:hover {
+    background: var(--mp-accent-hover);
+    box-shadow: 0 8px 16px rgba(99, 102, 241, 0.35);
+}
+
+.mp-btn-success {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+}
+
+.mp-btn-success:hover {
+    box-shadow: 0 8px 16px rgba(5, 150, 105, 0.35);
+}
+
+.mp-btn-danger {
+    background: linear-gradient(135deg, #f43f5e, #e11d48);
+    color: white;
+}
+
+/* ── Modal Base ─────────────────────────────────────────────── */
+.mp-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.mp-modal {
+    background: white;
+    border-radius: var(--mp-radius-lg);
+    box-shadow: var(--mp-shadow-xl);
+    max-height: 95vh;
+    overflow-y: auto;
+    animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.dark .mp-modal {
+    background: #18181b;
+    border: 1px solid var(--mp-border);
+}
+
+/* ── Animaciones ────────────────────────────────────────────── */
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(24px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes bounceSub {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-3px);
+    }
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+@keyframes menuSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.mp-animate-slide-up {
+    animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mp-animate-fade-in {
+    animation: fadeIn 0.2s ease-out;
+}
+
+.mp-animate-menu {
+    animation: menuSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mp-shimmer {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+}
+
+/* ── QR Modal ───────────────────────────────────────────────── */
+.mp-qr-container canvas {
+    border-radius: 1rem;
+    padding: 1rem;
+    background: white;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* ── Notificaciones Toast ───────────────────────────────────── */
+.mp-toast {
+    position: fixed;
+    top: 1.25rem;
+    right: 1.25rem;
+    z-index: 9999;
+    border-radius: 1rem;
+    padding: 0.875rem 1.25rem;
+    min-width: 280px;
+    max-width: 380px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* ── Scrollbars Estilizados ─────────────────────────────────── */
+::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.12);
+    border-radius: 999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* ── Mobile / Responsive ────────────────────────────────────── */
+@media (max-width: 1024px) {
+    html {
+        font-size: 14px;
+    }
+
+    .mp-navbar {
+        margin: 0.4rem;
+    }
+
+    #mp-clock {
+        display: none !important;
+    }
+}
+
+@media (max-width: 639px) {
+    .mp-modal {
+        border-radius: 1.25rem 1.25rem 0 0;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        max-height: 92vh;
+        margin: 0;
+    }
+
+    .mp-modal-backdrop {
+        align-items: flex-end;
+        padding: 0;
+    }
+}
+
+/* ── Bottom Navbar Mobile ───────────────────────────────────── */
+.mp-bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--mp-surface);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border-top: 1px solid var(--mp-border);
+    display: flex;
+    height: 64px;
+    z-index: 40;
+}
+
+.mp-bottom-nav button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 0.625rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--mp-text-muted);
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.mp-bottom-nav button.active {
+    color: var(--mp-accent);
+}
+
+.mp-bottom-nav button i {
+    font-size: 1.375rem;
+}
+
+/* ── Numpad ─────────────────────────────────────────────────── */
+.mp-numpad-btn {
+    aspect-ratio: 1;
+    min-height: 56px;
+    border-radius: 1rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+    border: 1px solid var(--mp-border);
+    background: white;
+    color: var(--mp-text);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+html.dark .mp-numpad-btn {
+    background: #27272a;
+    border-color: #3f3f46;
+    color: #f4f4f5;
+}
+
+.mp-numpad-btn:active {
+    transform: scale(0.93);
+    background: var(--mp-accent);
+    color: white;
+}
+
+@keyframes slideLeft {
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.mp-animate-slide-left {
+    animation: slideLeft 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mp-input {
+    width: 100%;
+    border-radius: 1rem;
+    border: 1px solid var(--mp-border);
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    background: white;
+    color: var(--mp-text);
+    outline: none;
+}
+
+html.dark .mp-input {
+    background: #18181b;
+    border-color: #3f3f46;
+}
+
+.mp-input:focus {
+    border-color: var(--mp-accent);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+}
+
+.mp-custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+
+.mp-custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(99, 102, 241, 0.2);
+    border-radius: 10px;
+}

@@ -1,0 +1,17 @@
+{
+    "name": "UBS Mega PWA",
+    "short_name": "MegaPWA",
+    "description": "Portal de Preventa para Vendedores UBS Mega POS",
+    "start_url": "/mega_pwa/app",
+    "display": "standalone",
+    "background_color": "#f3f4f6",
+    "theme_color": "#16a34a",
+    "icons": [
+        {
+            "src": "/ubs_mega_pwa/static/description/icon.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
