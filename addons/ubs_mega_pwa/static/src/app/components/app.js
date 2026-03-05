@@ -145,6 +145,11 @@ const Router = {
                 Controllers.Cart.init();
                 break;
         }
+
+        // Inyectar Bottom Nav en todas las vistas excepto login
+        if (Store.currentView !== 'login') {
+            appDiv.insertAdjacentHTML('beforeend', Views.BottomNav());
+        }
     }
 };
 
@@ -158,10 +163,6 @@ const Views = {
                     <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-brand-500 w-48 truncate">${title}</h1>
                 </div>
                 <div class="flex items-center gap-4">
-                    <button onclick="Router.navigate('cart')" class="relative text-gray-600 transition hover:text-brand-600 p-2">
-                        <i class="fa-solid fa-cart-shopping text-xl"></i>
-                        <span id="cartBadge" class="absolute top-0 right-0 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full ${cartLen === 0 ? 'hidden' : ''}">${cartLen}</span>
-                    </button>
                     <button onclick="Store.logout()" class="text-gray-600 p-2"><i class="fa-solid fa-right-from-bracket text-xl"></i></button>
                 </div>
             </div>
@@ -247,6 +248,36 @@ const Views = {
             </div>
         `;
     }
+};
+
+Views.BottomNav = function () {
+    const v = Store.currentView;
+    const cartLen = Store.cart.length;
+    const tabs = [
+        { id: 'dashboard', icon: 'fa-home', label: 'Inicio' },
+        { id: 'catalog', icon: 'fa-tags', label: 'Catálogo' },
+        { id: 'customers', icon: 'fa-users', label: 'Clientes' },
+        { id: 'cart', icon: 'fa-cart-shopping', label: 'Cesta' },
+    ];
+    let html = `<div class="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">`;
+    html += `<div class="flex justify-around items-center h-16 max-w-md mx-auto">`;
+    tabs.forEach(tab => {
+        const isActive = (tab.id === v) || (tab.id === 'catalog' && v === 'productDetail') || (tab.id === 'customers' && v === 'customerForm');
+        const color = isActive ? 'text-brand-600' : 'text-gray-400';
+        const dot = isActive ? '<div class="w-1 h-1 rounded-full bg-brand-500 mx-auto mt-0.5"></div>' : '';
+        const badge = (tab.id === 'cart' && cartLen > 0) ? `<span class="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">${cartLen}</span>` : '';
+        html += `
+            <button onclick="Router.navigate('${tab.id}')" class="flex flex-col items-center justify-center w-16 h-full transition-all active:scale-90 ${color}">
+                <div class="relative">
+                    <i class="fa-solid ${tab.icon} text-lg"></i>
+                    ${badge}
+                </div>
+                <span class="text-[10px] font-bold mt-0.5 ${isActive ? 'text-brand-600' : 'text-gray-400'}">${tab.label}</span>
+                ${dot}
+            </button>`;
+    });
+    html += `</div></div>`;
+    return html;
 };
 
 Views.Customers = {
@@ -345,7 +376,7 @@ Views.Catalog = {
                      </div>`;
         }
 
-        html += '<div class="grid grid-cols-2 gap-3 pb-24" id="catalogGrid">';
+        html += '<div class="grid grid-cols-2 gap-3 pb-40" id="catalogGrid">';
         catalog.forEach(p => {
             html += `
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col product-card transition active:scale-95" data-name="${(p.name + ' ' + (p.default_code || '')).toLowerCase()}" onclick="Controllers.Catalog.viewDetail(${p.id})">
@@ -375,7 +406,7 @@ Views.Catalog = {
         // Float Cart Btn
         if (Store.cart.length > 0) {
             html += `
-                <div class="fixed bottom-6 left-0 right-0 px-4 slide-in z-50">
+                <div class="fixed bottom-16 left-0 right-0 px-4 slide-in z-50">
                     <button onclick="Router.navigate('cart')" class="w-full bg-gray-900 text-white font-bold py-4 rounded-xl shadow-2xl flex justify-between items-center px-6">
                         <span>Ver Cesta (${Store.cart.length})</span>
                         <i class="fa-solid fa-arrow-right"></i>
@@ -391,7 +422,7 @@ Views.Catalog = {
         if (!p) return Router.navigate('catalog');
 
         let html = Views.Navbar('Detalle del Producto', true, 'catalog');
-        html += `<div class="p-4 slide-in pb-24 space-y-4">`;
+        html += `<div class="p-4 slide-in pb-40 space-y-4">`;
 
         // Header
         html += `
@@ -475,7 +506,7 @@ Views.Catalog = {
         // Comprar Floating Bar
         const isOutOfStock = p.qty_available <= 0;
         html += `
-            <div class="fixed bottom-0 left-0 right-0 p-4 bg-white/90 glass shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-50 rounded-t-3xl">
+            <div class="fixed bottom-16 left-0 right-0 p-4 bg-white/90 glass shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-50 rounded-t-3xl">
                 <div class="flex gap-3">
                     <div class="w-1/3 relative">
                         <label class="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-brand-600">Cant.</label>
@@ -499,7 +530,7 @@ Views.Catalog = {
 Views.Cart = {
     List(cartItems) {
         let html = Views.Navbar('Cesta de Preventa');
-        html += '<div class="p-4 slide-in pb-32">';
+        html += '<div class="p-4 slide-in pb-48">';
 
         if (cartItems.length === 0) {
             html += `
@@ -554,7 +585,7 @@ Views.Cart = {
 
         // Checkout Bar
         html += `
-            <div class="fixed bottom-0 left-0 right-0 p-4 bg-white/90 glass shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-50 rounded-t-3xl">
+            <div class="fixed bottom-16 left-0 right-0 p-4 bg-white/90 glass shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-50 rounded-t-3xl">
                 <button onclick="Controllers.Cart.submit()" class="w-full bg-brand-600 text-white font-black py-4 rounded-xl shadow-lg shadow-brand-500/30 transition-transform active:scale-95 flex items-center justify-center gap-2 text-lg">
                     ENVIAR A CAJA <i class="fa-solid fa-paper-plane ms-1"></i>
                 </button>
@@ -576,6 +607,42 @@ const Controllers = {
         },
         hideModal() {
             document.getElementById('modal-container')?.remove();
+        },
+        showToast(productName, qty, price) {
+            // Eliminar toast anterior si existe
+            document.getElementById('ubs-toast')?.remove();
+
+            const toast = document.createElement('div');
+            toast.id = 'ubs-toast';
+            toast.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(30px);z-index:200;opacity:0;transition:all .35s cubic-bezier(.4,0,.2,1);pointer-events:none;width:calc(100% - 32px);max-width:400px;';
+            toast.innerHTML = `
+                <div class="bg-gray-900 text-white rounded-2xl shadow-2xl px-5 py-4 flex items-center gap-4">
+                    <div class="w-12 h-12 bg-brand-500 rounded-full flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-check text-xl"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="font-bold text-sm leading-tight truncate">${productName}</p>
+                        <p class="text-gray-400 text-xs mt-0.5">${qty} ud${qty > 1 ? 's' : ''}. × ${Store.formatMoney(price)}</p>
+                    </div>
+                    <button onclick="Router.navigate('cart')" class="bg-brand-600 text-white text-xs font-bold px-3 py-2 rounded-lg shrink-0 pointer-events-auto active:scale-95 transition">
+                        VER <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(toast);
+
+            // Animar entrada
+            requestAnimationFrame(() => {
+                toast.style.opacity = '1';
+                toast.style.transform = 'translateX(-50%) translateY(0)';
+            });
+
+            // Auto-dismiss
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(-50%) translateY(30px)';
+                setTimeout(() => toast.remove(), 400);
+            }, 2500);
         }
     },
     Login: {
@@ -696,11 +763,8 @@ const Controllers = {
 
             Store.addToCart(prod, qty, finalPrice);
 
-            const btn = event.currentTarget;
-            const oldBody = btn.innerHTML;
-            btn.innerHTML = '<i class="fa-solid fa-check me-2"></i> LISTO';
-            btn.classList.add('bg-green-600');
-            setTimeout(() => { btn.innerHTML = oldBody; btn.classList.remove('bg-green-600'); }, 1000);
+            // Toast de confirmación
+            Controllers.UI.showToast(prod.name, qty, finalPrice);
         }
     },
     Cart: {
