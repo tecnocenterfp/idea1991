@@ -216,16 +216,22 @@ class UbsMegaPwaController(http.Controller):
         
         catalog = []
         for p in products:
-            # Precio base si no hay lista
-            base_price = p.lst_price
+            # Precio base (fallback absoluto)
+            base_price = p.list_price or p.lst_price or 0.0
             price_rules = []
             final_price = base_price
 
             if pricelist:
                 try:
-                    # In Odoo 17+, we need uom and date. We pass uom_id explicity if possible.
+                    # Intento de cálculo con lista de precios
                     uom_id = p.uom_id.id if p.uom_id else p.product_tmpl_id.uom_id.id
-                    final_price = pricelist._get_product_price(p, 1.0, uom_id=uom_id)
+                    computed_price = pricelist._get_product_price(p, 1.0, uom_id=uom_id)
+                    
+                    if computed_price:
+                        final_price = computed_price
+                    else:
+                        _logger.warning("PWA: Pricelist %s returned 0 for product %s, using base_price", pricelist.name, p.name)
+                        final_price = base_price
                     
                     items = request.env['product.pricelist.item'].sudo().search([
                         ('pricelist_id', '=', pricelist.id),
@@ -237,13 +243,13 @@ class UbsMegaPwaController(http.Controller):
                     ], order='min_quantity asc')
                     
                     for item in items:
-                        rule_price = pricelist._get_product_price(p, item.min_quantity, uom_id=uom_id)
+                        rule_price = pricelist._get_product_price(p, item.min_quantity, uom_id=uom_id) or base_price
                         price_rules.append({
                             'min_qty': item.min_quantity,
                             'price': rule_price
                         })
                 except Exception as e:
-                    _logger.error(f"Error computing price for {p.name}: {e}")
+                    _logger.error("PWA Price Error for %s: %s", p.name, str(e))
                     final_price = base_price
             # Stock detallado por ubicación (reutilizando la lógica de POS)
             quants = request.env['stock.quant'].sudo().search([
