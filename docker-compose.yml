@@ -37,7 +37,6 @@ services:
     volumes:
       - odoo_web_data:/var/lib/odoo
       - ./addons:/opt/odoo-custom-addons
-      - ./odoo.conf:/etc/odoo/odoo.conf
     depends_on:
       db:
         condition: service_healthy
