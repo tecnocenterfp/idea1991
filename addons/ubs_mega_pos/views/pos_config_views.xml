@@ -200,10 +200,9 @@
                 <field name="ubs_mega_enabled"/>
             </xpath>
             <xpath expr="//button[@name='open_ui']" position="before">
-                <button t-if="record.ubs_mega_enabled.raw_value"
+                <button t-if="record.ubs_mega_enabled.raw_value and (record.current_session_state.raw_value == 'opened' or record.current_session_state.raw_value == 'opening_control')"
                         type="object" name="action_open_mega_pos"
-                        class="btn btn-primary"
-                        invisible="current_session_state != 'opened' and current_session_state != 'opening_control'">
+                        class="btn btn-primary">
                     🚀 MEGA POS
                 </button>
             </xpath>
