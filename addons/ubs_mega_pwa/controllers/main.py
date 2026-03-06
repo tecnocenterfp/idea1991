@@ -264,6 +264,7 @@ class UbsMegaPwaController(http.Controller):
                 'locations': locations,
                 'image_url': f'/web/image/product.product/{p.id}/image_128',
                 'write_date': p.write_date.strftime('%Y-%m-%d %H:%M:%S') if p.write_date else False,
+                'ubs_pricing_type': p.ubs_pricing_type if hasattr(p, 'ubs_pricing_type') else 'national',
             })
 
         return {'success': True, 'catalog': catalog}

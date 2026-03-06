@@ -13,7 +13,7 @@ const Store = {
     selectedProduct: null,
 
     // Función para procesar y formatear monedas
-    formatMoney(amount, currency = 'base') {
+    formatMoney(amount, currency = 'base', ptype = 'national') {
         if (!this.company) return amount.toFixed(2);
 
         let sym = this.company.currency_symbol || '$';
@@ -21,10 +21,14 @@ const Store = {
 
         if (currency === 'sec' && this.company.secondary_currency) {
             sym = this.company.secondary_currency.symbol;
-            val = amount / this.company.secondary_currency.rate;
+            if (ptype === 'imported') {
+                val = amount * this.company.secondary_currency.rate;
+            } else {
+                val = amount; // Nacional -> Parity 1:1 with base
+            }
         } else if (currency === 'third' && this.company.third_currency) {
             sym = this.company.third_currency.symbol;
-            val = amount / this.company.third_currency.rate;
+            val = amount * this.company.third_currency.rate;
         }
 
         return `${sym} ${val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -61,7 +65,7 @@ const Store = {
         Router.navigate('login');
     },
 
-    addToCart(product, qty, price) {
+    addToCart(product, qty, price, ptype = 'national') {
         // Busca si ya existe
         const existing = this.cart.find(i => i.product_id === product.id);
         if (existing) {
@@ -71,7 +75,8 @@ const Store = {
                 product_id: product.id,
                 name: product.name,
                 qty: qty,
-                price_unit: price
+                price_unit: price,
+                ubs_pricing_type: ptype
             });
         }
         this.saveCart();
@@ -498,9 +503,9 @@ Views.Catalog = {
                             <h3 class="font-bold text-gray-800 text-xs leading-snug line-clamp-2 mb-1">${p.name}</h3>
                         </div>
                         <div class="mt-2">
-                            <p class="text-brand-600 font-black">${Store.formatMoney(p.price)}</p>
-                            ${Store.hasSec() ? `<p class="text-[10px] text-gray-500">${Store.formatMoney(p.price, 'sec')}</p>` : ''}
-                            ${Store.hasThird() ? `<p class="text-[10px] text-gray-400">${Store.formatMoney(p.price, 'third')}</p>` : ''}
+                            <p class="text-brand-600 font-black">${Store.formatMoney(p.price, 'base', p.ubs_pricing_type)}</p>
+                            ${Store.hasSec() ? `<p class="text-[10px] text-gray-500">${Store.formatMoney(p.price, 'sec', p.ubs_pricing_type)}</p>` : ''}
+                            ${Store.hasThird() ? `<p class="text-[10px] text-gray-400">${Store.formatMoney(p.price, 'third', p.ubs_pricing_type)}</p>` : ''}
                         </div>
                     </div>
                 </div>
@@ -550,17 +555,17 @@ Views.Catalog = {
                 <h3 class="text-sm font-bold text-gray-800 border-b border-gray-100 pb-2 mb-3"><i class="fa-solid fa-tag text-brand-500 me-2"></i> PRECIOS DEL PRODUCTO</h3>
                 <div class="grid grid-cols-${colCount} gap-3">
                     <div class="bg-brand-50 rounded-xl p-3 text-center">
-                        <p class="font-black text-xl text-brand-700">${Store.formatMoney(p.price)}</p>
+                        <p class="font-black text-xl text-brand-700">${Store.formatMoney(p.price, 'base', p.ubs_pricing_type)}</p>
                         <p class="text-[10px] text-brand-600 font-bold uppercase tracking-wider mt-1">${Store.getLabel('base')}</p>
                     </div>
                     ${Store.hasSec() ? `
                     <div class="bg-blue-50 rounded-xl p-3 text-center">
-                        <p class="font-black text-xl text-blue-700">${Store.formatMoney(p.price, 'sec')}</p>
+                        <p class="font-black text-xl text-blue-700">${Store.formatMoney(p.price, 'sec', p.ubs_pricing_type)}</p>
                         <p class="text-[10px] text-blue-600 font-bold uppercase tracking-wider mt-1">${Store.getLabel('sec')}</p>
                     </div>` : ''}
                     ${Store.hasThird() ? `
                     <div class="bg-purple-50 rounded-xl p-3 text-center">
-                        <p class="font-black text-xl text-purple-700">${Store.formatMoney(p.price, 'third')}</p>
+                        <p class="font-black text-xl text-purple-700">${Store.formatMoney(p.price, 'third', p.ubs_pricing_type)}</p>
                         <p class="text-[10px] text-purple-600 font-bold uppercase tracking-wider mt-1">${Store.getLabel('third')}</p>
                     </div>` : ''}
                 </div>
@@ -577,9 +582,9 @@ Views.Catalog = {
                                 <span class="text-sm font-bold text-gray-700"><i class="fa-solid fa-boxes-stacked text-amber-500 me-1.5"></i>Desde ${rule.min_qty} uds.</span>
                             </div>
                             <div class="flex gap-2 flex-wrap">
-                                <span class="bg-brand-100 text-brand-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price)}</span>
-                                ${Store.hasSec() ? `<span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price, 'sec')}</span>` : ''}
-                                ${Store.hasThird() ? `<span class="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price, 'third')}</span>` : ''}
+                                <span class="bg-brand-100 text-brand-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price, 'base', p.ubs_pricing_type)}</span>
+                                ${Store.hasSec() ? `<span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price, 'sec', p.ubs_pricing_type)}</span>` : ''}
+                                ${Store.hasThird() ? `<span class="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price, 'third', p.ubs_pricing_type)}</span>` : ''}
                             </div>
                          </div>`;
             });
@@ -653,17 +658,31 @@ Views.Cart = {
 
         // List
         let total = 0;
+        let totalSec = 0;
+        let totalThird = 0;
         html += '<div class="space-y-3 mb-6">';
         cartItems.forEach((item, index) => {
             const subtotal = item.qty * item.price_unit;
             total += subtotal;
+
+            if (Store.hasSec()) {
+                if (item.ubs_pricing_type === 'imported') {
+                    totalSec += subtotal * Store.company.secondary_currency.rate;
+                } else {
+                    totalSec += subtotal;
+                }
+            }
+            if (Store.hasThird()) {
+                totalThird += subtotal * Store.company.third_currency.rate;
+            }
+
             html += `
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex gap-3">
                     <div class="flex-1">
                         <h4 class="font-bold text-gray-800 text-sm leading-snug line-clamp-2">${item.name}</h4>
                         <div class="flex justify-between items-center mt-2">
-                            <p class="text-brand-600 font-bold">${Store.formatMoney(item.price_unit)} <span class="text-xs text-gray-400 font-normal">x ${item.qty}</span></p>
-                            <p class="text-gray-800 font-black">${Store.formatMoney(subtotal)}</p>
+                            <p class="text-brand-600 font-bold">${Store.formatMoney(item.price_unit, 'base', item.ubs_pricing_type)} <span class="text-xs text-gray-400 font-normal">x ${item.qty}</span></p>
+                            <p class="text-gray-800 font-black">${Store.formatMoney(subtotal, 'base', item.ubs_pricing_type)}</p>
                         </div>
                     </div>
                     <button onclick="Controllers.Cart.removeItem(${index})" class="w-10 flex items-center justify-center text-red-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition shrink-0">
@@ -679,10 +698,10 @@ Views.Cart = {
             <div class="bg-gray-900 text-white p-5 rounded-2xl shadow-xl">
                 <p class="text-sm text-gray-400 font-bold uppercase tracking-wider mb-2">Resumen Total</p>
                 <div class="flex justify-between items-end flex-wrap gap-1">
-                    <span class="text-3xl font-black">${Store.formatMoney(total)}</span>
+                    <span class="text-3xl font-black">${Store.formatMoney(total, 'base')}</span>
                     <div class="flex flex-col items-end gap-0.5 pb-1">
-                        ${Store.hasSec() ? `<span class="text-gray-400 font-medium text-sm">${Store.formatMoney(total, 'sec')}</span>` : ''}
-                        ${Store.hasThird() ? `<span class="text-gray-500 font-medium text-xs">${Store.formatMoney(total, 'third')}</span>` : ''}
+                        ${Store.hasSec() ? `<span class="text-gray-400 font-medium text-sm">${Store.company.secondary_currency.symbol} ${totalSec.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : ''}
+                        ${Store.hasThird() ? `<span class="text-gray-500 font-medium text-xs">${Store.company.third_currency.symbol} ${totalThird.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : ''}
                     </div>
                 </div>
             </div>
@@ -880,7 +899,7 @@ const Controllers = {
                 });
             }
 
-            Store.addToCart(prod, qty, finalPrice);
+            Store.addToCart(prod, qty, finalPrice, prod.ubs_pricing_type);
 
             // Toast de confirmación
             Controllers.UI.showToast(prod.name, qty, finalPrice);
