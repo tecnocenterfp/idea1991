@@ -216,8 +216,8 @@ class UbsMegaPwaController(http.Controller):
         
         catalog = []
         for p in products:
-            # Precio base (fallback absoluto)
-            base_price = p.list_price or p.lst_price or 0.0
+            # Precio base (fallback absoluto y explícito para Odoo 17/18/19)
+            base_price = p.lst_price or p.product_tmpl_id.list_price or 0.0
             price_rules = []
             final_price = base_price
 
@@ -230,7 +230,8 @@ class UbsMegaPwaController(http.Controller):
                     if computed_price:
                         final_price = computed_price
                     else:
-                        _logger.warning("PWA: Pricelist %s returned 0 for product %s, using base_price", pricelist.name, p.name)
+                        _logger.warning("PWA Sync: Pricelist %s returned 0 for %s, using template list_price %s", 
+                                        pricelist.name, p.name, base_price)
                         final_price = base_price
                     
                     items = request.env['product.pricelist.item'].sudo().search([
@@ -249,7 +250,7 @@ class UbsMegaPwaController(http.Controller):
                             'price': rule_price
                         })
                 except Exception as e:
-                    _logger.error("PWA Price Error for %s: %s", p.name, str(e))
+                    _logger.error("PWA Price Computation Crash for %s: %s. Using list_price.", p.name, str(e))
                     final_price = base_price
             # Stock detallado por ubicación (reutilizando la lógica de POS)
             quants = request.env['stock.quant'].sudo().search([

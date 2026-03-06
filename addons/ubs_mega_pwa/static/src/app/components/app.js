@@ -168,7 +168,7 @@ const DBManager = {
  */
 const SyncManager = {
     isSyncing: false,
-    lastSyncKey: 'ubs_pwa_last_sync',
+    lastSyncKey: 'ubs_pwa_last_sync_v2',
 
     async syncCatalog(force = false) {
         if (this.isSyncing || !navigator.onLine) return;
