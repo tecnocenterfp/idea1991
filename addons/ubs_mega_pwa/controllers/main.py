@@ -222,22 +222,29 @@ class UbsMegaPwaController(http.Controller):
             final_price = base_price
 
             if pricelist:
-                final_price = pricelist.with_context(pricelist_id=pricelist.id)._get_product_price(p, 1)
-                items = request.env['product.pricelist.item'].sudo().search([
-                    ('pricelist_id', '=', pricelist.id),
-                    '|', '|',
-                    ('product_id', '=', p.id),
-                    ('product_tmpl_id', '=', p.product_tmpl_id.id),
-                    ('categ_id', '=', p.categ_id.id),
-                    ('min_quantity', '>', 0)
-                ], order='min_quantity asc')
-                
-                for item in items:
-                    price_rules.append({
-                        'min_qty': item.min_quantity,
-                        'price': pricelist.with_context(pricelist_id=pricelist.id)._get_product_price(p, item.min_quantity)
-                    })
-            
+                try:
+                    # In Odoo 17+, we need uom and date. We pass uom_id explicity if possible.
+                    uom_id = p.uom_id.id if p.uom_id else p.product_tmpl_id.uom_id.id
+                    final_price = pricelist._get_product_price(p, 1.0, uom_id=uom_id)
+                    
+                    items = request.env['product.pricelist.item'].sudo().search([
+                        ('pricelist_id', '=', pricelist.id),
+                        '|', '|',
+                        ('product_id', '=', p.id),
+                        ('product_tmpl_id', '=', p.product_tmpl_id.id),
+                        ('categ_id', '=', p.categ_id.id),
+                        ('min_quantity', '>', 0)
+                    ], order='min_quantity asc')
+                    
+                    for item in items:
+                        rule_price = pricelist._get_product_price(p, item.min_quantity, uom_id=uom_id)
+                        price_rules.append({
+                            'min_qty': item.min_quantity,
+                            'price': rule_price
+                        })
+                except Exception as e:
+                    _logger.error(f"Error computing price for {p.name}: {e}")
+                    final_price = base_price
             # Stock detallado por ubicación (reutilizando la lógica de POS)
             quants = request.env['stock.quant'].sudo().search([
                 ('product_id', '=', p.id),
