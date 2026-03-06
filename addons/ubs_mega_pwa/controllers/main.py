@@ -192,7 +192,7 @@ class UbsMegaPwaController(http.Controller):
     def get_catalog(self, company_id, partner_id=None, last_sync_date=None):
         company = request.env['res.company'].sudo().browse(company_id)
         
-        # 1. Obtener lista de precios
+        # 1. Obtener lista de precios (Nivelando con POS_Session)
         pricelist = False
         if partner_id:
             partner = request.env['res.partner'].sudo().browse(partner_id)
@@ -200,19 +200,29 @@ class UbsMegaPwaController(http.Controller):
                 pricelist = partner.property_product_pricelist
 
         if not pricelist:
+            # Buscar lista 'Nacional' como prioridad (Parity Logic)
+            pricelist = request.env['product.pricelist'].sudo().search([
+                ('name', 'ilike', 'nacional'),
+                ('company_id', 'in', [company.id, False])
+            ], limit=1)
+
+        if not pricelist:
             pos_config = request.env['pos.config'].sudo().search([('company_id', '=', company.id)], limit=1)
-            if pos_config:
+            if pos_config and pos_config.pricelist_id:
                 pricelist = pos_config.pricelist_id
 
         if not pricelist:
             pricelist = request.env['product.pricelist'].sudo().with_company(company).search([], limit=1)
 
+        print(f"!!! PWA Catalog Debug: Company {company.name} ({company.id}) using Pricelist {pricelist.name if pricelist else 'NONE'}")
+
         # 2. Obtener productos y stock
-        domain = [('sale_ok', '=', True), ('type', 'in', ['product', 'consu', 'storable'])]
+        domain = [('sale_ok', '=', True), ('available_in_pos', '=', True), ('type', 'in', ['product', 'consu', 'storable'])]
         if last_sync_date:
             domain.append(('write_date', '>', last_sync_date))
             
         products = request.env['product.product'].sudo().with_company(company).search(domain)
+        print(f"!!! PWA Catalog Debug: Found {len(products)} products to sync")
         
         catalog = []
         for p in products:
@@ -220,6 +230,8 @@ class UbsMegaPwaController(http.Controller):
             base_price = p.lst_price or p.product_tmpl_id.list_price or 0.0
             price_rules = []
             final_price = base_price
+
+            _logger.info("PWA Processing Product: %s | Base Price: %s", p.name, base_price)
 
             if pricelist:
                 try:
@@ -229,6 +241,7 @@ class UbsMegaPwaController(http.Controller):
                     
                     if computed_price:
                         final_price = computed_price
+                        _logger.info("PWA Computed Price (Pricelist %s): %s", pricelist.name, final_price)
                     else:
                         _logger.warning("PWA Sync: Pricelist %s returned 0 for %s, using template list_price %s", 
                                         pricelist.name, p.name, base_price)
