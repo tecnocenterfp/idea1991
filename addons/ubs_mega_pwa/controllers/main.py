@@ -189,7 +189,7 @@ class UbsMegaPwaController(http.Controller):
     # -------------------------------------------------------------------------
 
     @http.route('/mega_pwa/api/catalog', type='json', auth='public', methods=['POST'], csrf=False)
-    def get_catalog(self, company_id, partner_id=None):
+    def get_catalog(self, company_id, partner_id=None, last_sync_date=None):
         company = request.env['res.company'].sudo().browse(company_id)
         
         # 1. Obtener lista de precios
@@ -209,6 +209,9 @@ class UbsMegaPwaController(http.Controller):
 
         # 2. Obtener productos y stock
         domain = [('sale_ok', '=', True), ('type', 'in', ['product', 'consu', 'storable'])]
+        if last_sync_date:
+            domain.append(('write_date', '>', last_sync_date))
+            
         products = request.env['product.product'].sudo().with_company(company).search(domain)
         
         catalog = []
@@ -219,7 +222,7 @@ class UbsMegaPwaController(http.Controller):
             final_price = base_price
 
             if pricelist:
-                final_price = pricelist._get_product_price(p, 1)
+                final_price = pricelist.with_context(pricelist_id=pricelist.id)._get_product_price(p, 1)
                 items = request.env['product.pricelist.item'].sudo().search([
                     ('pricelist_id', '=', pricelist.id),
                     '|', '|',
@@ -232,10 +235,10 @@ class UbsMegaPwaController(http.Controller):
                 for item in items:
                     price_rules.append({
                         'min_qty': item.min_quantity,
-                        'price': pricelist._get_product_price(p, item.min_quantity)
+                        'price': pricelist.with_context(pricelist_id=pricelist.id)._get_product_price(p, item.min_quantity)
                     })
             
-            # Stock detallado por ubicacin (reutilizando la lgica de POS)
+            # Stock detallado por ubicación (reutilizando la lógica de POS)
             quants = request.env['stock.quant'].sudo().search([
                 ('product_id', '=', p.id),
                 ('location_id.usage', '=', 'internal'),
@@ -260,6 +263,7 @@ class UbsMegaPwaController(http.Controller):
                 'qty_available': p.qty_available,
                 'locations': locations,
                 'image_url': f'/web/image/product.product/{p.id}/image_128',
+                'write_date': p.write_date.strftime('%Y-%m-%d %H:%M:%S') if p.write_date else False,
             })
 
         return {'success': True, 'catalog': catalog}

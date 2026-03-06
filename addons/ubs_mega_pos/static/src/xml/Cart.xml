@@ -62,12 +62,12 @@
                             </p>
                             <t t-if="store.hasSecondary">
                                 <p class="text-xs font-bold text-gray-500 dark:text-gray-400">
-                                    <t t-esc="store.secSym"/> <t t-esc="(getProductPrice(product) * store.secRate).toFixed(2)"/>
+                                    <t t-esc="store.secSym"/> <t t-esc="getSecPrice(product).toFixed(2)"/>
                                 </p>
                             </t>
                             <t t-if="store.hasThird">
                                 <p class="text-xs font-bold text-gray-500 dark:text-gray-400">
-                                    <t t-esc="store.thirdSym"/> <t t-esc="(getProductPrice(product) * store.thirdRate).toFixed(2)"/>
+                                    <t t-esc="store.thirdSym"/> <t t-esc="getThirdPrice(product).toFixed(2)"/>
                                 </p>
                             </t>
                         </div>
@@ -186,12 +186,12 @@
                         </p>
                         <t t-if="store.hasSecondary">
                             <p class="text-xs text-gray-400">
-                                <t t-esc="formatSec(getLineTotalBase(line) * store.secRate)"/>
+                                <t t-esc="formatSec(getLineTotalSec(line))"/>
                             </p>
                         </t>
                         <t t-if="store.hasThird">
                             <p class="text-[10px] text-gray-400">
-                                <t t-esc="formatThird(getLineTotalBase(line) * store.thirdRate)"/>
+                                <t t-esc="formatThird(getLineTotalThird(line))"/>
                             </p>
                         </t>
                     </div>
@@ -235,26 +235,26 @@
             </div>
 
             <!-- Botones de acción -->
-            <div class="px-3 pb-3 space-y-2">
+            <div class="px-3 pb-4 space-y-3 flex flex-col">
                 <!-- Botón pagar -->
                 <button t-on-click="onPay"
                         t-att-disabled="!store.canValidateOrder"
-                        class="mp-btn mp-btn-success w-full text-base gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                        class="mp-btn mp-btn-success w-full text-base gap-2 disabled:opacity-40 disabled:cursor-not-allowed h-14">
                     <i class="fa fa-credit-card"/>
                     <span>Cobrar <t t-esc="formatBase(store.cartTotal)"/></span>
                 </button>
                 <!-- Acciones secundarias -->
-                <div class="flex gap-2">
-                    <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs gap-1.5 min-h-[40px]"
+                <div class="flex gap-2 w-full">
+                    <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs font-bold gap-1 min-h-[44px] px-0 rounded-xl"
                             t-on-click="() => state.showCouponModal = true">
                         <i class="fa fa-tag"/>Cupón
                     </button>
                     <!-- Botón del Portal PWA integrado nativamente -->
-                    <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs gap-1.5 min-h-[40px]"
+                    <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs font-bold gap-1 min-h-[44px] px-0 rounded-xl"
                             t-on-click="() => state.showPortalModal = true">
                         <i class="fa fa-mobile"/>Portal
                     </button>
-                    <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs gap-1.5 min-h-[40px]"
+                    <button class="mp-btn flex-1 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs font-bold gap-1 min-h-[44px] px-0 rounded-xl disabled:opacity-40"
                             t-on-click="() => state.showPointsModal = true"
                             t-att-disabled="!store.activeOrder.partnerId">
                         <i class="fa fa-gift"/>Puntos

@@ -87,6 +87,10 @@ const Store = {
 
 const API = {
     async call(endpoint, params = {}) {
+        if (!navigator.onLine && endpoint === 'catalog' && !params.partner_id) {
+            console.log("Offline mode: Skipping API call for base catalog");
+            return { success: true, offline: true };
+        }
         try {
             const resp = await fetch(`/mega_pwa/api/${endpoint}`, {
                 method: 'POST',
@@ -97,8 +101,106 @@ const API = {
             if (data.result && data.result.error) throw new Error(data.result.error);
             return data.result;
         } catch (err) {
-            alert("Error de conexión: " + err.message);
-            return null;
+            console.error("API Error:", err);
+            return { success: false, error: err.message, offline: !navigator.onLine };
+        }
+    }
+};
+
+/**
+ * Gestor de Base de Datos IndexedDB (Offline Storage)
+ */
+const DBManager = {
+    dbName: 'UBS_MegaPWA_DB',
+    version: 1,
+    db: null,
+
+    async init() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open(this.dbName, this.version);
+            request.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains('products')) {
+                    const store = db.createObjectStore('products', { keyPath: 'id' });
+                    store.createIndex('name', 'name', { unique: false });
+                    store.createIndex('barcode', 'barcode', { unique: false });
+                    store.createIndex('write_date', 'write_date', { unique: false });
+                }
+            };
+            request.onsuccess = (e) => {
+                this.db = e.target.result;
+                resolve(this.db);
+            };
+            request.onerror = (e) => reject(e.target.error);
+        });
+    },
+
+    async saveProducts(products) {
+        if (!this.db) await this.init();
+        return new Promise((resolve, reject) => {
+            const tx = this.db.transaction('products', 'readwrite');
+            const store = tx.objectStore('products');
+            products.forEach(p => store.put(p));
+            tx.oncomplete = () => resolve();
+            tx.onerror = (e) => reject(e.target.error);
+        });
+    },
+
+    async getAllProducts() {
+        if (!this.db) await this.init();
+        return new Promise((resolve, reject) => {
+            const tx = this.db.transaction('products', 'readonly');
+            const store = tx.objectStore('products');
+            const request = store.getAll();
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = (e) => reject(e.target.error);
+        });
+    }
+};
+
+/**
+ * Sincronizador de Datos (Delta Sync)
+ */
+const SyncManager = {
+    isSyncing: false,
+    lastSyncKey: 'ubs_pwa_last_sync',
+
+    async syncCatalog(force = false) {
+        if (this.isSyncing || !navigator.onLine) return;
+        this.isSyncing = true;
+        this.updateUI('Sincronizando...');
+
+        try {
+            const lastSync = force ? null : localStorage.getItem(this.lastSyncKey);
+            const res = await API.call('catalog', {
+                company_id: Store.company.id,
+                last_sync_date: lastSync
+            });
+
+            if (res && res.success && res.catalog) {
+                if (res.catalog.length > 0) {
+                    await DBManager.saveProducts(res.catalog);
+                    // Actualizar fecha de última sincronización al write_date más reciente recibido
+                    const newest = res.catalog.reduce((max, p) => p.write_date > max ? p.write_date : max, lastSync || '2000-01-01 00:00:00');
+                    localStorage.setItem(this.lastSyncKey, newest);
+                }
+                this.updateUI('Catálogo Actualizado', 'text-green-500');
+            } else {
+                this.updateUI('Error de Sincronización', 'text-red-500');
+            }
+        } catch (err) {
+            console.error("Sync Error:", err);
+            this.updateUI('Offline', 'text-orange-500');
+        } finally {
+            this.isSyncing = false;
+        }
+    },
+
+    updateUI(text, colorClass = 'text-gray-400') {
+        const el = document.getElementById('syncStatus');
+        if (el) {
+            el.innerText = text;
+            el.className = `text-[10px] font-bold uppercase tracking-wider ${colorClass}`;
         }
     }
 };
@@ -158,15 +260,18 @@ const Views = {
         const cartLen = Store.cart.length;
         return `
             <div class="fixed top-0 w-full glass z-50 px-4 py-3 flex justify-between items-center shadow-sm">
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-3 min-w-0">
                     ${showBack ? `<button onclick="Router.navigate('${backRoute}')" class="text-gray-600 p-2"><i class="fa-solid fa-arrow-left text-xl"></i></button>` : ''}
-                    <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-brand-500 w-48 truncate">${title}</h1>
+                    <div class="truncate">
+                        <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-brand-500 truncate">${title}</h1>
+                        <div id="syncStatus" class="text-[10px] font-bold text-gray-400 uppercase tracking-wider leading-none mt-0.5">Estado: Listo</div>
+                    </div>
                 </div>
-                <div class="flex items-center gap-4">
+                <div class="flex items-center gap-4 shrink-0">
                     <button onclick="Store.logout()" class="text-gray-600 p-2"><i class="fa-solid fa-right-from-bracket text-xl"></i></button>
                 </div>
             </div>
-            <div class="h-16 w-full"></div>
+            <div class="h-20 w-full"></div>
         `;
     },
 
@@ -300,7 +405,7 @@ Views.Customers = {
             return html;
         }
 
-        html += '<div class="space-y-3 pb-20">';
+        html += '<div class="space-y-3 pb-40">';
         customers.forEach(c => {
             const hasDeuda = c.deuda > 0;
             html += `
@@ -325,7 +430,7 @@ Views.Customers = {
     Form() {
         return `
             ${Views.Navbar('Nuevo Cliente', true, 'customers')}
-            <div class="p-4 slide-in pb-20">
+            <div class="p-4 slide-in pb-40">
                 <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">
                     <div>
                         <label class="block text-sm font-bold text-gray-700 mb-1">Nombre Completo *</label>
@@ -376,7 +481,7 @@ Views.Catalog = {
                      </div>`;
         }
 
-        html += '<div class="grid grid-cols-2 gap-3 pb-40" id="catalogGrid">';
+        html += '<div class="grid grid-cols-2 gap-3 pb-60" id="catalogGrid">';
         catalog.forEach(p => {
             html += `
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col product-card transition active:scale-95" data-name="${(p.name + ' ' + (p.default_code || '')).toLowerCase()}" onclick="Controllers.Catalog.viewDetail(${p.id})">
@@ -422,7 +527,7 @@ Views.Catalog = {
         if (!p) return Router.navigate('catalog');
 
         let html = Views.Navbar('Detalle del Producto', true, 'catalog');
-        html += `<div class="p-4 slide-in pb-40 space-y-4">`;
+        html += `<div class="p-4 slide-in pb-60 space-y-4">`;
 
         // Header
         html += `
@@ -530,7 +635,7 @@ Views.Catalog = {
 Views.Cart = {
     List(cartItems) {
         let html = Views.Navbar('Cesta de Preventa');
-        html += '<div class="p-4 slide-in pb-48">';
+        html += '<div class="p-4 slide-in pb-60">';
 
         if (cartItems.length === 0) {
             html += `
@@ -720,14 +825,28 @@ const Controllers = {
     },
     Catalog: {
         async init() {
-            const payload = { company_id: Store.company.id };
-            if (Store.selectedCustomer) payload.partner_id = Store.selectedCustomer.id;
+            // 1. Cargar desde DB Local primero (Instantáneo)
+            let products = await DBManager.getAllProducts();
 
-            const res = await API.call('catalog', payload);
-            if (res && res.success) {
-                Store._lastCatalog = res.catalog; // cache for filtering
-                document.getElementById('catalog-container').innerHTML = Views.Catalog.List(res.catalog);
+            // 2. Si no hay nada, o para actualizar en segundo plano
+            if (products.length === 0) {
+                const container = document.getElementById('catalog-container');
+                if (container) container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center p-20 text-gray-400">
+                        <i class="fa-solid fa-cloud-download fa-bounce text-4xl mb-4"></i>
+                        <p>Descargando catálogo inicial...</p>
+                    </div>
+                `;
+                await SyncManager.syncCatalog(true);
+                products = await DBManager.getAllProducts();
+            } else {
+                // Sincronizar delta en background
+                SyncManager.syncCatalog();
             }
+
+            Store._lastCatalog = products;
+            const container = document.getElementById('catalog-container');
+            if (container) container.innerHTML = Views.Catalog.List(products);
         },
         filterLocal(event) {
             const term = event.target.value.toLowerCase();

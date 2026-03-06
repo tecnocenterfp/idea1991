@@ -109,7 +109,7 @@
             </nav>
 
             <!-- ÁREA PRINCIPAL -->
-            <div class="flex flex-1 overflow-hidden gap-0 min-h-0">
+            <div class="flex flex-1 overflow-hidden gap-0 min-h-0 pb-16 lg:pb-0">
                 <!-- CATÁLOGO (desktop: 66%, mobile: tab completo) -->
                 <div t-attf-class="flex-1 overflow-hidden flex flex-col min-h-0
                     #{store.ui.mobileTab !== 'catalog' ? 'hidden lg:flex' : 'flex'}">
@@ -253,10 +253,14 @@
                 <div class="text-4xl mb-2">🔐</div>
                 <h2 class="text-lg font-black text-gray-900 dark:text-white" t-esc="props.title || 'Ingrese la clave'"/>
             </div>
-            <!-- Dots -->
-            <div class="bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 text-center text-3xl tracking-widest font-black text-indigo-600 dark:text-indigo-400 mb-2 min-h-[64px] flex items-center justify-end">
-                <t t-if="dots" t-esc="dots"/>
-                <span t-else="" class="text-gray-300">_ _ _ _ _</span>
+            <!-- Input Password Real -->
+            <div class="mb-2">
+                <input type="password" 
+                       t-model="state.input"
+                       placeholder="********"
+                       class="w-full bg-gray-50 dark:bg-gray-800 rounded-2xl p-4 text-center text-2xl tracking-widest font-black text-indigo-600 dark:text-indigo-400 border border-gray-200 dark:border-gray-700 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500"
+                       t-ref="passwordInput"
+                       autocomplete="off"/>
             </div>
             <t t-if="state.error">
                 <div class="text-center text-rose-600 text-sm font-bold mb-2 animate-bounce" t-esc="state.error"/>

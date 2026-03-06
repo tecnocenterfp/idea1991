@@ -2,7 +2,7 @@
 // Sin @odoo-module — script global.
 (function () {
     'use strict';
-    const { Component, useState } = owl;
+    const { Component, useState, useEffect } = owl;
     const store = () => window.MegaPos.posStore;
     const fc = (a, s) => window.MegaPos.formatCurrency(a, s);
 
@@ -78,6 +78,37 @@
             return price;
         }
 
+        isNacionalPrice(product) {
+            const pricelist = this.store.activePricelist;
+            let isNacional = false;
+
+            // Check if active pricelist is Nacional
+            if (pricelist && pricelist.name) {
+                if (pricelist.name.toLowerCase().includes('nacional')) {
+                    isNacional = true;
+                }
+            }
+            // Or if the backend pre-calculation flagged it as Nacional
+            if (product.is_nacional_price) {
+                isNacional = true;
+            }
+            return isNacional;
+        }
+
+        getSecPrice(product) {
+            const basePrice = this.getProductPrice(product);
+            if (this.isNacionalPrice(product)) {
+                return basePrice; // 1:1 ratio for Nacional base/sec currencies
+            }
+            return basePrice * this.store.secRate;
+        }
+
+        getThirdPrice(product) {
+            const basePrice = this.getProductPrice(product);
+            // Third currency (Bs) always applies the exchange rate
+            return basePrice * this.store.thirdRate;
+        }
+
         getImageUrl(product) {
             if (!product.id) return '/web/static/img/placeholder.png';
             return `/web/image/product.product/${product.id}/image_128`;
@@ -107,6 +138,8 @@
         formatThird(a) { return fc(a, this.store.thirdSym); }
         formatCurrency(a, s) { return fc(a, s); }
         getLineTotalBase(line) { return line.unitPrice * line.qty * (1 - line.discount / 100); }
+        getLineTotalSec(line) { return this.getLineTotalBase(line) * (line.isNacional ? 1 : this.store.secRate); }
+        getLineTotalThird(line) { return this.getLineTotalBase(line) * this.store.thirdRate; }
 
         onLineClick(line) { this.store.ui.selectedLineId = line.id; this.store.ui.lineEditModal = line; }
         onRemoveLine(lineId) {
@@ -133,42 +166,88 @@
         static template = 'ubs_mega_pos.ProductConfigModal';
         static props = ['product', 'onClose'];
         setup() {
-            this.store = window.MegaPos.posStore;
-            this.state = useState({ qty: 1, loading: true, info: null, error: null, relatedPanel: null, priceCurrency: 'base' });
+            this.store = useState(store());
+            this.state = useState({
+                qty: 1,
+                loading: true,
+                info: null,
+                error: null,
+                relatedPanel: null,
+                priceCurrency: 'base',
+                pricelistId: this.store.activeOrder ? this.store.activeOrder.pricelistId : null
+            });
 
-            owl.onWillStart(async () => {
+            const fetchInfo = async () => {
+                this.state.loading = true;
                 try {
+                    console.log("[PriceDebug] Calling ubs_get_product_info for product:", this.props.product.id, "Qty:", this.state.qty, "PL:", this.state.pricelistId);
                     const res = await window.MegaPos.rpc('pos.session', 'ubs_get_product_info', [this.store._sessionId], {
-                        product_id: this.props.product.id
+                        product_id: this.props.product.id,
+                        pricelist_id: this.state.pricelistId,
+                        qty: parseFloat(this.state.qty) || 1.0
                     });
+                    console.log("[PriceDebug] RPC Response received:", JSON.stringify(res));
                     if (res) {
-                        // Compatibilidad con backend antiguo (antes del módulo actualizado)
-                        // y nuevo formato: optional_products, accessories (real), alternates
-                        console.log('[ProductConfigModal] RPC response:', res);
                         res.optional_products = res.optional_products || [];
                         res.accessories = res.accessories || [];
                         res.alternates = res.alternates || [];
                         res.options = res.options || [];
                         this.state.info = res;
+
+                        // ALERTA DE DIAGNOSTICO: Mostrar precio recibido
+                        if (res.prices_summary && res.prices_summary.base) {
+                            console.log("[PriceDebug] Price for UI:", res.prices_summary.base.price);
+                        }
                     }
                 } catch (e) {
+                    console.error("[PriceDebug] RPC Error:", e);
                     this.state.error = 'Error consultando info: ' + e.message;
                 } finally {
                     this.state.loading = false;
                 }
-            });
+            };
+
+            owl.onWillStart(fetchInfo);
+
+            useEffect(
+                () => {
+                    const timer = setTimeout(() => {
+                        fetchInfo();
+                    }, 500);
+                    return () => clearTimeout(timer);
+                },
+                () => [this.state.qty, this.state.pricelistId]
+            );
         }
+
+        onQtyChange(ev) {
+            this.state.qty = ev.target.value;
+        }
+
+        setPriceCurrency(currency) {
+            this.state.priceCurrency = currency;
+        }
+
         confirm() {
             const q = parseFloat(this.state.qty);
             if (isNaN(q) || q <= 0) {
-                this.store.showNotification('Cantidad inválida', 'error'); return;
+                this.store.showNotification('Cantidad inválida', 'error');
+                return;
             }
-            this.store.addToCart(this.props.product, q);
+
+            // Si tenemos el precio calculado por el servidor, lo forzamos al agregar al carrito
+            let priceOverride = null;
+            if (this.state.info && this.state.info.prices_summary && this.state.info.prices_summary.base) {
+                priceOverride = this.state.info.prices_summary.base.price;
+                console.log("[PriceDebug] Adding to cart with price override:", priceOverride);
+            }
+
+            this.store.addToCart(this.props.product, q, priceOverride);
             this.props.onClose();
         }
+
         /** Agrega un accesorio al carrito con qty=1 sin cerrar el modal */
-        addToCart(acc) {
-            // Buscar el product object real en el store para que tenga precios, impuestos, etc.
+        addAccessory(acc) {
             const accProduct = this.store.products.find(p => p.id === acc.id);
             if (accProduct) {
                 this.store.addToCart(accProduct, 1);
@@ -177,6 +256,7 @@
                 this.store.showNotification(`Producto no disponible en el POS`, 'warning');
             }
         }
+
         /** Cambia el producto principal por el alterno y cierra el modal */
         switchProduct(alt) {
             const altProduct = this.store.products.find(p => p.id === alt.id);
@@ -188,20 +268,24 @@
                 this.props.onClose();
             }
         }
+
         /** Abre el sheet con la lista de productos relacionados del tipo dado */
         openRelated(type) {
             this.state.relatedPanel = type;
         }
-        /** Cierra el sheet de productos relacionados */
-        closeRelated() {
-            this.state.relatedPanel = null;
+
+        /** Selecciona una lista de precios y cantidad desde el listado */
+        selectTier(pl, rule) {
+            this.state.qty = String(rule.min_quantity || 1);
+            this.state.pricelistId = pl.id;
         }
-        openStockConsultation() {
+
+        onStockConsultationClick() {
             this.store.ui.searchQuery = ''; // Limpiar barra
-            this.props.onClose(); // Cierra The Modal Actual
+            this.props.onClose(); // Cierra el modal actual
             this.store.ui.stockModalOpen = true; // Abre Modal de Stock
 
-            // Retraso asíncrono robusto para dar tiempo al montaje del DOM
+            // Retraso asíncrono para dar tiempo al montaje del DOM
             setTimeout(() => {
                 const stockModalInput = document.querySelector('input[placeholder="Buscar producto o código de barras…"]');
                 if (stockModalInput) {

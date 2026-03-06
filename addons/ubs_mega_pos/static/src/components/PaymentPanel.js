@@ -126,14 +126,19 @@
                 this.store.showNotification('El monto pagado es insuficiente', 'warning');
                 return;
             }
+
+            // Capturar las tasas implícitas del carrito antes de que validateAndSubmit lo vacíe
+            const impliedSecRate = this.store.cartTotal > 0 ? this.store.cartTotalSec / this.store.cartTotal : (this.store.secRate || 1);
+            const impliedThirdRate = this.store.cartTotal > 0 ? this.store.cartTotalThird / this.store.cartTotal : (this.store.thirdRate || 1);
+
             this.state.loading = true;
             const result = await this.store.validateAndSubmit();
             this.state.loading = false;
             if (result) {
                 this.state.showChange = result.change > 0;
                 this.state.changeAmount = result.change;
-                this.state.changeAmountSec = result.change * (this.store.secRate || 1);
-                this.state.changeAmountThird = result.change * (this.store.thirdRate || 1);
+                this.state.changeAmountSec = result.change * impliedSecRate;
+                this.state.changeAmountThird = result.change * impliedThirdRate;
                 if (!result.change) {
                     this.store.ui.paymentPanelOpen = false;
                 }

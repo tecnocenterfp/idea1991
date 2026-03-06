@@ -69,21 +69,75 @@
         get cartTotal() {
             return this.config.iface_tax_included === 'total' ? this.cartSubtotal : this.cartSubtotal + this.amountTax;
         },
-        get cartTotalSec() { return toSecondary(this.cartTotal, this.secRate); },
-        get cartTotalThird() { return toSecondary(this.cartTotal, this.thirdRate); },
+        get cartTotalSec() {
+            let total = 0;
+            const included = this.config.iface_tax_included === 'total';
+            for (const line of this.cartLines) {
+                const sr = line.isNacional ? 1 : this.secRate;
+                const baseLine = line.unitPrice * line.qty * (1 - line.discount / 100);
+                let lineTax = 0;
+                for (const tId of (line.taxIds || [])) {
+                    const tax = this.taxes.find(t => t.id === tId);
+                    if (!tax || tax.amount_type !== 'percent') continue;
+                    lineTax += included ? (baseLine - baseLine / (1 + tax.amount / 100)) : (baseLine * tax.amount / 100);
+                }
+                const lineTotal = included ? baseLine : baseLine + lineTax;
+                total += toSecondary(lineTotal, sr);
+            }
+            return total;
+        },
+        get cartTotalThird() {
+            let total = 0;
+            const included = this.config.iface_tax_included === 'total';
+            for (const line of this.cartLines) {
+                const tr = this.thirdRate;
+                const baseLine = line.unitPrice * line.qty * (1 - line.discount / 100);
+                let lineTax = 0;
+                for (const tId of (line.taxIds || [])) {
+                    const tax = this.taxes.find(t => t.id === tId);
+                    if (!tax || tax.amount_type !== 'percent') continue;
+                    lineTax += included ? (baseLine - baseLine / (1 + tax.amount / 100)) : (baseLine * tax.amount / 100);
+                }
+                const lineTotal = included ? baseLine : baseLine + lineTax;
+                total += toSecondary(lineTotal, tr);
+            }
+            return total;
+        },
         get amountPaid() {
-            const secRate = this.secRate || 1;
-            const thirdRate = this.thirdRate || 1;
+            const impliedSecRate = this.cartTotal > 0 ? this.cartTotalSec / this.cartTotal : (this.secRate || 1);
+            const impliedThirdRate = this.cartTotal > 0 ? this.cartTotalThird / this.cartTotal : (this.thirdRate || 1);
             return (this.activeOrder?.payments || []).reduce((s, p) => {
-                if (p.isSecondary) return s + p.amount / secRate;
-                if (p.isThird) return s + p.amount / thirdRate;
+                if (p.isSecondary) return s + p.amount / impliedSecRate;
+                if (p.isThird) return s + p.amount / impliedThirdRate;
                 return s + p.amount;
             }, 0);
         },
         get remainingDue() { return Math.max(0, this.cartTotal - this.amountPaid); },
-        get remainingDueSec() { return toSecondary(this.remainingDue, this.secRate); },
-        get remainingDueThird() { return toSecondary(this.remainingDue, this.thirdRate); },
+        get remainingDueSec() {
+            const impliedSecRate = this.cartTotal > 0 ? this.cartTotalSec / this.cartTotal : (this.secRate || 1);
+            return toSecondary(this.remainingDue, impliedSecRate);
+        },
+        get remainingDueThird() {
+            const impliedThirdRate = this.cartTotal > 0 ? this.cartTotalThird / this.cartTotal : (this.thirdRate || 1);
+            return toSecondary(this.remainingDue, impliedThirdRate);
+        },
         get change() { return Math.max(0, this.amountPaid - this.cartTotal); },
+        get amountPaidSec() {
+            const impliedSecRate = this.cartTotal > 0 ? this.cartTotalSec / this.cartTotal : (this.secRate || 1);
+            return toSecondary(this.amountPaid, impliedSecRate);
+        },
+        get amountPaidThird() {
+            const impliedThirdRate = this.cartTotal > 0 ? this.cartTotalThird / this.cartTotal : (this.thirdRate || 1);
+            return toSecondary(this.amountPaid, impliedThirdRate);
+        },
+        get changeSec() {
+            const impliedSecRate = this.cartTotal > 0 ? this.cartTotalSec / this.cartTotal : (this.secRate || 1);
+            return toSecondary(this.change, impliedSecRate);
+        },
+        get changeThird() {
+            const impliedThirdRate = this.cartTotal > 0 ? this.cartTotalThird / this.cartTotal : (this.thirdRate || 1);
+            return toSecondary(this.change, impliedThirdRate);
+        },
         get canValidateOrder() { return this.cartLines.length > 0; },
         get filteredProducts() {
             const q = (this.ui.searchQuery || '').toLowerCase().trim();
@@ -168,6 +222,9 @@
                 existing.unitPrice = this._calcPrice(product, existing.qty, this.activeOrder.pricelistId);
             } else {
                 const price = priceOverride !== null ? priceOverride : this._calcPrice(product, qty, this.activeOrder.pricelistId);
+                const pl = this.pricelists.find(p => p.id === this.activeOrder.pricelistId);
+                const isNacional = Boolean(product.is_nacional_price || (pl && (pl.name || '').toLowerCase().includes('nacional')));
+
                 this.activeOrder.lines.push({
                     id: makeLineId(),
                     productId: product.id,
@@ -177,7 +234,8 @@
                     discount: 0,
                     taxIds: product.taxes_id || [],
                     note: '',
-                    priceManuallySet: priceOverride !== null
+                    priceManuallySet: priceOverride !== null,
+                    isNacional: isNacional
                 });
             }
             this.ui.selectedLineId = this.activeOrder.lines.at(-1).id;

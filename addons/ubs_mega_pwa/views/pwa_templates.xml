@@ -15,6 +15,14 @@
             <link rel="apple-touch-icon" href="/ubs_mega_pwa/static/description/icon.png"/>
             
             <!-- Tailwind CSS Local (Evita advertencias de producción y problemas de CORS en PWA) -->
+            <script>
+                // Silenciar advertencia de Tailwind CDN en consola
+                const originalWarn = console.warn;
+                console.warn = function(...args) {
+                    if (args[0] &amp;&amp; args[0].includes('cdn.tailwindcss.com')) return;
+                    originalWarn.apply(console, args);
+                };
+            </script>
             <script src="/ubs_mega_pwa/static/lib/tailwind.js"></script>
             <script>
                 tailwind.config = {

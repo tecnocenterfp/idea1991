@@ -51,44 +51,52 @@ export class PasswordModal extends Component {
         onSuccess: { type: Function },
     };
     setup() {
+        this.passwordInput = owl.useRef("passwordInput");
         this.state = useState({ input: '', error: '' });
         this.onKeydown = this.onKeydown.bind(this);
         onMounted(() => {
-            console.log("PasswordModal mounted, adding keydown listener");
+            if (this.passwordInput && this.passwordInput.el) {
+                this.passwordInput.el.focus();
+            }
             window.addEventListener('keydown', this.onKeydown);
         });
         onWillUnmount(() => {
-            console.log("PasswordModal unmounting, removing keydown listener");
             window.removeEventListener('keydown', this.onKeydown);
         });
     }
+
+    // Solo manejamos teclas de control globales (Enter y Esc)
+    // El texto normal ya es manejado nativamente por el <input>
     onKeydown(e) {
-        console.log("Key pressed in PasswordModal:", e.key);
         if (e.key === 'Escape') {
             if (this.props.onClose) this.props.onClose();
         } else if (e.key === 'Enter') {
             this.confirm();
-        } else if (e.key === 'Backspace') {
-            this.onKey('⌫');
-        } else if (/^[0-9]$/.test(e.key)) {
-            this.onKey(e.key);
         }
     }
 
+    // Funciones para el Numpad en pantalla (dispositivos táctiles)
     onKey(k) {
         if (k === '⌫') { this.state.input = this.state.input.slice(0, -1); return; }
         if (k === 'C') { this.state.input = ''; return; }
         this.state.input += k;
+        if (this.passwordInput && this.passwordInput.el) {
+            this.passwordInput.el.focus(); // Retener foco
+        }
     }
+
     confirm() {
         if (this.state.input === this.props.expected) {
             this.props.onSuccess();
         } else {
             this.state.error = 'Contraseña incorrecta';
-            setTimeout(() => { this.state.error = ''; this.state.input = ''; }, 1500);
+            this.state.input = ''; // Limpiar campo
+            if (this.passwordInput && this.passwordInput.el) {
+                this.passwordInput.el.focus();
+            }
+            setTimeout(() => { this.state.error = ''; }, 1500);
         }
     }
-    get dots() { return '●'.repeat(this.state.input.length); }
 }
 
 /** Modal genérico de confirmación */

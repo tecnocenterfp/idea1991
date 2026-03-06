@@ -32,7 +32,8 @@ class PosConfig(models.Model):
                         1.0,
                         config.secondary_currency_id,
                         config.company_id or self.env.company,
-                        today
+                        today,
+                        round=False
                     )
                 except Exception:
                     config.secondary_currency_rate = 1.0

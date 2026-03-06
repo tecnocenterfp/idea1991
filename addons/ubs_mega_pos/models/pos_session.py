@@ -59,6 +59,41 @@ class PosSession(models.Model):
             'write_date', 'description_sale', 'barcode',
             'qty_available', 'type', 'product_tmpl_id',
         ])
+        
+        # PRE-CALCULATION FOR GRID: Fix 0.00 prices by checking pricelists
+        all_pls = self.env['product.pricelist'].sudo().search([('company_id', 'in', [company.id, False])])
+        nacional_pls = all_pls.filtered(lambda p: 'nacional' in (p.name or '').lower())
+        
+        nacional_product_ids = set()
+        nacional_tmpl_ids = set()
+        if nacional_pls:
+            nitems = self.env['product.pricelist.item'].sudo().search([('pricelist_id', 'in', nacional_pls.ids)])
+            for it in nitems:
+                if it.product_id:
+                    nacional_product_ids.add(it.product_id.id)
+                elif it.product_tmpl_id:
+                    nacional_tmpl_ids.add(it.product_tmpl_id.id)
+
+        sorted_pls = sorted(all_pls, key=lambda p: 'nacional' not in (p.name or '').lower())
+        
+        product_dict = {p.id: p for p in product_objs}
+        for p_data in products:
+            p_data['is_nacional_price'] = (
+                p_data.get('id') in nacional_product_ids or 
+                (p_data.get('product_tmpl_id') and p_data['product_tmpl_id'][0] in nacional_tmpl_ids)
+            )
+            
+            if p_data.get('lst_price', 0) <= 0:
+                p_obj = product_dict.get(p_data['id'])
+                if p_obj:
+                    # Search for any valid price, prioritizing Nacional
+                    for pl in sorted_pls:
+                        f_price = pl.with_context(pricelist_id=pl.id)._get_product_price(p_obj, 1.0)
+                        if f_price > 0:
+                            p_data['lst_price'] = f_price
+                            if 'nacional' in (pl.name or '').lower():
+                                p_data['is_nacional_price'] = True
+                            break
 
         # --- Métodos de pago ---
         payment_methods = []
@@ -517,7 +552,7 @@ class PosSession(models.Model):
             return {'success': True}
         return {'error': 'No se pudo eliminar el pedido.'}
 
-    def ubs_get_product_info(self, product_id):
+    def ubs_get_product_info(self, product_id, pricelist_id=None, qty=1.0):
         """Retorna información completa del producto: stock, precios 3 monedas, accesorios, alternos y opciones."""
         self.ensure_one()
         product = self.env['product.product'].sudo().browse(product_id)
@@ -531,16 +566,140 @@ class PosSession(models.Model):
         base_currency    = config.currency_id or company.currency_id
         sec_currency     = config.secondary_currency_id
         third_currency   = config.third_currency_id
-        sec_rate         = config.secondary_currency_rate or 1.0
-        third_rate       = config.third_currency_rate or 1.0
+        
+        _logger.info("[PriceDebug] product=%s, pricelist_id=%s, qty=%s", product_id, pricelist_id, qty)
+        
+        # Establish active pricelist
+        active_pricelist = False
+        if pricelist_id:
+            active_pricelist = self.env['product.pricelist'].sudo().browse(pricelist_id)
+        
+        # Eager override for inherently Nacional products when the current pricelist is NOT Nacional
+        is_current_pl_nacional = active_pricelist and 'nacional' in (active_pricelist.name or '').lower()
+        
+        if not is_current_pl_nacional:
+            nacional_pls = self.env['product.pricelist'].sudo().search([
+                ('name', 'ilike', 'nacional'), 
+                ('company_id', 'in', [company.id, False])
+            ])
+            if nacional_pls:
+                n_rules = self.env['product.pricelist.item'].sudo().search([
+                    ('pricelist_id', 'in', nacional_pls.ids),
+                    '|',
+                    ('product_id', '=', product.id),
+                    ('product_tmpl_id', '=', product.product_tmpl_id.id)
+                ], limit=1)
+                if n_rules:
+                    active_pricelist = n_rules[0].pricelist_id
+                    _logger.info("[PriceDebug] Override: Forced inherently Nacional product to %s", active_pricelist.name)
 
-        base_price = product.lst_price
+        if not active_pricelist or not active_pricelist.exists():
+            active_pricelist = config.pricelist_id
+        
+        if not active_pricelist or not active_pricelist.exists():
+            if config.available_pricelist_ids:
+                active_pricelist = config.available_pricelist_ids[0]
+            else:
+                active_pricelist = self.env['product.pricelist'].sudo().search([('company_id', 'in', [company.id, False])], limit=1)
+
+        _logger.info("[PriceDebug] STEP 1: Using initial PL: %s (ID: %s)", active_pricelist.name, active_pricelist.id)
+        
+        # Calculate base price
+        base_price = active_pricelist.with_context(pricelist_id=active_pricelist.id)._get_product_price(product, qty or 1.0)
+        _logger.info("[PriceDebug] STEP 2: Initial price from %s: %s", active_pricelist.name, base_price)
+        
+        # Fallback logic: Search ALL pricelists if price is zero
+        fallback_occurred = False
+        if base_price <= 0.0:
+            _logger.info("[PriceDebug] STEP 3: Price is 0.0, searching for fallback in ALL company pricelists...")
+            # Search all pricelists for this company, prioritizing "Nacional"
+            all_pls = self.env['product.pricelist'].sudo().search([('company_id', 'in', [company.id, False])])
+            sorted_pls = sorted(all_pls, key=lambda p: 'nacional' not in (p.name or '').lower())
+            
+            for other_pl in sorted_pls:
+                if other_pl.id == active_pricelist.id:
+                    continue
+                f_price = other_pl.with_context(pricelist_id=other_pl.id)._get_product_price(product, qty or 1.0)
+                if f_price > 0.0:
+                    base_price = f_price
+                    active_pricelist = other_pl
+                    fallback_occurred = True
+                    _logger.info("[PriceDebug] STEP 3.1: Found fallback price %s in %s", base_price, other_pl.name)
+                    break
+        
+        # Last resort fallback: Product's own list_price (Standard Price)
+        if base_price <= 0.0:
+            base_price = product.list_price
+            _logger.info("[PriceDebug] STEP 4: No pricelist rules found, using product.list_price: %s", base_price)
+            # If we use list_price, we assume it's in company currency
+            fallback_occurred = True 
+
+        # Final check for Nacional normalization
+        is_nacional = False
+        nacional_pls = self.env['product.pricelist'].sudo().search([
+            ('name', 'ilike', 'nacional'), 
+            ('company_id', 'in', [company.id, False])
+        ])
+        if nacional_pls:
+            n_rules = self.env['product.pricelist.item'].sudo().search([
+                ('pricelist_id', 'in', nacional_pls.ids),
+                '|',
+                ('product_id', '=', product.id),
+                ('product_tmpl_id', '=', product.product_tmpl_id.id)
+            ], limit=1)
+            if n_rules:
+                is_nacional = True
+
+        if not is_nacional and 'nacional' in (active_pricelist.name or '').lower():
+            is_nacional = True
+
+        if is_nacional:
+            fallback_occurred = True
+            _logger.info("[PriceDebug] STEP 5: Pricelist %s or Product inherently Nacional. Will normalize currencies.", active_pricelist.name)
+
+        pl_currency = active_pricelist.currency_id
+        _logger.info("[PriceDebug] STEP 6: Final state for conversion -> Price: %s, PL_Curr: %s, Fallback/Nac: %s", base_price, pl_currency.name, fallback_occurred)
+        
+        def _convert_price(amount, to_curr):
+            if not to_curr or amount <= 0: return 0.0
+            
+            # For Nacional or Fallback, we treat the source as being in the POS base currency (USD usually)
+            # This is because Nacional pricelist rules are often defined in USD terms despite a dummy $T currency
+            source_curr = base_currency if fallback_occurred else pl_currency
+            
+            _logger.info("[PriceDebug] CONVERT START: %s %s -> %s (Target PL: %s)", amount, source_curr.name, to_curr.name, active_pricelist.name)
+            
+            bypass_nacional = False
+            if is_nacional:
+                # User specifically requested: Nacional is 1:1 with REF (base) and $ (secondary),
+                # but Bs (third) MUST be calculated normally.
+                if to_curr.id == base_currency.id or (sec_currency and to_curr.id == sec_currency.id):
+                    bypass_nacional = True
+            
+            if source_curr.id == to_curr.id or bypass_nacional:
+                _logger.info("[PriceDebug] CONVERT bypass (SAME or NACIONAL base/sec): returning %s", amount)
+                return amount
+                
+            try:
+                res = source_curr.with_context(pricelist_id=active_pricelist.id)._convert(
+                    amount, to_curr, company, fields.Date.today()
+                )
+                _logger.info("[PriceDebug] CONVERT RESULT: %s %s -> %s = %s", amount, source_curr.name, to_curr.name, res)
+                return res
+            except Exception as e:
+                _logger.warning("[PriceDebug] CONVERT FAILED: %s -> %s: %s", source_curr.name, to_curr.name, e)
+                # Fail-safe: if converting TO base_currency fails, return raw amount
+                if to_curr.id == base_currency.id:
+                    return amount
+                return 0.0
 
         prices_summary = {
-            'base':  {'sym': base_currency.symbol,  'price': base_price},
-            'sec':   {'sym': sec_currency.symbol,   'price': round(base_price * sec_rate, 2)} if sec_currency else None,
-            'third': {'sym': third_currency.symbol, 'price': round(base_price * third_rate, 2)} if third_currency else None,
+            'base':  {'sym': base_currency.symbol,  'price': round(_convert_price(base_price, base_currency), 2)},
+            'sec':   {'sym': sec_currency.symbol,   'price': round(_convert_price(base_price, sec_currency), 2)} if sec_currency else {'sym': '?', 'price': 0},
+            'third': {'sym': third_currency.symbol, 'price': round(_convert_price(base_price, third_currency), 2)} if third_currency else {'sym': '?', 'price': 0},
         }
+        _logger.info("[PriceDebug] STEP 7: FINAL prices_summary: %s", prices_summary)
+        _logger.info("[PriceDebug] FINAL return prices_summary: %s", prices_summary)
 
         # ── STOCK MULTI-EMPRESA ───────────────────────────────────────────────
         stock_info = []
@@ -585,7 +744,7 @@ class PosSession(models.Model):
                 'rules': [],
             }
             try:
-                bp = pl._get_product_price(product, 1.0, False)
+                bp = pl._get_product_price(product, 1.0)
                 if bp:
                     pl_dict[pl.id]['base_price'] = bp
             except Exception:
@@ -610,7 +769,8 @@ class PosSession(models.Model):
                 rule_data['desc'] = f"-{item.percent_price}%"
             elif item.compute_price == 'formula':
                 try:
-                    price_val = item.pricelist_id._get_product_price(product, item.min_quantity or 1.0, False)
+                    # Pass pricelist_id in context for currency conversion formula bypass
+                    price_val = item.pricelist_id.with_context(pricelist_id=item.pricelist_id.id)._get_product_price(product, item.min_quantity or 1.0)
                 except Exception:
                     price_val = 0.0
                 rule_data['desc'] = "Fórmula"
@@ -618,7 +778,9 @@ class PosSession(models.Model):
             pl_dict[item.pricelist_id.id]['rules'].append(rule_data)
 
         for pl_id, data in pl_dict.items():
-            if data.get('base_price') or data.get('rules'):
+            # Only show pricelist if it has explicit rules found in the search above
+            # This prevents showing "Importado" if the product only has rules in "Nacional"
+            if data.get('rules'):
                 price_info.append(data)
 
         # ── HELPER para productos relacionados ────────────────────────────────

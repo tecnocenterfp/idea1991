@@ -128,7 +128,7 @@ class PosConfig(models.Model):
             if config.secondary_currency_id and config.currency_id:
                 try:
                     config.secondary_currency_rate = config.currency_id._convert(
-                        1.0, config.secondary_currency_id, company, today
+                        1.0, config.secondary_currency_id, company, today, round=False
                     )
                 except Exception:
                     config.secondary_currency_rate = 1.0
@@ -139,7 +139,7 @@ class PosConfig(models.Model):
             if config.third_currency_id and config.currency_id:
                 try:
                     config.third_currency_rate = config.currency_id._convert(
-                        1.0, config.third_currency_id, company, today
+                        1.0, config.third_currency_id, company, today, round=False
                     )
                 except Exception:
                     config.third_currency_rate = 1.0

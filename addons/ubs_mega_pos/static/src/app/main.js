@@ -4,10 +4,11 @@
     const { App, whenReady } = owl;
 
     async function loadOwlTemplates() {
+        const v = Date.now();
         const files = [
-            '/ubs_mega_pos/static/src/xml/PosInterface.xml',
-            '/ubs_mega_pos/static/src/xml/Cart.xml',
-            '/ubs_mega_pos/static/src/xml/Components.xml'
+            `/ubs_mega_pos/static/src/xml/PosInterface.xml?v=${v}`,
+            `/ubs_mega_pos/static/src/xml/Cart.xml?v=${v}`,
+            `/ubs_mega_pos/static/src/xml/Components.xml?v=${v}`
         ];
         try {
             const results = await Promise.all(files.map(async f => {
