@@ -214,15 +214,16 @@ class UbsMegaPwaController(http.Controller):
         if not pricelist:
             pricelist = request.env['product.pricelist'].sudo().with_company(company).search([], limit=1)
 
-        print(f"!!! PWA Catalog Debug: Company {company.name} ({company.id}) using Pricelist {pricelist.name if pricelist else 'NONE'}")
+        _logger.error("!!! PWA DEBUG !!! Company: %s | Pricelist: %s", company.name, pricelist.name if pricelist else 'NOT FOUND')
 
         # 2. Obtener productos y stock
         domain = [('sale_ok', '=', True), ('available_in_pos', '=', True), ('type', 'in', ['product', 'consu', 'storable'])]
-        if last_sync_date:
-            domain.append(('write_date', '>', last_sync_date))
+        # TEMPORAL: Forzar sync completo para debug
+        # if last_sync_date:
+        #     domain.append(('write_date', '>', last_sync_date))
             
         products = request.env['product.product'].sudo().with_company(company).search(domain)
-        print(f"!!! PWA Catalog Debug: Found {len(products)} products to sync")
+        _logger.error("!!! PWA DEBUG !!! Found %s products to sync", len(products))
         
         catalog = []
         for p in products:
@@ -230,8 +231,6 @@ class UbsMegaPwaController(http.Controller):
             base_price = p.lst_price or p.product_tmpl_id.list_price or 0.0
             price_rules = []
             final_price = base_price
-
-            _logger.info("PWA Processing Product: %s | Base Price: %s", p.name, base_price)
 
             if pricelist:
                 try:
@@ -241,10 +240,8 @@ class UbsMegaPwaController(http.Controller):
                     
                     if computed_price:
                         final_price = computed_price
-                        _logger.info("PWA Computed Price (Pricelist %s): %s", pricelist.name, final_price)
                     else:
-                        _logger.warning("PWA Sync: Pricelist %s returned 0 for %s, using template list_price %s", 
-                                        pricelist.name, p.name, base_price)
+                        _logger.error("!!! PWA DEBUG !!! Product %s: Pricelist %s returned 0. Base was %s", p.name, pricelist.name, base_price)
                         final_price = base_price
                     
                     items = request.env['product.pricelist.item'].sudo().search([
@@ -263,7 +260,7 @@ class UbsMegaPwaController(http.Controller):
                             'price': rule_price
                         })
                 except Exception as e:
-                    _logger.error("PWA Price Computation Crash for %s: %s. Using list_price.", p.name, str(e))
+                    _logger.error("!!! PWA DEBUG !!! Compute Crash for %s: %s", p.name, str(e))
                     final_price = base_price
             # Stock detallado por ubicación (reutilizando la lógica de POS)
             quants = request.env['stock.quant'].sudo().search([
