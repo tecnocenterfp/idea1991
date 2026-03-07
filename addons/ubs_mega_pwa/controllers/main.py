@@ -24,7 +24,7 @@ class UbsMegaPwaController(http.Controller):
 
 
 
-    @http.route('/mega_pwa/app', type='http', auth='public', website=True, sitemap=False)
+    @http.route('/mega_pwa/app', type='http', auth='public')
 
     def render_pwa_app(self, **kwargs):
 
