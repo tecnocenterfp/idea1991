@@ -41,6 +41,7 @@
             lineEditModal: null, productConfigModal: null, qrModalOpen: false,
             actionMenuOpen: false, stockModalOpen: false, refundModalOpen: false, stockSearchInit: '',
             _pwModalOpen: false, _pwExpected: null, _pwOnSuccess: null, _pwOnFail: null,
+            isOffline: false, pendingOrdersCount: 0,
         },
         formatCurrency(amount, symbol) {
             return window.MegaPos.formatCurrency(amount, symbol);
@@ -94,7 +95,7 @@
             let total = 0;
             const included = this.config.iface_tax_included === 'total';
             for (const line of this.cartLines) {
-                const tr = this.thirdRate;
+                const tr = line.isNacional && this.config.nacional_third_rate ? this.config.nacional_third_rate : this.thirdRate;
                 const baseLine = line.unitPrice * line.qty * (1 - line.discount / 100);
                 let lineTax = 0;
                 for (const tId of (line.taxIds || [])) {
@@ -177,21 +178,48 @@
                 const res = await syncSession(sessionId);
                 if (res.error) { this.ui.error = res.error; this.ui.loading = false; return; }
                 const d = res.data;
-                this.session = d.session; this.config = d.config;
-                this.products = d.products || []; this.paymentMethods = d.payment_methods || [];
-                this.partners = d.partners || []; this.pricelists = d.pricelists || [];
-                this.pricelistItems = d.pricelist_items || []; this.taxes = d.taxes || [];
-                this.cashControl = d.cash_data || {};
-                const defaultPl = this.pricelists[0];
-                for (const o of this.orders) { if (!o.pricelistId && defaultPl) o.pricelistId = defaultPl.id; }
-                if (localStorage.getItem('mp_theme') === 'dark') document.documentElement.classList.add('dark');
+
+                // Guardar en caché para offline
+                localStorage.setItem(`ubs_pos_cache_${configId}`, JSON.stringify(d));
+                this._applySessionData(d);
+
                 this.ui.loading = false; this._ready = true;
+                this.ui.isOffline = false;
                 console.log('[UBS MEGA POS] Init completo. Productos:', this.products.length);
+
+                // Intentar sincronizar pedidos pendientes si existen
+                this.syncOfflineOrders();
             } catch (e) {
                 console.error('[UBS MEGA POS] Error init:', e);
+                if (e.isNetworkError) {
+                    const cached = localStorage.getItem(`ubs_pos_cache_${configId}`);
+                    if (cached) {
+                        console.warn('[UBS MEGA POS] Iniciando en modo OFFLINE con datos de caché.');
+                        this._applySessionData(JSON.parse(cached));
+                        this.ui.isOffline = true;
+                        this.ui.loading = false; this._ready = true;
+                        this.showNotification('Modo Offline Activado', 'warning', '⚠️ Sin Conexión');
+                        return;
+                    }
+                }
                 this.ui.error = e.message || 'Error de comunicación';
                 this.ui.loading = false;
             }
+        },
+
+        _applySessionData(d) {
+            this.session = d.session; this.config = d.config;
+            this.products = d.products || []; this.paymentMethods = d.payment_methods || [];
+            this.partners = d.partners || []; this.pricelists = d.pricelists || [];
+            this.pricelistItems = d.pricelist_items || []; this.taxes = d.taxes || [];
+            this.cashControl = d.cash_data || {};
+            const defaultPl = this.pricelists[0];
+            for (const o of this.orders) { if (!o.pricelistId && defaultPl) o.pricelistId = defaultPl.id; }
+            if (localStorage.getItem('mp_theme') === 'dark') document.documentElement.classList.add('dark');
+
+            // Actualizar conteo de pendientes
+            const pending = JSON.parse(localStorage.getItem('ubs_pos_pending_orders') || '[]');
+            this.ui.pendingOrdersCount = pending.length;
         },
 
         addOrder() {
@@ -455,7 +483,52 @@
                 this.showNotification('¡Venta procesada!', 'success', '✅ Listo');
                 const ret = { change: this.change };
                 this.clearCart(); return ret;
-            } catch (e) { this.showNotification(e.message, 'error'); return null; }
+            } catch (e) {
+                if (e.isNetworkError) {
+                    this._queueOrder(orderData);
+                    this.showNotification('Venta guardada localmente (Offline)', 'warning', '☁️ Pendiente');
+                    const ret = { change: this.change };
+                    this.clearCart(); return ret;
+                }
+                this.showNotification(e.message, 'error'); return null;
+            }
+        },
+
+        _queueOrder(orderData) {
+            const pending = JSON.parse(localStorage.getItem('ubs_pos_pending_orders') || '[]');
+            pending.push(orderData);
+            localStorage.setItem('ubs_pos_pending_orders', JSON.stringify(pending));
+            this.ui.pendingOrdersCount = pending.length;
+        },
+
+        async syncOfflineOrders() {
+            if (this._syncing) return;
+            this._syncing = true;
+
+            let pending = JSON.parse(localStorage.getItem('ubs_pos_pending_orders') || '[]');
+            if (!pending.length) { this._syncing = false; return; }
+
+            console.log(`[UBS MEGA POS] Intentando sincronizar ${pending.length} pedidos...`);
+            const successfulIds = [];
+
+            for (const order of pending) {
+                try {
+                    const r = await validateOrder(this._sessionId, order);
+                    if (!r.error) successfulIds.push(order.id);
+                } catch (e) {
+                    console.warn('[UBS MEGA POS] Fallo al sincronizar pedido individual:', e.message);
+                    if (e.isNetworkError) break; // Seguir offline
+                }
+            }
+
+            if (successfulIds.length > 0) {
+                pending = pending.filter(o => !successfulIds.includes(o.id));
+                localStorage.setItem('ubs_pos_pending_orders', JSON.stringify(pending));
+                this.ui.pendingOrdersCount = pending.length;
+                this.showNotification(`${successfulIds.length} pedidos sincronizados`, 'success', '✨ Sincronizado');
+            }
+
+            this._syncing = false;
         },
         async importPortalOrder(po) {
             const o = this.activeOrder;
@@ -595,10 +668,17 @@
             if (orig.partner_id) { const p = this.partners.find(x => x.id === orig.partner_id); if (p) { o.partnerId = p.id; o.partnerName = p.name; } }
             for (const l of lines) { o.lines.push({ id: makeLineId(), productId: l.product_id, name: l.product_name, unitPrice: l.price_unit, qty: -Math.abs(l.qty_to_refund || l.qty), discount: l.discount || 0, taxIds: l.tax_ids || [], refunded_orderline_id: l.id, note: `DEVOL:${orig.ref || ''}` }); }
         },
-        formatCurrency(amount, symbol = null) {
-            return formatCurrency(amount, symbol || this.baseSym);
+        formatCurrency(amount, symbol) {
+            return formatCurrency(amount, symbol !== undefined && symbol !== null ? symbol : this.baseSym);
         },
     });
+
+    // Auto-Sincronización cada 30 segundos si hay pendientes o estamos offline
+    setInterval(() => {
+        if (posStore.ui.pendingOrdersCount > 0 || posStore.ui.isOffline) {
+            posStore.syncOfflineOrders();
+        }
+    }, 30000);
 
     window.MegaPos.posStore = posStore;
     window.MegaPos.sessionRpc = sessionRpc;

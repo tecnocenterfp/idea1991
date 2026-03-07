@@ -51,7 +51,7 @@ class AccountMove(models.Model):
             raise UserError(_("La Plantilla de WhatsApp por defecto no existe o está vacía."))
             
         # Get phone number
-        phone = self.partner_id.mobile or self.partner_id.phone
+        phone = getattr(self.partner_id, 'mobile', False) or getattr(self.partner_id, 'phone', False)
         if not phone:
             raise UserError(_("El cliente %s no tiene número de teléfono registrado.") % self.partner_id.name)
             

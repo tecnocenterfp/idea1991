@@ -42,6 +42,13 @@ class PosSession(models.Model):
         secondary_rate = config.secondary_currency_rate if sec_currency else 1.0
         third_rate = config.third_currency_rate if third_currency else 1.0
 
+        nacional_third_rate = third_rate
+        nacional_pl = self.env['product.pricelist'].sudo().search([('name', 'ilike', 'nacional'), ('company_id', 'in', [company.id, False])], limit=1)
+        if nacional_pl and third_currency:
+            bcv_curr = self.env['res.currency'].sudo().search([('name', '=', 'BCV')], limit=1)
+            target_third = bcv_curr if bcv_curr else third_currency
+            nacional_third_rate = base_currency._convert(1.0, target_third, company, fields.Date.today())
+
         # Cash control data
         cash_data = self.ubs_get_cash_control_data()
 
@@ -168,6 +175,7 @@ class PosSession(models.Model):
                 'third_currency_name': third_currency.name if third_currency else False,
                 'third_currency_symbol': third_currency.symbol if third_currency else False,
                 'third_rate': third_rate,
+                'nacional_third_rate': nacional_third_rate,
                 'iface_tax_included': config.iface_tax_included,
                 # Security
                 'ubs_protect_deletion': config.ubs_protect_deletion,
@@ -247,17 +255,25 @@ class PosSession(models.Model):
         if self.state != 'opening_control':
             return {'error': 'La sesión no está en control de apertura.'}
         try:
+            # Primero llamamos al open estándar de Odoo
+            self.action_pos_session_open()
+            
+            # Y luego forzamos que el balance sea exactamente el que el usuario digitó,
+            # ya que Odoo suele heredar el default_cash que arrastra el cierre anterior.
             self.write({
                 'cash_register_balance_start': opening_balance,
                 'ubs_cash_balance_start_sec': opening_balance_sec,
                 'ubs_cash_balance_start_third': opening_balance_third,
             })
-            self.action_pos_session_open()
+            
             self.invalidate_recordset(['state'])
             if self.state == 'opening_control':
                 self.write({'state': 'opened'})
             return {'success': True, 'state': self.state}
         except Exception as e:
+            import traceback
+            import logging
+            logging.getLogger(__name__).error("MEGA POS OPEN SESSION ERROR: %s\n%s", str(e), traceback.format_exc())
             return {'error': str(e)}
 
     def ubs_cash_move(self, amount, reason, move_type):
@@ -363,14 +379,21 @@ class PosSession(models.Model):
                 try:
                     self.try_cash_in_out('out', closing_cash, 'Retiro Automático por Cierre de Caja', False, {})
                 except Exception as e:
-                    _logger.warning('MEGA POS: No se pudo hacer retiro automático: %s', e)
+                    import logging
+                    logging.getLogger(__name__).warning('MEGA POS: No se pudo hacer retiro automático: %s', e)
             if self.state == 'opened':
                 self.action_pos_session_closing_control()
-            self._validate_session()
+            
+            # Si el action_pos_session_closing_control no cerró la sesión automáticamente (por diferencias o configs),
+            # validamos manualmente para forzar el estado 'closed'.
+            if self.state != 'closed':
+                self._validate_session()
+            
             return {'success': True, 'state': self.state}
         except Exception as e:
             import traceback
-            _logger.error('MEGA POS ERROR AL CERRAR SESION: %s\n%s', str(e), traceback.format_exc())
+            import logging
+            logging.getLogger(__name__).error('MEGA POS ERROR AL CERRAR SESION: %s\n%s', str(e), traceback.format_exc())
             return {'error': str(e)}
 
     def ubs_create_partner(self, vals):
@@ -675,7 +698,11 @@ class PosSession(models.Model):
                 # but Bs (third) MUST be calculated normally.
                 if to_curr.id == base_currency.id or (sec_currency and to_curr.id == sec_currency.id):
                     bypass_nacional = True
-            
+                elif third_currency and to_curr.id == third_currency.id:
+                    bcv_curr = self.env['res.currency'].sudo().search([('name', '=', 'BCV')], limit=1)
+                    if bcv_curr:
+                        to_curr = bcv_curr
+                        
             if source_curr.id == to_curr.id or bypass_nacional:
                 _logger.info("[PriceDebug] CONVERT bypass (SAME or NACIONAL base/sec): returning %s", amount)
                 return amount

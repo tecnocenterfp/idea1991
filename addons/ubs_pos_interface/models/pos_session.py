@@ -228,15 +228,14 @@ class PosSession(models.Model):
             return {'error': 'La sesión no está en control de apertura.'}
         
         try:
-            # Set initial balance
+            # Execute opening action first to avoid overwrite by Odoo's default cash carryover
+            self.action_pos_session_open()
+            
+            # Formally write the user input
             self.write({
                 'cash_register_balance_start': opening_balance,
                 'ubs_cash_register_balance_start_sec': opening_balance_sec,
             })
-            
-            # Execute opening action
-            # action_pos_session_open transitions opening_control -> opened
-            self.action_pos_session_open()
             
             # Invalidate cache to ensure we get updated state
             self.invalidate_recordset(['state'])
@@ -247,6 +246,9 @@ class PosSession(models.Model):
             
             return {'success': True, 'state': self.state}
         except Exception as e:
+            import traceback
+            import logging
+            logging.getLogger(__name__).error("UBS POS INTERFACE OPEN ERROR: %s\n%s", str(e), traceback.format_exc())
             return {'error': str(e)}
 
     def ubs_cash_move(self, amount, reason, move_type):
@@ -295,10 +297,14 @@ class PosSession(models.Model):
 
             # 4. Validate and fully close the session
             #    _validate_session() posts journals and moves state to 'closed'
-            self._validate_session()
+            if self.state != 'closed':
+                self._validate_session()
 
             return {'success': True, 'state': self.state}
         except Exception as e:
+            import traceback
+            import logging
+            logging.getLogger(__name__).error("UBS POS INTERFACE CLOSE ERROR: %s\n%s", str(e), traceback.format_exc())
             return {'error': str(e)}
 
     def ubs_get_closing_data(self):

@@ -38,29 +38,38 @@
      */
     async function megaRpc(route, payload = {}) {
         const csrf = window.odoo?.csrf_token || '';
-        const res = await fetch(route, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': csrf,
-            },
-            body: JSON.stringify({
-                jsonrpc: '2.0',
-                id: Date.now(),
-                params: payload,
-            }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status} en ${route}`);
-        const data = await res.json();
-        if (data.error) {
-            const errData = data.error?.data || {};
-            const msg = errData.message || errData.exception_type
-                || data.error.message
-                || JSON.stringify(data.error);
-            console.error('[MegaPos RPC Error]', route, data.error);
-            throw new Error(msg);
+        try {
+            const res = await fetch(route, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrf,
+                },
+                body: JSON.stringify({
+                    jsonrpc: '2.0',
+                    id: Date.now(),
+                    params: payload,
+                }),
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status} en ${route}`);
+            const data = await res.json();
+            if (data.error) {
+                const errData = data.error?.data || {};
+                const msg = errData.message || errData.exception_type
+                    || data.error.message
+                    || JSON.stringify(data.error);
+                console.error('[MegaPos RPC Error]', route, data.error);
+                throw new Error(msg);
+            }
+            return data.result;
+        } catch (e) {
+            if (e.name === 'TypeError' && e.message === 'Failed to fetch') {
+                const netErr = new Error('No hay conexión con el servidor');
+                netErr.isNetworkError = true;
+                throw netErr;
+            }
+            throw e;
         }
-        return data.result;
     }
 
     window.MegaPos.rpc = rpc;

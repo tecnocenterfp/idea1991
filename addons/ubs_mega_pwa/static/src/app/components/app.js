@@ -11,6 +11,20 @@ const Store = {
     currentView: 'login', // login, dashboard, catalog, customers, cart, customerForm, productDetail
     selectedCustomer: null,
     selectedProduct: null,
+    deferredPrompt: null,
+
+    initPWA() {
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Prevenir Chrome <= 67 muestre el mini-infobar automáticamente
+            e.preventDefault();
+            // Guardar el evento para poder dispararlo luego
+            this.deferredPrompt = e;
+            // Si estamos en dashboard actualizamos para mostrar el botón
+            if (this.currentView === 'dashboard') {
+                Router.render();
+            }
+        });
+    },
 
     // Función centralizada para conversión (Parity Logic)
     convertAmount(amount, currency = 'base', ptype = 'imported', isNacional = false) {
@@ -26,7 +40,11 @@ const Store = {
                 val = amount * this.company.secondary_currency.rate;
             }
         } else if (currency === 'third' && this.company.third_currency) {
-            val = amount * this.company.third_currency.rate;
+            if ((isNacional || ptype === 'national') && this.company.third_currency.nacional_rate !== undefined) {
+                val = amount * this.company.third_currency.nacional_rate;
+            } else {
+                val = amount * this.company.third_currency.rate;
+            }
         }
         return val;
     },
@@ -184,7 +202,7 @@ const SyncManager = {
     lastSyncKey: 'ubs_pwa_last_sync_v4',
 
     async syncCatalog(force = false) {
-        if (this.isSyncing || !navigator.onLine) return;
+        if (this.isSyncing || !navigator.onLine || !Store.company) return;
         this.isSyncing = true;
         this.updateUI('Sincronizando...');
 
@@ -333,6 +351,20 @@ const Views = {
         return `
             ${this.Navbar('Preventa', false)}
             <div class="p-4 slide-in">
+                ${Store.deferredPrompt ? `
+                <button onclick="Controllers.UI.installApp()" class="w-full bg-gradient-to-r from-gray-900 to-gray-800 text-white p-4 rounded-2xl shadow-xl flex items-center justify-between mb-5 transition-transform active:scale-95 group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-download text-white text-lg group-hover:animate-bounce"></i>
+                        </div>
+                        <div class="text-left">
+                            <h3 class="font-black text-sm text-white leading-tight">Instalar App</h3>
+                            <p class="text-[10px] text-gray-300 font-medium">Añadir a pantalla de inicio</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-gray-400"></i>
+                </button>` : ''}
+
                 <div class="bg-gradient-to-r from-brand-600 to-brand-500 rounded-2xl p-6 text-white shadow-lg mb-6">
                     <p class="text-brand-100 text-sm font-medium mb-1">Bienvenido,</p>
                     <h2 class="text-2xl font-bold truncate">${Store.vendedor.name}</h2>
@@ -860,6 +892,23 @@ const Controllers = {
         hideModal() {
             document.getElementById('modal-container')?.remove();
         },
+        async installApp() {
+            if (Store.deferredPrompt) {
+                // Mostrar el popup de instalación nativo
+                Store.deferredPrompt.prompt();
+                // Esperar la respuesta del usuario
+                const { outcome } = await Store.deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    console.log('User accepted the install prompt');
+                } else {
+                    console.log('User dismissed the install prompt');
+                }
+                // Limpiar el guardado pues solo se puede usar una vez
+                Store.deferredPrompt = null;
+                // Re-renderizar dashboard para ocultar botón
+                if (Store.currentView === 'dashboard') Router.render();
+            }
+        },
         showToast(productName, qty, price) {
             // Eliminar toast anterior si existe
             document.getElementById('ubs-toast')?.remove();
@@ -1074,6 +1123,9 @@ const Controllers = {
         }
     }
 };
+
+// Iniciar PWA Listeners
+Store.initPWA();
 
 // Arrancar App
 document.addEventListener('DOMContentLoaded', () => {

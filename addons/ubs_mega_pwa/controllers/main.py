@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from odoo import http, _
+from odoo import http, _, fields
 
 from odoo.http import request
 
@@ -93,10 +93,18 @@ class UbsMegaPwaController(http.Controller):
 
         third_currency = None
         if pos_config and pos_config.third_currency_id:
+            n_third_rate = pos_config.third_currency_rate
+            nacional_pl = request.env['product.pricelist'].sudo().search([('name', 'ilike', 'nacional'), ('company_id', 'in', [company.id, False])], limit=1)
+            if nacional_pl:
+                bcv_curr = request.env['res.currency'].sudo().search([('name', '=', 'BCV')], limit=1)
+                target_third = bcv_curr if bcv_curr else pos_config.third_currency_id
+                n_third_rate = company.currency_id._convert(1.0, target_third, company, fields.Date.today())
+
             third_currency = {
                 'id': pos_config.third_currency_id.id,
                 'symbol': pos_config.third_currency_id.symbol,
                 'rate': pos_config.third_currency_rate,
+                'nacional_rate': n_third_rate,
                 'name': pos_config.third_currency_id.name,
             }
 
@@ -358,10 +366,17 @@ class UbsMegaPwaController(http.Controller):
 
         third_currency = None
         if pos_config and pos_config.third_currency_id:
+            n_third_rate = pos_config.third_currency_rate
+            if nacional_pricelist:
+                bcv_curr = request.env['res.currency'].sudo().search([('name', '=', 'BCV')], limit=1)
+                target_third = bcv_curr if bcv_curr else pos_config.third_currency_id
+                n_third_rate = company.currency_id._convert(1.0, target_third, company, fields.Date.today())
+
             third_currency = {
                 'id': pos_config.third_currency_id.id,
                 'symbol': pos_config.third_currency_id.symbol,
                 'rate': pos_config.third_currency_rate,
+                'nacional_rate': n_third_rate,
                 'name': pos_config.third_currency_id.name,
             }
 

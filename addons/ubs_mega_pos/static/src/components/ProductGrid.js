@@ -105,8 +105,8 @@
 
         getThirdPrice(product) {
             const basePrice = this.getProductPrice(product);
-            // Third currency (Bs) always applies the exchange rate
-            return basePrice * this.store.thirdRate;
+            const tr = this.isNacionalPrice(product) && this.store.config.nacional_third_rate ? this.store.config.nacional_third_rate : this.store.thirdRate;
+            return basePrice * tr;
         }
 
         getImageUrl(product) {
@@ -139,7 +139,7 @@
         formatCurrency(a, s) { return fc(a, s); }
         getLineTotalBase(line) { return line.unitPrice * line.qty * (1 - line.discount / 100); }
         getLineTotalSec(line) { return this.getLineTotalBase(line) * (line.isNacional ? 1 : this.store.secRate); }
-        getLineTotalThird(line) { return this.getLineTotalBase(line) * this.store.thirdRate; }
+        getLineTotalThird(line) { return this.getLineTotalBase(line) * (line.isNacional && this.store.config.nacional_third_rate ? this.store.config.nacional_third_rate : this.store.thirdRate); }
 
         onLineClick(line) { this.store.ui.selectedLineId = line.id; this.store.ui.lineEditModal = line; }
         onRemoveLine(lineId) {
