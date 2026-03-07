@@ -432,7 +432,7 @@ Views.BottomNav = function () {
         { id: 'cart', icon: 'fa-cart-shopping', label: 'Cesta' },
         { id: 'settings', icon: 'fa-cog', label: 'Ajustes' },
     ];
-    let html = `<div class="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">`;
+    let html = `<div class="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]" style="padding-bottom: env(safe-area-inset-bottom)">`;
     html += `<div class="flex justify-around items-center h-16 max-w-md mx-auto">`;
     tabs.forEach(tab => {
         const isActive = (tab.id === v) || (tab.id === 'catalog' && v === 'productDetail') || (tab.id === 'customers' && v === 'customerForm');
@@ -713,7 +713,7 @@ Views.Catalog = {
         // Comprar Floating Bar
         const isOutOfStock = p.qty_available <= 0;
         html += `
-            <div class="fixed bottom-16 left-0 right-0 p-4 bg-white/90 glass shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-50 rounded-t-3xl">
+            <div class="fixed left-0 right-0 p-4 bg-white/90 glass shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-[70] rounded-t-3xl" style="bottom: calc(4rem + env(safe-area-inset-bottom)); padding-bottom: max(1rem, env(safe-area-inset-bottom))">
                 <div class="flex gap-3">
                     <div class="w-1/3 relative">
                         <label class="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-brand-600">Cant.</label>
