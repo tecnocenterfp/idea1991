@@ -25,16 +25,23 @@ class UbsMegaPwaController(http.Controller):
 
 
     @http.route('/mega_pwa/app', type='http', auth='public')
-
     def render_pwa_app(self, **kwargs):
-
         """
-
         Renderiza la vista SPA del Portal Móvil para Vendedores.
-
         """
-
         return request.render('ubs_mega_pwa.index', {})
+
+    @http.route('/mega_pwa/service-worker.js', type='http', auth='public')
+    def service_worker(self):
+        sw_path = '/ubs_mega_pwa/static/src/app/service-worker.js'
+        sw_content = request.env['ir.binary'].sudo()._get_content_from_path(sw_path)
+        return request.make_response(sw_content, [('Content-Type', 'application/javascript'), ('Service-Worker-Allowed', '/mega_pwa/')])
+
+    @http.route('/mega_pwa/manifest.json', type='http', auth='public')
+    def manifest(self):
+        manifest_path = '/ubs_mega_pwa/static/manifest.json'
+        manifest_content = request.env['ir.binary'].sudo()._get_content_from_path(manifest_path)
+        return request.make_response(manifest_content, [('Content-Type', 'application/json')])
 
 
 
