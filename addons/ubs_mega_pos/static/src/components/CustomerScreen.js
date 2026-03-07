@@ -255,6 +255,19 @@
             finally { this.state.loading = false; }
         }
         select(order) { this.props.onSelect(order); }
+        async deleteOrder(orderId) {
+            if (!confirm('¿Seguro que desea eliminar este pedido?')) return;
+            try {
+                this.state.loading = true;
+                await mp().sessionRpc(this.store._sessionId, 'ubs_delete_portal_order', { order_id: orderId });
+                await this._load();
+                this.store.showNotification('Pedido eliminado', 'success');
+            } catch (e) {
+                this.store.showNotification(e.message, 'error');
+            } finally {
+                this.state.loading = false;
+            }
+        }
     }
 
     class RefundOrderModal extends Component {

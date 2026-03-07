@@ -85,13 +85,14 @@
                 // Fallback: convertir desde base si es una moneda rara
                 remaining = this.remainingBase;
             }
-            this.state.amountInput = String(remaining > 0 ? remaining.toFixed(2) : '0.00');
+            this.state.amountInput = String(remaining !== 0 ? remaining.toFixed(2) : '0.00');
         }
 
         addPayment() {
             const method = this.selectedMethod;
-            const amount = parseFloat(this.state.amountInput) || 0;
-            if (!method || amount <= 0) {
+            let amountStr = String(this.state.amountInput).replace(',', '.');
+            const amount = parseFloat(amountStr) || 0;
+            if (!method || amount === 0) {
                 this.store.showNotification('Seleccione un método y monto válido', 'warning');
                 return;
             }
@@ -122,8 +123,12 @@
                 this.store.showNotification('Debe seleccionar un cliente para generar la factura', 'warning');
                 return;
             }
-            if (this.store.remainingDue > 0.005) {
+            if (this.store.cartTotal >= 0 && this.store.remainingDue > 0.005) {
                 this.store.showNotification('El monto pagado es insuficiente', 'warning');
+                return;
+            }
+            if (this.store.cartTotal < 0 && this.store.remainingDue < -0.005) {
+                this.store.showNotification('Debe procesar la devolución completa', 'warning');
                 return;
             }
 

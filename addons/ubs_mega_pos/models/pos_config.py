@@ -3,7 +3,7 @@ from odoo import api, fields, models
 from datetime import date
 
 
-class PosConfig(models.Model):
+class UbsMegaPosConfig(models.Model):
     _inherit = 'pos.config'
 
     # ── Activación ────────────────────────────────────────────────────────────
@@ -64,13 +64,14 @@ class PosConfig(models.Model):
     ubs_credit_password = fields.Char(string='Clave de Autorización de Crédito')
     ubs_courtesy_password = fields.Char(string='Clave de Cortesía')
     ubs_cash_password = fields.Char(
-        string='Clave de Movimientos de Caja',
-        help='Contraseña requerida para registrar entradas/salidas de efectivo.',
+        string='Clave de Efectivo',
+        help='Contraseña requerida para pagos en efectivo',
     )
     ubs_close_password = fields.Char(
-        string='Clave de Cierre de Sesión',
-        help='Contraseña requerida para cerrar la sesión del POS.',
+        string='Clave de Cierre',
+        help='Contraseña requerida para cerrar sesión libremente',
     )
+    ubs_refund_password = fields.Char(string='Clave de Devolución')
 
     # ── Ventas y Stock ────────────────────────────────────────────────────────
     ubs_allow_negative_sale = fields.Boolean(
@@ -88,6 +89,23 @@ class PosConfig(models.Model):
     default_cash = fields.Float(
         string='Monto Inicial de Caja Predeterminado',
         default=0.0,
+    )
+
+    # ── PWA Config ────────────────────────────────────────────────────────────
+    ubs_pwa_force_nacional_1to1 = fields.Boolean(
+        string='PWA: Forzar 1:1 en Nacional',
+        default=True,
+        help='Si está activo, los productos con lista de precios Nacional se mostrarán con tasa 1:1 para USD.',
+    )
+    ubs_pwa_require_customer = fields.Boolean(
+        string='PWA: Requerir Cliente',
+        default=True,
+        help='Si está activo, el vendedor debe seleccionar un cliente antes de procesar el pedido.',
+    )
+    ubs_pwa_show_margin = fields.Boolean(
+        string='PWA: Mostrar Margen',
+        default=False,
+        help='Muestra el margen de ganancia estimado en el detalle del producto (solo para vendedores).',
     )
 
     # ── Lealtad y Descuentos ──────────────────────────────────────────────────

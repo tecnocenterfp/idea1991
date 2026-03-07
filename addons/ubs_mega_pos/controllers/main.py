@@ -90,8 +90,9 @@ class UbsMegaPosController(http.Controller):
         _logger.info('MEGA POS Inbound Order: session=%s state=%s uuid=%s', session_id, session.state, order.get('uuid', 'N/A'))
 
         amount_total = order.get('amount_total', 0.0)
-        if amount_total < -0.01 and not session.config_id.ubs_allow_negative_sale:
-            return {'error': 'No se permiten ventas con monto total negativo.', 'order_ids': []}
+        # Bypassed negative sale block to allow refunds (Devoluciones)
+        # if amount_total < -0.01 and not session.config_id.ubs_allow_negative_sale:
+        #     return {'error': 'No se permiten ventas con monto total negativo.', 'order_ids': []}
 
         try:
             result = request.env['pos.order'].sudo().sync_from_ui([order])

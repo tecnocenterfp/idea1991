@@ -109,9 +109,13 @@
                                     <label for="ubs_cash_password" class="col-lg-5 o_light_label"/>
                                     <field name="ubs_cash_password" class="col-lg-7" password="True"/>
                                 </div>
-                                <div class="row mb-2">
+                                <div class="row">
                                     <label for="ubs_close_password" class="col-lg-5 o_light_label"/>
                                     <field name="ubs_close_password" class="col-lg-7" password="True"/>
+                                </div>
+                                <div class="row">
+                                    <label for="ubs_refund_password" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_refund_password" class="col-lg-7" password="True"/>
                                 </div>
                             </div>
                         </div>
@@ -180,6 +184,30 @@
                                     <label for="ubs_discount_product_ids" class="col-lg-5 o_light_label" string="Productos Canjeables"/>
                                     <field name="ubs_discount_product_ids" class="col-lg-7" widget="many2many_tags" options="{'no_create': True}"/>
                                     <div class="col-lg-12 text-muted text-sm mt-1">El cajero podrá elegir qué producto otorgar como recompensa.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── TARJETA: CONFIGURACIÓN PWA ───────────────────────────── -->
+                    <div class="col-12 col-lg-6 o_setting_box" id="ubs_mega_pwa_box"
+                         invisible="not ubs_mega_enabled">
+                        <div class="o_setting_right_pane">
+                            <div class="ubs-settings-header" style="background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-weight:700;">
+                                <i class="fa fa-mobile me-2"/>📱 Configuración PWA
+                            </div>
+                            <div class="content-group">
+                                <div class="row mb-2">
+                                    <label for="ubs_pwa_force_nacional_1to1" class="col-lg-8 o_light_label"/>
+                                    <field name="ubs_pwa_force_nacional_1to1" widget="boolean_toggle" class="col-lg-4 text-end"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_pwa_require_customer" class="col-lg-8 o_light_label"/>
+                                    <field name="ubs_pwa_require_customer" widget="boolean_toggle" class="col-lg-4 text-end"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_pwa_show_margin" class="col-lg-8 o_light_label"/>
+                                    <field name="ubs_pwa_show_margin" widget="boolean_toggle" class="col-lg-4 text-end"/>
                                 </div>
                             </div>
                         </div>

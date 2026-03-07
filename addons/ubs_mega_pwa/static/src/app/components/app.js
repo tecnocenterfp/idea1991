@@ -12,26 +12,38 @@ const Store = {
     selectedCustomer: null,
     selectedProduct: null,
 
-    // Función para procesar y formatear monedas
-    formatMoney(amount, currency = 'base', ptype = 'national') {
-        if (!this.company) return amount.toFixed(2);
-
-        let sym = this.company.currency_symbol || '$';
+    // Función centralizada para conversión (Parity Logic)
+    convertAmount(amount, currency = 'base', ptype = 'imported', isNacional = false) {
+        if (!this.company) return amount;
+        const config = this.company.settings || {};
         let val = amount;
 
         if (currency === 'sec' && this.company.secondary_currency) {
-            sym = this.company.secondary_currency.symbol;
-            if (ptype === 'imported') {
-                val = amount * this.company.secondary_currency.rate;
+            // Regla 1:1 - Solo si es Nacional y está la opción activa
+            if ((isNacional || ptype === 'national') && config.force_nacional_1to1) {
+                val = amount;
             } else {
-                val = amount; // Nacional -> Parity 1:1 with base
+                val = amount * this.company.secondary_currency.rate;
             }
         } else if (currency === 'third' && this.company.third_currency) {
-            sym = this.company.third_currency.symbol;
             val = amount * this.company.third_currency.rate;
         }
+        return val;
+    },
 
-        return `${sym} ${val.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    // Función para procesar y formatear monedas
+    formatMoney(amount, currency = 'base', ptype = 'imported', isNacional = false) {
+        if (!this.company) return amount.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        let sym = this.company.currency_symbol || '$';
+        if (currency === 'sec' && this.company.secondary_currency) {
+            sym = this.company.secondary_currency.symbol;
+        } else if (currency === 'third' && this.company.third_currency) {
+            sym = this.company.third_currency.symbol;
+        }
+
+        const val = this.convertAmount(amount, currency, ptype, isNacional);
+        return `${sym} ${val.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     },
 
     // Etiquetas dinámicas de moneda desde config POS
@@ -65,7 +77,7 @@ const Store = {
         Router.navigate('login');
     },
 
-    addToCart(product, qty, price, ptype = 'national') {
+    addToCart(product, qty, price, ptype = 'national', isNacional = false) {
         // Busca si ya existe
         const existing = this.cart.find(i => i.product_id === product.id);
         if (existing) {
@@ -76,7 +88,8 @@ const Store = {
                 name: product.name,
                 qty: qty,
                 price_unit: price,
-                ubs_pricing_type: ptype
+                ubs_pricing_type: ptype,
+                is_nacional: isNacional
             });
         }
         this.saveCart();
@@ -168,7 +181,7 @@ const DBManager = {
  */
 const SyncManager = {
     isSyncing: false,
-    lastSyncKey: 'ubs_pwa_last_sync_v3',
+    lastSyncKey: 'ubs_pwa_last_sync_v4',
 
     async syncCatalog(force = false) {
         if (this.isSyncing || !navigator.onLine) return;
@@ -183,6 +196,19 @@ const SyncManager = {
             });
 
             if (res && res.success && res.catalog) {
+                if (res.settings) {
+                    Store.company.settings = res.settings;
+                }
+                if (res.secondary_currency) {
+                    Store.company.secondary_currency = res.secondary_currency;
+                }
+                if (res.third_currency) {
+                    Store.company.third_currency = res.third_currency;
+                }
+
+                if (res.settings || res.secondary_currency || res.third_currency) {
+                    localStorage.setItem('ubs_pwa_company', JSON.stringify(Store.company));
+                }
                 if (res.catalog.length > 0) {
                     await DBManager.saveProducts(res.catalog);
                     // Actualizar fecha de última sincronización al write_date más reciente recibido
@@ -250,6 +276,9 @@ const Router = {
             case 'cart':
                 appDiv.innerHTML = '<div id="cart-container"></div>';
                 Controllers.Cart.init();
+                break;
+            case 'settings':
+                appDiv.innerHTML = Views.Settings();
                 break;
         }
 
@@ -326,12 +355,13 @@ const Views = {
                 </div>
                 
                 ${Store.selectedCustomer ? `
-                <div class="mt-6 bg-yellow-50 border border-yellow-200 p-4 rounded-xl flex items-center justify-between">
-                    <div>
-                        <p class="text-xs text-yellow-600 font-bold uppercase tracking-wider">Comprando Para:</p>
-                        <p class="font-bold text-gray-800">${Store.selectedCustomer.name}</p>
+                <div class="mt-6 bg-amber-50 border border-amber-200 p-5 rounded-2xl flex items-center justify-between shadow-sm">
+                    <div class="flex-1">
+                        <p class="text-[10px] text-amber-600 font-black uppercase tracking-widest mb-1">CLIENTE SELECCIONADO</p>
+                        <p class="font-black text-gray-900 text-lg leading-tight truncate">${Store.selectedCustomer.name}</p>
+                        ${Store.selectedCustomer.deuda > 0 ? `<p class="text-xs font-bold text-red-600 mt-1 flex items-center gap-1"><i class="fa-solid fa-warning"></i> Deuda: ${Store.formatMoney(Store.selectedCustomer.deuda)}</p>` : '<p class="text-xs font-bold text-green-600 mt-1"><i class="fa-solid fa-check-circle"></i> Sin Deuda</p>'}
                     </div>
-                    <button onclick="Store.selectedCustomer = null; Router.render();" class="text-red-500 bg-red-50 w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-times"></i></button>
+                    <button onclick="Store.selectedCustomer = null; Router.render();" class="text-amber-700 bg-amber-100 hover:bg-amber-200 w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90"><i class="fa-solid fa-times"></i></button>
                 </div>
                 ` : ''}
             </div>
@@ -368,6 +398,7 @@ Views.BottomNav = function () {
         { id: 'catalog', icon: 'fa-tags', label: 'Catálogo' },
         { id: 'customers', icon: 'fa-users', label: 'Clientes' },
         { id: 'cart', icon: 'fa-cart-shopping', label: 'Cesta' },
+        { id: 'settings', icon: 'fa-cog', label: 'Ajustes' },
     ];
     let html = `<div class="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">`;
     html += `<div class="flex justify-around items-center h-16 max-w-md mx-auto">`;
@@ -410,7 +441,7 @@ Views.Customers = {
             return html;
         }
 
-        html += '<div class="space-y-3 pb-40">';
+        html += '<div class="space-y-3" style="padding-bottom: 250px !important;">';
         customers.forEach(c => {
             const hasDeuda = c.deuda > 0;
             html += `
@@ -435,7 +466,7 @@ Views.Customers = {
     Form() {
         return `
             ${Views.Navbar('Nuevo Cliente', true, 'customers')}
-            <div class="p-4 slide-in pb-40">
+            <div class="p-4 slide-in" style="padding-bottom: 250px !important;">
                 <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-4">
                     <div>
                         <label class="block text-sm font-bold text-gray-700 mb-1">Nombre Completo *</label>
@@ -486,10 +517,10 @@ Views.Catalog = {
                      </div>`;
         }
 
-        html += '<div class="grid grid-cols-2 gap-3 pb-60" id="catalogGrid">';
+        html += '<div class="grid grid-cols-2 gap-3" style="padding-bottom: 300px !important;" id="catalogGrid">';
         catalog.forEach(p => {
             html += `
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col product-card transition active:scale-95" data-name="${(p.name + ' ' + (p.default_code || '')).toLowerCase()}" onclick="Controllers.Catalog.viewDetail(${p.id})">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col product-card transition active:scale-95" data-name="${(p.name + ' ' + (p.default_code || '') + ' ' + (p.barcode || '')).toLowerCase()}" onclick="Controllers.Catalog.viewDetail(${p.id})">
                     <div class="h-32 bg-gray-50 relative p-4 flex items-center justify-center">
                         <img src="${p.image_url}" alt="${p.name}" class="max-h-full max-w-full object-contain mix-blend-multiply" onerror="this.src='/web/static/img/placeholder.png'">
                         ${p.qty_available > 0
@@ -502,10 +533,12 @@ Views.Catalog = {
                             <p class="text-[10px] text-gray-400 font-mono mb-0.5">${p.default_code || 'S/R'}</p>
                             <h3 class="font-bold text-gray-800 text-xs leading-snug line-clamp-2 mb-1">${p.name}</h3>
                         </div>
-                        <div class="mt-2">
-                            <p class="text-brand-600 font-black">${Store.formatMoney(p.price, 'base', p.ubs_pricing_type)}</p>
-                            ${Store.hasSec() ? `<p class="text-[10px] text-gray-500">${Store.formatMoney(p.price, 'sec', p.ubs_pricing_type)}</p>` : ''}
-                            ${Store.hasThird() ? `<p class="text-[10px] text-gray-400">${Store.formatMoney(p.price, 'third', p.ubs_pricing_type)}</p>` : ''}
+                        <div class="mt-2 text-right">
+                             <div class="inline-block bg-brand-50 px-2 py-1 rounded-lg">
+                                <p class="text-brand-600 font-black text-sm">${Store.formatMoney(p.price, 'base', p.ubs_pricing_type, p.is_nacional)}</p>
+                             </div>
+                            ${Store.hasSec() ? `<p class="text-[10px] text-gray-500 font-bold mt-1">${Store.formatMoney(p.price, 'sec', p.ubs_pricing_type, p.is_nacional)}</p>` : ''}
+                            ${Store.hasThird() ? `<p class="text-[10px] text-gray-400 font-medium">${Store.formatMoney(p.price, 'third', p.ubs_pricing_type, p.is_nacional)}</p>` : ''}
                         </div>
                     </div>
                 </div>
@@ -530,9 +563,10 @@ Views.Catalog = {
 
     Detail(p) {
         if (!p) return Router.navigate('catalog');
+        const config = Store.company?.settings || {};
 
         let html = Views.Navbar('Detalle del Producto', true, 'catalog');
-        html += `<div class="p-4 slide-in pb-60 space-y-4">`;
+        html += `<div class="p-4 slide-in space-y-4" style="padding-bottom: 200px !important;">`;
 
         // Header
         html += `
@@ -552,23 +586,34 @@ Views.Catalog = {
         const colCount = 1 + (Store.hasSec() ? 1 : 0) + (Store.hasThird() ? 1 : 0);
         html += `
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-                <h3 class="text-sm font-bold text-gray-800 border-b border-gray-100 pb-2 mb-3"><i class="fa-solid fa-tag text-brand-500 me-2"></i> PRECIOS DEL PRODUCTO</h3>
-                <div class="grid grid-cols-${colCount} gap-3">
-                    <div class="bg-brand-50 rounded-xl p-3 text-center">
-                        <p class="font-black text-xl text-brand-700">${Store.formatMoney(p.price, 'base', p.ubs_pricing_type)}</p>
-                        <p class="text-[10px] text-brand-600 font-bold uppercase tracking-wider mt-1">${Store.getLabel('base')}</p>
+                <h3 class="text-xs font-bold text-gray-800 border-b border-gray-100 pb-2 mb-3 mt-1 uppercase tracking-tight flex justify-between items-center">
+                    <span><i class="fa-solid fa-tag text-brand-500 me-2"></i> PRECIOS DISPONIBLES</span>
+                    ${(p.is_nacional && config.force_nacional_1to1) ? `<span class="text-[9px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full">1:1 ACTIVO</span>` : ''}
+                </h3>
+                <div class="flex gap-2 w-full">
+                    <div class="flex-1 bg-brand-50 rounded-xl py-3 px-1 text-center flex flex-col justify-center border border-brand-100 min-h-[70px]">
+                        <p class="font-black text-base text-brand-700 leading-none">${Store.formatMoney(p.price, 'base', p.ubs_pricing_type, p.is_nacional)}</p>
+                        <p class="text-[8px] text-brand-600 font-bold uppercase tracking-tighter mt-1 opacity-80">${Store.getLabel('base')}</p>
                     </div>
                     ${Store.hasSec() ? `
-                    <div class="bg-blue-50 rounded-xl p-3 text-center">
-                        <p class="font-black text-xl text-blue-700">${Store.formatMoney(p.price, 'sec', p.ubs_pricing_type)}</p>
-                        <p class="text-[10px] text-blue-600 font-bold uppercase tracking-wider mt-1">${Store.getLabel('sec')}</p>
+                    <div class="flex-1 bg-blue-50 rounded-xl py-3 px-1 text-center flex flex-col justify-center border border-blue-100 min-h-[70px]">
+                        <p class="font-black text-base text-blue-700 leading-none">${Store.formatMoney(p.price, 'sec', p.ubs_pricing_type, p.is_nacional)}</p>
+                        <p class="text-[8px] text-blue-600 font-bold uppercase tracking-tighter mt-1 opacity-80">${Store.getLabel('sec')}</p>
                     </div>` : ''}
                     ${Store.hasThird() ? `
-                    <div class="bg-purple-50 rounded-xl p-3 text-center">
-                        <p class="font-black text-xl text-purple-700">${Store.formatMoney(p.price, 'third', p.ubs_pricing_type)}</p>
-                        <p class="text-[10px] text-purple-600 font-bold uppercase tracking-wider mt-1">${Store.getLabel('third')}</p>
+                    <div class="flex-1 bg-purple-50 rounded-xl py-3 px-1 text-center flex flex-col justify-center border border-purple-100 min-h-[70px]">
+                        <p class="font-black text-base text-purple-700 leading-none">${Store.formatMoney(p.price, 'third', p.ubs_pricing_type, p.is_nacional)}</p>
+                        <p class="text-[8px] text-purple-600 font-bold uppercase tracking-tighter mt-1 opacity-80">${Store.getLabel('third')}</p>
                     </div>` : ''}
                 </div>
+                <!-- Debug Info (Sutil) -->
+                <div class="mt-3 text-[8px] text-transparent pointer-events-none font-mono flex flex-wrap gap-x-2 gap-y-1 justify-center border-t border-gray-50 pt-2">
+                    <span>isNac: ${p.is_nacional ? 'YES' : 'NO'}</span>
+                    <span>Type: ${p.ubs_pricing_type || 'N/A'}</span>
+                    <span>1to1: ${config.force_nacional_1to1 ? 'ON' : 'OFF'}</span>
+                    <span>Cfg: ${Store.company.name}</span>
+                </div>
+            </div>
         `;
 
         // ── REGLAS DE LISTA DE PRECIOS (Descuentos por Volumen) ──
@@ -577,40 +622,60 @@ Views.Catalog = {
                         <p class="text-xs text-gray-500 font-bold mb-2 uppercase tracking-wide"><i class="fa-solid fa-layer-group text-blue-400 me-1.5"></i> CONDICIONES DE LISTA DE PRECIOS</p>
                         <div class="space-y-2">`;
             p.price_rules.forEach(rule => {
-                html += `<div class="bg-gray-50 px-3 py-2.5 rounded-lg border border-gray-200">
-                            <div class="flex justify-between items-center mb-1">
-                                <span class="text-sm font-bold text-gray-700"><i class="fa-solid fa-boxes-stacked text-amber-500 me-1.5"></i>Desde ${rule.min_qty} uds.</span>
+                html += `<div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center transition active:bg-gray-50">
+                            <div class="flex-1">
+                                <span class="text-sm font-black text-gray-800 flex items-center gap-2">
+                                    <i class="fa-solid fa-layer-group text-brand-500"></i>
+                                    Desde ${rule.min_qty} uds.
+                                </span>
+                                <p class="text-[9px] text-gray-400 mt-1 uppercase font-bold tracking-wider">Precio Preferencial</p>
                             </div>
-                            <div class="flex gap-2 flex-wrap">
-                                <span class="bg-brand-100 text-brand-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price, 'base', p.ubs_pricing_type)}</span>
-                                ${Store.hasSec() ? `<span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price, 'sec', p.ubs_pricing_type)}</span>` : ''}
-                                ${Store.hasThird() ? `<span class="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-md">${Store.formatMoney(rule.price, 'third', p.ubs_pricing_type)}</span>` : ''}
+                            <div class="text-right flex flex-col items-end gap-1">
+                                <span class="text-brand-600 font-black text-base">${Store.formatMoney(rule.price, 'base', p.ubs_pricing_type, p.is_nacional)}</span>
+                                <div class="flex gap-1.5">
+                                    ${Store.hasSec() ? `<span class="text-[10px] font-bold text-blue-500">${Store.formatMoney(rule.price, 'sec', p.ubs_pricing_type, p.is_nacional).replace('$', '')} $</span>` : ''}
+                                    ${Store.hasThird() ? `<span class="text-[10px] font-bold text-purple-500">${Store.formatMoney(rule.price, 'third', p.ubs_pricing_type, p.is_nacional).replace('Bs.', '')} Bs.</span>` : ''}
+                                </div>
                             </div>
                          </div>`;
             });
             html += `</div></div>`;
         }
 
-        html += `</div>`;
-
         // Stock
         html += `
-            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
-                <div class="flex justify-between items-center border-b border-gray-100 pb-2 mb-3">
-                    <h3 class="text-sm font-bold text-gray-800"><i class="fa-solid fa-cubes text-blue-500 me-2"></i> INVENTARIO EN APP</h3>
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 mb-2">
+                <div onclick="document.getElementById('inventory-list').classList.toggle('hidden'); document.getElementById('inv-chevron').classList.toggle('rotate-180')" class="flex justify-between items-center cursor-pointer select-none">
+                    <h3 class="text-sm font-bold text-gray-800 flex items-center">
+                        <i class="fa-solid fa-cubes text-blue-500 me-2"></i> INVENTARIO EN APP
+                        <i id="inv-chevron" class="fa-solid fa-chevron-down text-gray-400 ms-2 text-xs transition-transform duration-300"></i>
+                    </h3>
                     <span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">Total: ${p.qty_available}</span>
                 </div>
                 ${p.locations && p.locations.length > 0 ? `
-                    <div class="space-y-2">
-                        ${p.locations.map(loc => `
-                            <div class="flex justify-between items-center text-sm py-1 border-b border-gray-50 last:border-0">
-                                <span class="text-gray-600"><i class="fa-solid fa-warehouse text-gray-400 w-5"></i> ${loc.location}</span>
-                                <span class="font-bold text-gray-800">${loc.qty}</span>
-                            </div>
-                        `).join('')}
-                    </div>
+                        <div id="inventory-list" class="space-y-2 mt-4 pt-3 border-t border-gray-100 hidden pb-4 transition-all pb-1">
+                            ${p.locations.map(loc => `
+                                <div class="flex justify-between items-center text-sm py-2 border-b border-gray-50 last:border-0">
+                                    <span class="text-gray-600 font-medium"><i class="fa-solid fa-warehouse text-brand-200 w-5"></i> ${loc.location}</span>
+                                    <span class="font-black text-gray-900">${loc.qty}</span>
+                                </div>
+                            `).join('')}
+                        </div>
                 ` : `<p class="text-sm text-center text-red-500 py-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> Agotado en todas las ubicaciones.</p>`}
             </div>
+
+            ${(Store.company.settings?.show_margin && p.cost > 0) ? `
+            <div class="bg-amber-50 p-5 rounded-2xl shadow-sm border border-amber-100 mt-4">
+                <div class="flex justify-between items-center mb-1">
+                    <h3 class="text-sm font-bold text-amber-800"><i class="fa-solid fa-chart-line me-2"></i> ANÁLISIS DE MARGEN</h3>
+                    <span class="text-xs font-bold text-amber-600">Confidencial</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-sm text-amber-700">Margen Estimado:</span>
+                    <span class="font-black text-amber-800">${(((p.price - p.cost) / p.price) * 100).toFixed(1)}%</span>
+                </div>
+            </div>
+            ` : ''}
         `;
 
         // Comprar Floating Bar
@@ -640,7 +705,7 @@ Views.Catalog = {
 Views.Cart = {
     List(cartItems) {
         let html = Views.Navbar('Cesta de Preventa');
-        html += '<div class="p-4 slide-in pb-60">';
+        html += '<div class="p-4 slide-in" style="padding-bottom: 300px !important;">';
 
         if (cartItems.length === 0) {
             html += `
@@ -666,14 +731,10 @@ Views.Cart = {
             total += subtotal;
 
             if (Store.hasSec()) {
-                if (item.ubs_pricing_type === 'imported') {
-                    totalSec += subtotal * Store.company.secondary_currency.rate;
-                } else {
-                    totalSec += subtotal;
-                }
+                totalSec += Store.convertAmount(subtotal, 'sec', item.ubs_pricing_type, item.is_nacional);
             }
             if (Store.hasThird()) {
-                totalThird += subtotal * Store.company.third_currency.rate;
+                totalThird += Store.convertAmount(subtotal, 'third', item.ubs_pricing_type, item.is_nacional);
             }
 
             html += `
@@ -710,7 +771,7 @@ Views.Cart = {
         // Checkout Bar
         html += `
             <div class="fixed bottom-16 left-0 right-0 p-4 bg-white/90 glass shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-50 rounded-t-3xl">
-                <button onclick="Controllers.Cart.submit()" class="w-full bg-brand-600 text-white font-black py-4 rounded-xl shadow-lg shadow-brand-500/30 transition-transform active:scale-95 flex items-center justify-center gap-2 text-lg">
+                <button onclick="Controllers.Cart.submit(${total})" class="w-full bg-brand-600 text-white font-black py-4 rounded-xl shadow-lg shadow-brand-500/30 transition-transform active:scale-95 flex items-center justify-center gap-2 text-lg">
                     ENVIAR A CAJA <i class="fa-solid fa-paper-plane ms-1"></i>
                 </button>
             </div>
@@ -719,6 +780,73 @@ Views.Cart = {
         html += '</div>';
         return html;
     }
+};
+
+Views.Settings = function () {
+    const config = Store.company.settings || {};
+    let html = Views.Navbar('Configuración APP', true, 'dashboard');
+    html += `
+        <div class="p-4 slide-in space-y-4" style="padding-bottom: 250px !important;">
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-brand-500"></i> Parámetros de Sincronización
+                </h3>
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center">
+                        <label class="text-sm text-gray-600">Forzar Tasa 1:1 (Nacional)</label>
+                        <span class="px-2 py-1 rounded-md text-[10px] font-bold ${config.force_nacional_1to1 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'} uppercase">
+                            ${config.force_nacional_1to1 ? 'Activo' : 'Inactivo'}
+                        </span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <label class="text-sm text-gray-600">Requerir Cliente en Cesta</label>
+                        <span class="px-2 py-1 rounded-md text-[10px] font-bold ${config.require_customer ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'} uppercase">
+                            ${config.require_customer ? 'Activo' : 'Inactivo'}
+                        </span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <label class="text-sm text-gray-600">Ver Análisis de Márgenes</label>
+                        <span class="px-2 py-1 rounded-md text-[10px] font-bold ${config.show_margin ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'} uppercase">
+                            ${config.show_margin ? 'Soportado' : 'No Disponible'}
+                        </span>
+                    </div>
+                </div>
+                <button onclick="SyncManager.syncCatalog(true)" class="w-full mt-6 bg-gray-50 text-gray-700 font-bold py-3 rounded-xl border border-gray-200 active:bg-gray-100 transition">
+                    <i class="fa-solid fa-refresh me-2"></i> Sincronización Forzada
+                </button>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-info-circle text-blue-500"></i> Información del Sistema
+                </h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Vendedor:</span>
+                        <span class="font-medium text-gray-800">${Store.vendedor.name}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Compañía:</span>
+                        <span class="font-medium text-gray-800">${Store.company.name}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Última Sync:</span>
+                        <span class="font-medium text-gray-800">${localStorage.getItem('ubs_pwa_last_sync_v4') || 'Nunca'}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4 flex justify-between items-center text-[10px] text-gray-400 font-medium px-2">
+                <span>Versión del Sistema</span>
+                <span>v6.0.0 (SYNC & INVENTORY)</span>
+            </div>
+            
+            <button onclick="Store.logout()" class="w-full bg-red-50 text-red-600 font-bold py-4 rounded-xl border border-red-100 active:bg-red-100 transition">
+                <i class="fa-solid fa-sign-out-alt me-2"></i> Cerrar Sesión
+            </button>
+        </div>
+    `;
+    return html;
 };
 
 const Controllers = {
@@ -899,7 +1027,7 @@ const Controllers = {
                 });
             }
 
-            Store.addToCart(prod, qty, finalPrice, prod.ubs_pricing_type);
+            Store.addToCart(prod, qty, finalPrice, prod.ubs_pricing_type, prod.is_nacional);
 
             // Toast de confirmación
             Controllers.UI.showToast(prod.name, qty, finalPrice);
@@ -915,7 +1043,7 @@ const Controllers = {
             this.init();
         },
         async submit() {
-            if (!Store.selectedCustomer) {
+            if (Store.company.settings?.require_customer && !Store.selectedCustomer) {
                 Controllers.UI.showModal("Atención", "Debes seleccionar un cliente para enviar el pedido.", "fa-user-tag", "orange-500");
                 Router.navigate('customers');
                 return;

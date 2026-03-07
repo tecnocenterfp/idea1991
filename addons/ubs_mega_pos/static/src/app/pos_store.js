@@ -11,6 +11,7 @@
             id, lines: [], partnerId: null, partnerName: 'Consumidor Final', partnerPoints: 0,
             pricelistId: null, currentCurrency: 'base', payments: [],
             loyaltyPointsSpent: 0, toInvoice: false, isCreditSale: false,
+            portalOrderId: null,
         };
     }
     function makeLineId() { return Date.now() + Math.random(); }
@@ -40,6 +41,9 @@
             lineEditModal: null, productConfigModal: null, qrModalOpen: false,
             actionMenuOpen: false, stockModalOpen: false, refundModalOpen: false, stockSearchInit: '',
             _pwModalOpen: false, _pwExpected: null, _pwOnSuccess: null, _pwOnFail: null,
+        },
+        formatCurrency(amount, symbol) {
+            return window.MegaPos.formatCurrency(amount, symbol);
         },
         get activeOrder() { return this.orders[this.selectedOrderIndex] || this.orders[0]; },
         get baseSym() { return this.config.ubs_ptype_base_label || this.config.currency_symbol || 'Bs.'; },
@@ -112,7 +116,10 @@
                 return s + p.amount;
             }, 0);
         },
-        get remainingDue() { return Math.max(0, this.cartTotal - this.amountPaid); },
+        get remainingDue() {
+            if (this.cartTotal < 0) return Math.min(0, this.cartTotal - this.amountPaid);
+            return Math.max(0, this.cartTotal - this.amountPaid);
+        },
         get remainingDueSec() {
             const impliedSecRate = this.cartTotal > 0 ? this.cartTotalSec / this.cartTotal : (this.secRate || 1);
             return toSecondary(this.remainingDue, impliedSecRate);
@@ -121,7 +128,10 @@
             const impliedThirdRate = this.cartTotal > 0 ? this.cartTotalThird / this.cartTotal : (this.thirdRate || 1);
             return toSecondary(this.remainingDue, impliedThirdRate);
         },
-        get change() { return Math.max(0, this.amountPaid - this.cartTotal); },
+        get change() {
+            if (this.cartTotal < 0) return 0;
+            return Math.max(0, this.amountPaid - this.cartTotal);
+        },
         get amountPaidSec() {
             const impliedSecRate = this.cartTotal > 0 ? this.cartTotalSec / this.cartTotal : (this.secRate || 1);
             return toSecondary(this.amountPaid, impliedSecRate);
@@ -422,6 +432,7 @@
                         tax_ids: [[6, 0, l.taxIds || []]],
                         price_subtotal: subtotal,
                         price_subtotal_incl: subtotal, // Odoo calculará el tax final si es necesario
+                        refunded_orderline_id: l.refunded_orderline_id || false,
                     }];
                 }),
                 payment_ids: o.payments.map(p => [0, 0, {
@@ -433,6 +444,14 @@
             try {
                 const r = await validateOrder(this._sessionId, orderData);
                 if (r.error) { this.showNotification(r.error, 'error'); return null; }
+                if (o.portalOrderId) {
+                    try {
+                        await window.MegaPos.sessionRpc(this._sessionId, 'ubs_delete_portal_order', { order_id: o.portalOrderId });
+                        console.log('[UBS MEGA POS] Pedido del portal eliminado:', o.portalOrderId);
+                    } catch (e) {
+                        console.error('[UBS MEGA POS] Error eliminando pedido del portal:', e);
+                    }
+                }
                 this.showNotification('¡Venta procesada!', 'success', '✅ Listo');
                 const ret = { change: this.change };
                 this.clearCart(); return ret;
@@ -441,6 +460,7 @@
         async importPortalOrder(po) {
             const o = this.activeOrder;
             const target = o.lines.length ? (this.addOrder(), this.activeOrder) : o;
+            target.portalOrderId = po.id;
             for (const l of po.lines || []) { const p = this.products.find(x => x.id === l.product_id); if (p) this.addToCart(p, l.qty, l.price_unit); }
             if (po.partner_id) {
                 let pr = this.partners.find(x => x.id === po.partner_id);
@@ -573,7 +593,7 @@
             this.addOrder();
             const o = this.activeOrder;
             if (orig.partner_id) { const p = this.partners.find(x => x.id === orig.partner_id); if (p) { o.partnerId = p.id; o.partnerName = p.name; } }
-            for (const l of lines) { o.lines.push({ id: makeLineId(), productId: l.product_id, name: l.product_name, unitPrice: l.price_unit, qty: -Math.abs(l.qty_to_refund || l.qty), discount: l.discount || 0, taxIds: l.tax_ids || [], note: `DEVOL:${orig.ref || ''}` }); }
+            for (const l of lines) { o.lines.push({ id: makeLineId(), productId: l.product_id, name: l.product_name, unitPrice: l.price_unit, qty: -Math.abs(l.qty_to_refund || l.qty), discount: l.discount || 0, taxIds: l.tax_ids || [], refunded_orderline_id: l.id, note: `DEVOL:${orig.ref || ''}` }); }
         },
         formatCurrency(amount, symbol = null) {
             return formatCurrency(amount, symbol || this.baseSym);

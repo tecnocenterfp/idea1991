@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ubs-mega-pwa-v2';
+const CACHE_NAME = 'ubs-mega-pwa-v5';
 const ASSETS = [
     '/mega_pwa/app',
     '/ubs_mega_pwa/static/src/app/components/app.js',

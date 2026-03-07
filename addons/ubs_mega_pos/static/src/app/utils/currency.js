@@ -7,7 +7,7 @@
 
     function formatCurrency(amount, symbol) {
         const num = Number(amount) || 0;
-        return `${symbol || ''} ${num.toFixed(2)}`;
+        return `${symbol || ''} ${num.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
     function toSecondary(amount, rate) {

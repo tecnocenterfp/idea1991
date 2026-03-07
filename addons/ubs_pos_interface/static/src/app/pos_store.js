@@ -810,7 +810,7 @@ export const posStore = reactive({
             if (!result.error) {
                 // Auto-delete the portal order if it was successfully invoiced
                 if (portalOrderIdToDelete) {
-                    this.rpc('ubs_delete_portal_order', { order_id: portalOrderIdToDelete }).catch(e => {
+                    this.rpc('ubs_delete_portal_order', { params: { order_id: portalOrderIdToDelete } }).catch(e => {
                         console.error('[posStore] Failed to auto-delete portal order:', portalOrderIdToDelete, e);
                     });
                 }
@@ -868,7 +868,7 @@ export const posStore = reactive({
 
         // 4. Auto-clean: delete portal order from server so it disappears from the queue
         try {
-            this.rpc('delete_portal_order', { order_id: portalOrder.id });
+            this.rpc('ubs_delete_portal_order', { params: { order_id: portalOrder.id } });
         } catch (e) {
             console.error("Error intentando borrar pedido importado del portal", e);
         }

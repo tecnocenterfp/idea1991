@@ -41,6 +41,7 @@ class ResCurrency(models.Model):
                 
         try:
             result_rate = safe_eval(formula)
+            _logger.info("FORMULA RESULT %s: %s -> %s", self.name, formula, result_rate)
             return float(result_rate)
         except Exception as e:
             _logger.error("Error evaluating currency formula for %s: %s", self.name, str(e))
@@ -52,7 +53,7 @@ class ResCurrency(models.Model):
         if not self.x_formula_activa:
             return
 
-        today = fields.Date.today()
+        today = fields.Date.context_today(self)
         company = self.env.company
         
         # Original rate is the current rate before applying the formula
@@ -60,6 +61,7 @@ class ResCurrency(models.Model):
         # rate in the system (if just updated manually or by BCV) is the "base".
         original_rate = self.rate
         new_rate = self._compute_dynamic_rate()
+        _logger.info("UPDATE RATE %s: original=%s, new=%s", self.name, original_rate, new_rate)
         
         rate_obj = self.env['res.currency.rate']
         existing_rate = rate_obj.search([
@@ -80,6 +82,11 @@ class ResCurrency(models.Model):
             existing_rate.write(vals)
         else:
             rate_obj.create(vals)
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'reload',
+        }
 
     @api.model
     def _convert(self, from_amount, to_currency, company, date, round=True):
@@ -105,6 +112,8 @@ class ResCurrency(models.Model):
 
     def _get_rates(self, company, date):
         """Override to inject original rate when in bypass mode."""
+        # Strip NewId from self to prevent psycopg2 SQL errors during onchange
+        self = self._origin
         rates = super(ResCurrency, self)._get_rates(company, date)
         if self.env.context.get('ubs_use_original_rate'):
             # Fetch x_original_rate for all currencies involved

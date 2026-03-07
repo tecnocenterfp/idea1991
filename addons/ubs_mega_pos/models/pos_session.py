@@ -178,6 +178,7 @@ class PosSession(models.Model):
                 'ubs_courtesy_password': config.ubs_courtesy_password,
                 'ubs_cash_password': config.ubs_cash_password,
                 'ubs_close_password': config.ubs_close_password,
+                'ubs_refund_password': config.ubs_refund_password,
                 # Labels
                 'ubs_ptype_base_label': config.ubs_ptype_base_label,
                 'ubs_ptype_sec_label': config.ubs_ptype_sec_label,
@@ -542,12 +543,11 @@ class PosSession(models.Model):
             'ubs_total_debt': partner.ubs_total_debt,
         }
 
-    def ubs_delete_portal_order(self, params=None):
-        order_id = params.get('order_id') if params else None
+    def ubs_delete_portal_order(self, order_id=None, **kwargs):
         if not order_id:
             return {'error': 'ID de pedido no proporcionado.'}
         order = self.env['sale.order'].sudo().browse(order_id)
-        if order.exists() and order.state == 'draft':
+        if order.exists() and order.state in ['draft', 'sent']:
             order.unlink()
             return {'success': True}
         return {'error': 'No se pudo eliminar el pedido.'}

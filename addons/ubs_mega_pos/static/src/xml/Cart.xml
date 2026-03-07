@@ -58,16 +58,16 @@
                         <div class="p-2.5">
                             <p class="text-xs font-bold text-gray-900 dark:text-white leading-tight line-clamp-2 mb-1" t-esc="product.name"/>
                             <p class="text-sm font-black text-indigo-600 dark:text-indigo-400">
-                                <t t-esc="store.baseSym"/> <t t-esc="getProductPrice(product).toFixed(2)"/>
+                                <t t-esc="store.formatCurrency(getProductPrice(product), store.baseSym)"/>
                             </p>
                             <t t-if="store.hasSecondary">
                                 <p class="text-xs font-bold text-gray-500 dark:text-gray-400">
-                                    <t t-esc="store.secSym"/> <t t-esc="getSecPrice(product).toFixed(2)"/>
+                                    <t t-esc="store.formatCurrency(getSecPrice(product), store.secSym)"/>
                                 </p>
                             </t>
                             <t t-if="store.hasThird">
                                 <p class="text-xs font-bold text-gray-500 dark:text-gray-400">
-                                    <t t-esc="store.thirdSym"/> <t t-esc="getThirdPrice(product).toFixed(2)"/>
+                                    <t t-esc="store.formatCurrency(getThirdPrice(product), store.thirdSym)"/>
                                 </p>
                             </t>
                         </div>
@@ -486,7 +486,7 @@
                                         <span class="font-bold text-gray-700 dark:text-gray-300 text-xs" t-esc="p.method_name"/>
                                     </div>
                                     <span class="font-black text-gray-900 dark:text-white">
-                                        <t t-esc="p.currency_symbol || this.store.baseSym"/> <t t-esc="p.amount.toFixed(2)"/>
+                                        <t t-esc="this.store.formatCurrency(p.amount, p.currency_symbol || this.store.baseSym)"/>
                                     </span>
                                 </div>
                             </t>
@@ -580,16 +580,16 @@
             <h2 class="text-2xl font-black text-gray-900 dark:text-white mb-2">¡Vuelto!</h2>
             <div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-2xl p-4 mb-2">
                 <div class="text-4xl font-black">
-                    <t t-esc="this.store.baseSym"/> <t t-esc="props.change.toFixed(2)"/>
+                    <t t-esc="this.store.formatCurrency(props.change, this.store.baseSym)"/>
                 </div>
                 <t t-if="this.store.hasSecondary">
                     <div class="text-white/80 text-lg font-bold">
-                        <t t-esc="this.store.secSym"/> <t t-esc="props.changeSec.toFixed(2)"/>
+                        <t t-esc="this.store.formatCurrency(props.changeSec, this.store.secSym)"/>
                     </div>
                 </t>
                 <t t-if="this.store.hasThird">
                     <div class="text-white/80 text-sm font-bold">
-                        <t t-esc="this.store.thirdSym"/> <t t-esc="(props.change * this.store.thirdRate).toFixed(2)"/>
+                        <t t-esc="this.store.formatCurrency((props.change * this.store.thirdRate), this.store.thirdSym)"/>
                     </div>
                 </t>
             </div>

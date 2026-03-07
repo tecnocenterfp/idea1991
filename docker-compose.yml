@@ -40,7 +40,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: "odoo --config=/etc/odoo/odoo.conf --db_host=${DB_HOST} --db_user=${DB_USER} --db_password=${DB_PASSWORD} --db_port=5432 --workers=0 --addons-path=/usr/local/lib/python3.12/site-packages/odoo/addons,/opt/odoo-custom-addons -u powered_by_odoo_remove -u universal_core_engine -u ubs_pos_interface -u ubs_mega_pos -u ubs_mega_pwa -u ubs_mega_pos_pricelist_currency -u universal_currency_formula_engine -u website,theme_default -u web_consulta --without-demo"
+    command: "odoo --config=/etc/odoo/odoo.conf --db_host=${DB_HOST} --db_user=${DB_USER} --db_password=${DB_PASSWORD} --db_port=5432 -d ${DB_NAME} --workers=0 --addons-path=/usr/local/lib/python3.12/site-packages/odoo/addons,/opt/odoo-custom-addons -u powered_by_odoo_remove,universal_core_engine,ubs_pos_interface,ubs_mega_pos,ubs_mega_pwa,ubs_mega_pos_pricelist_currency,universal_currency_formula_engine,website,theme_default,web_consulta --without-demo"
     networks:
       - odoo_network
 

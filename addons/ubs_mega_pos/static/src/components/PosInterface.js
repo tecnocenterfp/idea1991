@@ -18,20 +18,26 @@
         setup() {
             this.state = useState({ input: '', error: null });
             this.onKeydown = this.onKeydown.bind(this);
+            this.passwordInput = owl.useRef('passwordInput');
             onMounted(() => {
-                window.addEventListener('keydown', this.onKeydown, true);
+                if (document.activeElement) document.activeElement.blur();
+                setTimeout(() => { if (this.passwordInput.el) this.passwordInput.el.focus(); }, 50);
+                window.addEventListener('keydown', this.onKeydown);
             });
             onWillUnmount(() => {
-                window.removeEventListener('keydown', this.onKeydown, true);
+                window.removeEventListener('keydown', this.onKeydown);
             });
         }
         get dots() { return '•'.repeat(this.state.input.length); }
         onKeydown(e) {
             if (e.key === 'Escape') {
+                e.preventDefault(); e.stopPropagation();
                 if (this.props.onClose) this.props.onClose();
             } else if (e.key === 'Enter') {
+                e.preventDefault(); e.stopPropagation();
                 this.confirm();
             } else if (e.key === 'Backspace') {
+                e.preventDefault(); e.stopPropagation();
                 this.onKey('⌫');
             } else if (/^[0-9]$/.test(e.key)) {
                 this.onKey(e.key);
@@ -43,7 +49,12 @@
             this.state.error = null;
         }
         confirm() {
-            if (this.state.input === String(this.props.expected)) { this.props.onSuccess(); }
+            if (this.state.input === String(this.props.expected)) {
+                this.props.onSuccess();
+                if (this.props.onClose) {
+                    setTimeout(() => { this.props.onClose(); }, 10);
+                }
+            }
             else { this.state.error = 'Contraseña incorrecta'; this.state.input = ''; }
         }
     }
@@ -115,7 +126,17 @@
         openQrModal() { this.store.ui.qrModalOpen = true; }
         openCloseSession() { this.store.ui.closeSessionOpen = true; }
         openStockConsult() { this.store.ui.stockModalOpen = true; }
-        openRefundModal() { this.store.ui.refundModalOpen = true; }
+        openRefundModal() {
+            const pwd = this.store.config.ubs_refund_password;
+            if (document.activeElement) document.activeElement.blur();
+            if (pwd) {
+                this.store.askPassword(pwd, () => {
+                    this.store.ui.refundModalOpen = true;
+                });
+            } else {
+                this.store.ui.refundModalOpen = true;
+            }
+        }
         openRecentOrders() { this.store.ui.recentOrdersModalOpen = true; }
         addNewOrder() { this.store.addOrder(); }
         toggleDarkMode() { this.store.toggleDarkMode(); }

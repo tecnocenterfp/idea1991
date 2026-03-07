@@ -34,6 +34,24 @@
                         </setting>
 
                     </block>
+
+                    <block title="Ajustes PWA" name="ubs_mega_pwa_block">
+                        <setting string="Forzar 1:1 en Nacional"
+                                 help="Ratio 1:1 para productos base/nacionales."
+                                 icon="fa-refresh">
+                            <field name="ubs_pwa_force_nacional_1to1"/>
+                        </setting>
+                        <setting string="Requerir Cliente"
+                                 help="Obliga a seleccionar un cliente antes de procesar el pedido."
+                                 icon="fa-user-plus">
+                            <field name="ubs_pwa_require_customer"/>
+                        </setting>
+                        <setting string="Mostrar Margen"
+                                 help="Muestra análisis de ganancia en el detalle del producto PWA."
+                                 icon="fa-line-chart">
+                            <field name="ubs_pwa_show_margin"/>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

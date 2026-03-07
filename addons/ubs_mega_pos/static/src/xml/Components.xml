@@ -80,7 +80,7 @@
                                 <label class="block text-xs font-black text-gray-500 uppercase tracking-wider mb-1">
                                     Monto a Cobrar (<t t-esc="selectedMethod.currency_symbol"/>)
                                 </label>
-                                <input type="number" step="0.01" min="0"
+                                <input type="text" inputmode="decimal"
                                        class="w-full rounded-2xl border-2 border-gray-200 dark:border-gray-700 px-5 py-3 text-2xl font-black text-gray-900 dark:text-white bg-gray-50 dark:bg-gray-800 focus:border-indigo-500 focus:ring-0 outline-none transition-all"
                                        t-model="state.amountInput"/>
                             </div>
@@ -121,7 +121,7 @@
                                 </div>
                                 <div class="flex items-center gap-3">
                                     <span class="font-black text-gray-900 dark:text-white">
-                                        <t t-esc="payment.currency"/> <t t-esc="payment.amount.toFixed(2)"/>
+                                        <t t-esc="this.store.formatCurrency(payment.amount, payment.currency)"/>
                                     </span>
                                     <button class="text-rose-400 hover:text-rose-600 p-1 transition-colors"
                                             t-on-click="() => store.removePayment(payment.id)">
@@ -157,7 +157,7 @@
                         </div>
                     </div>
                     <div class="flex justify-between items-center font-black text-lg pt-2 mt-1 border-t border-indigo-100 dark:border-indigo-800">
-                        <t t-if="this.store.remainingDue > 0.005">
+                        <t t-if="this.store.remainingDue > 0.005 or this.store.remainingDue &lt; -0.005">
                             <span class="text-rose-600">Pendiente</span>
                             <div class="text-right text-rose-600">
                                 <span t-esc="this.formatBase(this.store.remainingDue)"/>
@@ -211,9 +211,10 @@
                 <button class="mp-btn flex-none bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-5"
                         t-on-click="close">✕</button>
                 <button t-on-click="validate"
-                        t-att-disabled="state.loading or store.remainingDue > 0.005"
+                        t-att-disabled="state.loading or store.remainingDue > 0.005 or store.remainingDue &lt; -0.005"
                         class="mp-btn mp-btn-success flex-1 text-base gap-2 disabled:opacity-40">
                     <t t-if="state.loading"><i class="fa fa-spinner fa-spin"/>  Procesando…</t>
+                    <t t-elif="store.cartTotal &lt; 0">✅ Finalizar Devolución</t>
                     <t t-else="">✅ Finalizar Venta</t>
                 </button>
             </div>
@@ -540,7 +541,7 @@
                         </p>
                         <p class="text-white font-black text-lg leading-none">
                             <t t-if="state.info and state.info.prices_summary">
-                                <t t-esc="state.info.prices_summary.base.price.toFixed(2)"/>
+                                <t t-esc="this.store.formatCurrency(state.info.prices_summary.base.price, '')"/>
                             </t>
                             <t t-else="">
                                 <span class="text-[10px] opacity-50">ERR</span>
@@ -555,7 +556,7 @@
                             </p>
                             <p class="text-white/90 font-black text-lg leading-none">
                                 <t t-if="state.info and state.info.prices_summary and state.info.prices_summary.sec">
-                                    <t t-esc="state.info.prices_summary.sec.price.toFixed(2)"/>
+                                    <t t-esc="this.store.formatCurrency(state.info.prices_summary.sec.price, '')"/>
                                 </t>
                                 <t t-else="">
                                     <span class="text-[10px] opacity-50">ERR</span>
@@ -571,10 +572,10 @@
                             </p>
                             <p class="text-white/90 font-black text-lg leading-none">
                                 <t t-if="state.info and state.info.prices_summary and state.info.prices_summary.third">
-                                    <t t-esc="state.info.prices_summary.third.price.toFixed(2)"/>
+                                    <t t-esc="this.store.formatCurrency(state.info.prices_summary.third.price, '')"/>
                                 </t>
                                 <t t-else="">
-                                    <t t-esc="((props.product.lst_price || 0) * (this.store.thirdRate || 1)).toFixed(2)"/>
+                                    <t t-esc="this.store.formatCurrency(((props.product.lst_price || 0) * (this.store.thirdRate || 1)), '')"/>
                                 </t>
                             </p>
                         </div>
@@ -686,13 +687,13 @@
                                             <t t-if="pl.base_price">
                                                 <div class="flex-shrink-0 font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded-lg border border-emerald-100 dark:border-emerald-900/30 text-sm">
                                                     <t t-if="state.priceCurrency === 'sec'">
-                                                        <t t-esc="this.store.secSym"/> <t t-esc="(pl.base_price * this.store.secRate).toFixed(2)"/>
+                                                        <t t-esc="this.store.formatCurrency((pl.base_price * this.store.secRate), this.store.secSym)"/>
                                                     </t>
                                                     <t t-elif="state.priceCurrency === 'third'">
-                                                        <t t-esc="this.store.thirdSym"/> <t t-esc="(pl.base_price * this.store.thirdRate).toFixed(2)"/>
+                                                        <t t-esc="this.store.formatCurrency((pl.base_price * this.store.thirdRate), this.store.thirdSym)"/>
                                                     </t>
                                                     <t t-else="">
-                                                        <t t-esc="pl.currency_symbol"/> <t t-esc="pl.base_price.toFixed(2)"/>
+                                                        <t t-esc="this.store.formatCurrency(pl.base_price, pl.currency_symbol)"/>
                                                     </t>
                                                 </div>
                                             </t>
@@ -711,13 +712,13 @@
                                                         <span class="font-black text-indigo-600 dark:text-indigo-400">
                                                             <t t-if="rule.price">
                                                                 <t t-if="state.priceCurrency === 'sec'">
-                                                                    <t t-esc="this.store.secSym"/> <t t-esc="(rule.price * this.store.secRate).toFixed(2)"/>
+                                                                    <t t-esc="this.store.formatCurrency((rule.price * this.store.secRate), this.store.secSym)"/>
                                                                 </t>
                                                                 <t t-elif="state.priceCurrency === 'third'">
-                                                                    <t t-esc="this.store.thirdSym"/> <t t-esc="(rule.price * this.store.thirdRate).toFixed(2)"/>
+                                                                    <t t-esc="this.store.formatCurrency((rule.price * this.store.thirdRate), this.store.thirdSym)"/>
                                                                 </t>
                                                                 <t t-else="">
-                                                                    <t t-esc="pl.currency_symbol"/> <t t-esc="rule.price.toFixed(2)"/>
+                                                                    <t t-esc="this.store.formatCurrency(rule.price, pl.currency_symbol)"/>
                                                                 </t>
                                                             </t>
                                                             <t t-else="">N/A</t>
@@ -878,11 +879,11 @@
                                                             #{state.relatedPanel === 'optional' ? 'text-amber-600 dark:text-amber-400' :
                                                               state.relatedPanel === 'accessories' ? 'text-purple-600 dark:text-purple-400' :
                                                               'text-sky-600 dark:text-sky-400'}">
-                                                            <t t-esc="this.store.baseSym"/> <t t-esc="(item.price || 0).toFixed(2)"/>
+                                                            <t t-esc="this.store.formatCurrency((item.price || 0), this.store.baseSym)"/>
                                                         </span>
                                                         <t t-if="this.store.hasSecondary">
                                                             <span class="text-[10px] font-bold text-gray-400">
-                                                                <t t-esc="this.store.secSym"/> <t t-esc="((item.price || 0) * this.store.secRate).toFixed(2)"/>
+                                                                <t t-esc="this.store.formatCurrency(((item.price || 0) * this.store.secRate), this.store.secSym)"/>
                                                             </span>
                                                         </t>
                                                     </div>
@@ -1009,7 +1010,7 @@
                                     <span class="font-black text-[10px] text-gray-400 uppercase tracking-widest bg-gray-50 dark:bg-gray-800 px-2 py-0.5 rounded" t-esc="row.company"/>
                                     <div t-attf-class="font-black px-3 py-1 rounded-lg text-sm border shadow-sm
                                         #{row.qty > 0 ? 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-300 dark:border-indigo-800/50' : 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-900/50'}">
-                                        <t t-esc="row.qty.toFixed(0)"/> unds
+                                        <t t-esc="row.qty.toLocaleString('de-DE')"/> unds
                                     </div>
                                 </div>
                                 <div class="font-black text-gray-900 dark:text-white text-base mb-1" t-esc="row.warehouse"/>
@@ -1086,7 +1087,7 @@
                 <span class="text-3xl">⭐</span>
                 <div>
                     <p class="text-xs text-amber-700 dark:text-amber-400 font-bold">Puntos Disponibles</p>
-                    <p class="text-2xl font-black text-amber-800 dark:text-amber-300" t-esc="state.points.toFixed(0)"/>
+                    <p class="text-2xl font-black text-amber-800 dark:text-amber-300" t-esc="state.points.toLocaleString('de-DE')"/>
                 </div>
             </div>
             <t t-if="state.loading">
@@ -1136,16 +1137,22 @@
             </t>
             <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
                 <t t-foreach="state.orders" t-as="order" t-key="order.id">
-                    <button class="w-full flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-xl transition-all text-left min-h-[60px]"
-                            t-on-click="() => this.select(order)">
-                        <div>
-                            <p class="text-sm font-black text-gray-900 dark:text-white" t-esc="order.name"/>
-                            <p class="text-xs text-gray-500" t-esc="order.partner_name"/>
-                        </div>
-                        <div class="text-sm font-black text-indigo-600 dark:text-indigo-400">
-                            <t t-esc="(order.amount_total || 0).toFixed(2)"/>
-                        </div>
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button class="flex-1 flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-xl transition-all text-left min-h-[60px]"
+                                t-on-click="() => this.select(order)">
+                            <div>
+                                <p class="text-[11px] font-black text-gray-900 dark:text-white" t-esc="order.name"/>
+                                <p class="text-[10px] text-gray-500 truncate max-w-[140px]" t-esc="order.partner_name"/>
+                            </div>
+                            <div class="text-xs font-black text-indigo-600 dark:text-indigo-400">
+                                <t t-esc="this.store.formatCurrency((order.amount_total || 0), '')"/>
+                            </div>
+                        </button>
+                        <button class="w-10 h-[60px] flex-shrink-0 flex items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors"
+                                t-on-click="() => this.deleteOrder(order.id)">
+                            <i class="fa fa-trash-o"/>
+                        </button>
+                    </div>
                 </t>
             </div>
             <button class="mp-btn bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 w-full mt-3" t-on-click="props.onClose">Cerrar</button>
@@ -1238,7 +1245,7 @@
                                 <p class="text-xs text-gray-500" t-esc="order.partner_name"/>
                             </div>
                             <span class="text-sm font-black text-gray-700 dark:text-gray-300">
-                                <t t-esc="order.total.toFixed(2)"/>
+                                <t t-esc="this.store.formatCurrency(order.total, '')"/>
                             </span>
                         </button>
                     </t>

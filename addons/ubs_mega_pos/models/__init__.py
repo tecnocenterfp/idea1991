@@ -8,3 +8,4 @@ from . import res_partner
 from . import ubs_pos_coupon
 from . import ubs_vendedor
 from . import sale_order
+from . import res_config_settings
