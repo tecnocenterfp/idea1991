@@ -113,13 +113,21 @@
 
         setup() {
             this.store = useState(store());
-            this.state = useState({ showCouponModal: false, showCustomerCoupons: false, showPortalModal: false, showCustomerDrawer: false });
+            this.state = useState({
+                showCouponModal: false,
+                showCustomerCoupons: false,
+                showPortalModal: false,
+                showCustomerDrawer: false,
+                showPortalCaptcha: false,
+                portalOrderIdToDelete: null
+            });
             // Inyectar sub-componentes desde globals
             Cart.components = {
                 DiscountCodeModal: window.MegaPos.DiscountCodeModal,
                 PointsRedeemModal: window.MegaPos.PointsRedeemModal,
                 CustomerCouponsModal: window.MegaPos.CustomerCouponsModal,
                 PortalOrderModal: window.MegaPos.PortalOrderModal,
+                PortalOrderDeletionCaptchaModal: window.MegaPos.PortalOrderDeletionCaptchaModal,
                 CustomerScreen: window.MegaPos.CustomerScreen,
             };
         }

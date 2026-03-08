@@ -275,7 +275,14 @@
             <t t-if="state.showPortalModal">
                 <PortalOrderModal
                     onSelect="(order) => { store.importPortalOrder(order); state.showPortalModal = false; }"
-                    onClose="() => state.showPortalModal = false"/>
+                    onClose="() => state.showPortalModal = false"
+                    onInitiateDelete="(orderId) => { state.portalOrderIdToDelete = orderId; state.showPortalCaptcha = true; }"/>
+            </t>
+            <t t-if="state.showPortalCaptcha">
+                <PortalOrderDeletionCaptchaModal
+                    orderId="state.portalOrderIdToDelete"
+                    onClose="() => state.showPortalCaptcha = false"
+                    onSuccess="() => { state.showPortalCaptcha = false; state.showPortalModal = false; state.showPortalModal = true; }"/>
             </t>
             <t t-if="state.showCustomerDrawer">
                 <CustomerScreen onClose="() => state.showCustomerDrawer = false"/>

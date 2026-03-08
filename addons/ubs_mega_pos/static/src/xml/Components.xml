@@ -1095,40 +1095,83 @@
      ═══════════════════════════════════════════════════════════════════════════ -->
 <t t-name="ubs_mega_pos.PortalOrderModal">
     <div class="mp-modal-backdrop" t-on-click.self="props.onClose">
-        <div class="mp-modal w-full max-w-sm p-5 mp-animate-slide-up">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-black text-gray-900 dark:text-white">📱 Pedidos del Portal</h2>
-                <button t-on-click="props.onClose">✕</button>
+        <div class="mp-modal w-full max-w-sm p-6 mp-animate-slide-up relative overflow-hidden rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-black text-gray-900 dark:text-white flex items-center gap-3">
+                    <span class="text-brand-500">📱</span> Pedidos del Portal
+                </h2>
+                <button t-on-click="props.onClose" class="text-gray-400 hover:text-gray-600 transition-colors text-xl">✕</button>
             </div>
+            
             <t t-if="state.loading">
-                <div class="text-center py-8 text-gray-400"><i class="fa fa-spinner fa-spin text-2xl"/></div>
-            </t>
-            <t t-elif="!state.orders.length">
-                <div class="text-center py-8 text-gray-400">
-                    <p class="text-sm font-semibold">No hay pedidos pendientes del portal</p>
+                <div class="text-center py-12 text-gray-400">
+                    <i class="fa fa-circle-o-notch fa-spin text-3xl mb-2"/>
+                    <p class="text-xs font-bold uppercase tracking-widest">Cargando...</p>
                 </div>
             </t>
-            <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
-                <t t-foreach="state.orders" t-as="order" t-key="order.id">
-                    <div class="flex items-center gap-2">
-                        <button class="flex-1 flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-xl transition-all text-left min-h-[60px]"
-                                t-on-click="() => this.select(order)">
-                            <div>
-                                <p class="text-[11px] font-black text-gray-900 dark:text-white" t-esc="order.name"/>
-                                <p class="text-[10px] text-gray-500 truncate max-w-[140px]" t-esc="order.partner_name"/>
-                            </div>
-                            <div class="text-xs font-black text-indigo-600 dark:text-indigo-400">
-                                <t t-esc="this.store.formatCurrency((order.amount_total || 0), '')"/>
-                            </div>
-                        </button>
-                        <button class="w-10 h-[60px] flex-shrink-0 flex items-center justify-center rounded-xl bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-colors"
-                                t-on-click="() => this.deleteOrder(order.id)">
-                            <i class="fa fa-trash-o"/>
-                        </button>
-                    </div>
-                </t>
+            <t t-elif="!state.orders.length">
+                <div class="text-center py-12 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-700">
+                    <i class="fa fa-folder-open-o text-4xl text-gray-300 mb-4"/>
+                    <p class="text-sm font-bold text-gray-500">No hay pedidos pendientes</p>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="space-y-3 max-h-80 overflow-y-auto pr-1 ubs-custom-scroll">
+                    <t t-foreach="state.orders" t-as="order" t-key="order.id">
+                        <div class="flex items-center gap-3">
+                            <button class="flex-1 flex flex-col p-4 bg-gray-50 dark:bg-gray-800 hover:bg-brand-50 dark:hover:bg-brand-900/10 rounded-2xl transition-all text-left border border-transparent hover:border-brand-200"
+                                    t-on-click="() => this.select(order)">
+                                <span class="text-xs font-black text-brand-600 dark:text-brand-400 uppercase tracking-tighter" t-esc="order.name"/>
+                                <span class="text-sm font-bold text-gray-800 dark:text-gray-100 truncate w-full" t-esc="order.partner_name || 'Sin Cliente'"/>
+                            </button>
+                            <button class="w-12 h-12 flex-shrink-0 flex items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-900/20 text-rose-500 dark:text-rose-400 hover:bg-rose-500 hover:text-white transition-all shadow-sm active:scale-95"
+                                    t-on-click="() => this.onInitiateDelete(order.id)">
+                                <i class="fa fa-trash-o text-xl"/>
+                            </button>
+                        </div>
+                    </t>
+                </div>
+            </t>
+            
+            <button class="w-full mt-6 py-4 bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-black rounded-2xl shadow-lg transition-transform active:scale-95" t-on-click="props.onClose">
+                Cerrar Panel
+            </button>
+        </div>
+    </div>
+</t>
+
+<t t-name="ubs_mega_pos.PortalOrderDeletionCaptchaModal">
+    <div class="mp-modal-backdrop" t-on-click.self="props.onClose">
+        <div class="mp-modal w-full max-w-sm p-8 mp-animate-slide-up relative overflow-hidden rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-800 text-center">
+            <div class="w-20 h-20 bg-rose-100 dark:bg-rose-900/40 text-rose-500 rounded-full flex items-center justify-center text-4xl mx-auto mb-6 shadow-inner">
+                <i class="fa fa-lock"/>
             </div>
-            <button class="mp-btn bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 w-full mt-3" t-on-click="props.onClose">Cerrar</button>
+            
+            <h3 class="text-2xl font-black text-gray-900 dark:text-white mb-2">Confirmar Eliminación</h3>
+            
+            <p class="text-gray-500 dark:text-gray-400 mb-8 text-base font-medium">
+                ¿Cuánto es <span class="text-brand-600 font-black" t-esc="state.captchaQ"/>?<br/>
+                <span class="text-[11px] uppercase tracking-widest font-bold opacity-50 mt-2 block italic text-rose-500">Esta acción no se puede deshacer</span>
+            </p>
+            
+            <div class="relative mb-8">
+                <input type="number" 
+                       t-model="state.captchaInput"
+                       placeholder="Respuesta..."
+                       t-ref="captchaInput"
+                       class="w-full p-5 bg-gray-100 dark:bg-gray-800 border-4 border-transparent focus:border-brand-500 rounded-2xl text-center text-4xl font-black outline-none transition-all dark:text-white shadow-inner ubs-numpad-fix"/>
+            </div>
+            
+            <div class="flex gap-4">
+                <button t-on-click="props.onClose"
+                        class="flex-1 py-5 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-2xl font-black text-sm uppercase tracking-widest active:scale-95 transition-transform">
+                    Cancelar
+                </button>
+                <button t-on-click="confirmDelete"
+                        class="flex-1 py-5 bg-rose-500 text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-rose-500/30 active:scale-95 transition-transform">
+                    Sí, Eliminar
+                </button>
+            </div>
         </div>
     </div>
 </t>
