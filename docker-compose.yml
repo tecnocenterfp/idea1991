@@ -36,11 +36,10 @@ services:
       - ODOO_ADMIN_PASSWORD=${ODOO_ADMIN_PASSWORD}
     volumes:
       - odoo_web_data:/var/lib/odoo
-      - ./addons:/opt/odoo-custom-addons
     depends_on:
       db:
         condition: service_healthy
-    command: "odoo --config=/etc/odoo/odoo.conf --db_host=${DB_HOST} --db_user=${DB_USER} --db_password=${DB_PASSWORD} --db_port=5432 --workers=0 --addons-path=/usr/local/lib/python3.12/site-packages/odoo/addons,/opt/odoo-custom-addons --without-demo"
+    command: "odoo --config=/etc/odoo/odoo.conf --db_host=${DB_HOST} --db_user=${DB_USER} --db_password=${DB_PASSWORD} --db_port=5432 --workers=0 --addons-path=/usr/local/lib/python3.12/site-packages/odoo/addons,/opt/odoo/odoo/addons_custom --without-demo"
     networks:
       - odoo_network
 
