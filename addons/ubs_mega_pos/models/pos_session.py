@@ -67,62 +67,73 @@ class PosSession(models.Model):
             'qty_available', 'type', 'product_tmpl_id',
         ])
         
-        # PRE-CALCULATION FOR GRID: Fix 0.00 prices by checking pricelists
+        # PRE-CALCULATION FOR GRID: Fix 0.00 prices and set Nacional flags
         all_pls = self.env['product.pricelist'].sudo().search([('company_id', 'in', [company.id, False])])
         nacional_pls = all_pls.filtered(lambda p: 'nacional' in (p.name or '').lower())
-        
-        nacional_product_ids = set()
-        nacional_tmpl_ids = set()
-        nacional_cat_ids = set()
-        
-        if nacional_pls:
-            nitems = self.env['product.pricelist.item'].sudo().search([('pricelist_id', 'in', nacional_pls.ids)])
-            for it in nitems:
-                if it.applied_on == '2_product_category' and it.categ_id:
-                    nacional_cat_ids.add(it.categ_id.id)
-                elif it.applied_on == '0_product_variant' and it.product_id:
-                    nacional_product_ids.add(it.product_id.id)
-                elif it.applied_on == '1_product' and it.product_tmpl_id:
-                    nacional_tmpl_ids.add(it.product_tmpl_id.id)
-
         sorted_pls = sorted(all_pls, key=lambda p: 'nacional' not in (p.name or '').lower())
-        
+
+        nacional_cat_ids = set()
+        if nacional_pls:
+            ncat_items = self.env['product.pricelist.item'].sudo().search([
+                ('pricelist_id', 'in', nacional_pls.ids),
+                ('applied_on', '=', '2_product_category')
+            ])
+            nacional_cat_ids = set(ncat_items.mapped('categ_id').ids)
+
+        # 1. Pre-fetch ALL specific pricelist rules (non-global) for these products
+        specific_items = self.env['product.pricelist.item'].sudo().search([
+            ('pricelist_id', 'in', all_pls.ids),
+            ('applied_on', '!=', '3_global'),
+            '|', ('date_start', '=', False), ('date_start', '<=', fields.Date.today()),
+            '|', ('date_end', '=', False), ('date_end', '>=', fields.Date.today()),
+            '|', ('product_id', 'in', product_objs.ids),
+            '|', ('product_tmpl_id', 'in', product_objs.mapped('product_tmpl_id').ids),
+            ('applied_on', '=', '2_product_category')
+        ])
+
+        # Organize rules by Product and Template for O(1) lookup
+        prod_rules = {}
+        tmpl_rules = {}
+        for item in specific_items:
+            pl_id = item.pricelist_id.id
+            if item.product_id:
+                prod_rules.setdefault(item.product_id.id, {}).setdefault(pl_id, []).append(item)
+            elif item.product_tmpl_id:
+                tmpl_rules.setdefault(item.product_tmpl_id.id, {}).setdefault(pl_id, []).append(item)
+
         product_dict = {p.id: p for p in product_objs}
         for p_data in products:
-            p_data['is_nacional_price'] = (
-                p_data.get('id') in nacional_product_ids or 
-                (p_data.get('product_tmpl_id') and p_data['product_tmpl_id'][0] in nacional_tmpl_ids) or
-                any(cid in nacional_cat_ids for cid in (p_data.get('pos_categ_ids') or []))
-            )
-            
-            if p_data.get('lst_price', 0) <= 0:
-                p_obj = product_dict.get(p_data['id'])
-                if p_obj:
-                    today = fields.Date.today()
-                    # Determine primary PL mode (Exclusivity)
-                    specific_rules = self.env['product.pricelist.item'].sudo().search([
-                        ('pricelist_id', 'in', sorted_pls.ids),
-                        ('applied_on', '!=', '3_global'),
-                        '|', ('date_start', '=', False), ('date_start', '<=', today),
-                        '|', ('date_end', '=', False), ('date_end', '>=', today),
-                        '|', ('product_id', '=', p_obj.id),
-                        '|', ('product_tmpl_id', '=', p_obj.product_tmpl_id.id),
-                        '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', p_obj.categ_id.id)
-                    ], order='applied_on asc')
+            p_obj = product_dict.get(p_data['id'])
+            if not p_obj: continue
 
-                    allowed_pl_ids = specific_rules.mapped('pricelist_id').ids if specific_rules else sorted_pls.ids
-                    
-                    # Reset flag before finding the real one
-                    p_data['is_nacional_price'] = False
-                    
-                    for pl in sorted_pls:
-                        if pl.id not in allowed_pl_ids:
-                            continue
-                        f_price = pl.with_context(pricelist_id=pl.id)._get_product_price(p_obj, 1.0)
-                        if f_price > 0:
-                            p_data['lst_price'] = f_price
-                            p_data['is_nacional_price'] = 'nacional' in (pl.name or '').lower() and (pl.id in allowed_pl_ids if specific_rules else False)
-                            break
+            # Determine specific pricelists for THIS product
+            p_prod_rules = prod_rules.get(p_obj.id, {})
+            p_tmpl_rules = tmpl_rules.get(p_obj.product_tmpl_id.id, {})
+            
+            # Categories check
+            is_in_nacional_cat = any(cid in nacional_cat_ids for cid in (p_data.get('pos_categ_ids') or []))
+            
+            # Collect all PL IDs that have a SPECIFIC rule for this product
+            this_prod_spec_pls = set(p_prod_rules.keys()) | set(p_tmpl_rules.keys())
+            if is_in_nacional_cat:
+                this_prod_spec_pls.update(nacional_pls.ids)
+
+            allowed_pl_ids = list(this_prod_spec_pls) if this_prod_spec_pls else all_pls.ids
+            p_data['is_nacional_price'] = False
+            
+            for pl in sorted_pls:
+                if pl.id not in allowed_pl_ids:
+                    continue
+                
+                if p_data.get('lst_price', 0) <= 0:
+                    f_price = pl.with_context(pricelist_id=pl.id)._get_product_price(p_obj, 1.0)
+                    if f_price > 0:
+                        p_data['lst_price'] = f_price
+                        p_data['is_nacional_price'] = 'nacional' in (pl.name or '').lower() and (not this_prod_spec_pls or pl.id in this_prod_spec_pls)
+                        break
+                else:
+                    p_data['is_nacional_price'] = 'nacional' in (pl.name or '').lower() and (pl.id in this_prod_spec_pls or (is_in_nacional_cat and pl.id in nacional_pls.ids))
+                    break
 
         # --- Métodos de pago ---
         payment_methods = []
