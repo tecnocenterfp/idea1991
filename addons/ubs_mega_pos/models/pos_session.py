@@ -678,9 +678,6 @@ class PosSession(models.Model):
             if n_rules:
                 is_nacional = True
 
-        if not is_nacional and 'nacional' in (active_pricelist.name or '').lower():
-            is_nacional = True
-
         if is_nacional:
             fallback_occurred = True
             _logger.info("[PriceDebug] STEP 5: Pricelist %s or Product inherently Nacional. Will normalize currencies.", active_pricelist.name)
@@ -773,7 +770,7 @@ class PosSession(models.Model):
             pl_dict[pl.id] = {
                 'pricelist_name': pl.name,
                 'currency_symbol': pl.currency_id.symbol,
-                'is_nacional': 'nacional' in (pl.name or '').lower(),
+                'is_nacional': is_nacional and 'nacional' in (pl.name or '').lower(),
                 'rules': [],
             }
             try:
