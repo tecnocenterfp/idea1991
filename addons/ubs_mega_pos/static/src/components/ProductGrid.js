@@ -80,19 +80,9 @@
 
         isNacionalPrice(product) {
             const pricelist = this.store.activePricelist;
-            let isNacional = false;
-
-            // Check if active pricelist is Nacional
-            if (pricelist && pricelist.name) {
-                if (pricelist.name.toLowerCase().includes('nacional')) {
-                    isNacional = true;
-                }
-            }
-            // Or if the backend pre-calculation flagged it as Nacional
-            if (product.is_nacional_price) {
-                isNacional = true;
-            }
-            return isNacional;
+            const plIsNacional = pricelist && (pricelist.name || '').toLowerCase().includes('nacional');
+            // Un producto se muestra 1:1 SOLO si la lista activa es Nacional Y el producto tiene regla explícita
+            return Boolean(plIsNacional && product.is_nacional_price);
         }
 
         getSecPrice(product) {

@@ -74,18 +74,15 @@ class PosSession(models.Model):
         nacional_product_ids = set()
         nacional_tmpl_ids = set()
         nacional_cat_ids = set()
-        nacional_is_global = False
         
         if nacional_pls:
             nitems = self.env['product.pricelist.item'].sudo().search([('pricelist_id', 'in', nacional_pls.ids)])
             for it in nitems:
-                if it.applied_on == '3_global':
-                    nacional_is_global = True
-                elif it.applied_on == '2_product_category' and it.categ_id:
+                if it.applied_on == '2_product_category' and it.categ_id:
                     nacional_cat_ids.add(it.categ_id.id)
-                elif it.product_id:
+                elif it.applied_on == '0_product_variant' and it.product_id:
                     nacional_product_ids.add(it.product_id.id)
-                elif it.product_tmpl_id:
+                elif it.applied_on == '1_product' and it.product_tmpl_id:
                     nacional_tmpl_ids.add(it.product_tmpl_id.id)
 
         sorted_pls = sorted(all_pls, key=lambda p: 'nacional' not in (p.name or '').lower())
@@ -93,7 +90,6 @@ class PosSession(models.Model):
         product_dict = {p.id: p for p in product_objs}
         for p_data in products:
             p_data['is_nacional_price'] = (
-                nacional_is_global or
                 p_data.get('id') in nacional_product_ids or 
                 (p_data.get('product_tmpl_id') and p_data['product_tmpl_id'][0] in nacional_tmpl_ids) or
                 any(cid in nacional_cat_ids for cid in (p_data.get('pos_categ_ids') or []))

@@ -265,8 +265,10 @@
                 existing.unitPrice = this._calcPrice(product, existing.qty, this.activeOrder.pricelistId);
             } else {
                 const price = priceOverride !== null ? priceOverride : this._calcPrice(product, qty, this.activeOrder.pricelistId);
-                const pl = this.pricelists.find(p => p.id === this.activeOrder.pricelistId);
-                const isNacional = Boolean(product.is_nacional_price || (pl && (pl.name || '').toLowerCase().includes('nacional')));
+                const pl = this.activePricelist;
+                const plIsNacional = pl && (pl.name || '').toLowerCase().includes('nacional');
+                // Un producto es nacional SOLO si la lista es nacional Y el producto tiene el flag (regla específica)
+                const isNacional = Boolean(plIsNacional && product.is_nacional_price);
 
                 this.activeOrder.lines.push({
                     id: makeLineId(),
