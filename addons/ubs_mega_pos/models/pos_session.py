@@ -715,11 +715,21 @@ class PosSession(models.Model):
         # FIX: order by applied_on ASC to prioritize Variant > Product > Category > Global
         items = self.env['product.pricelist.item'].sudo().search(domain, order='applied_on asc, min_quantity asc')
 
+        # Detect specific pricelists (those with specific rules)
+        specific_pl_ids = set(item.pricelist_id.id for item in items if item.applied_on != '3_global')
+        
         pl_dict = {}
         for pl in pricelists:
+            pl_id = pl.id
+            
+            # EXCLUSIVITY RULE: If there are specific pricelists found, and this one is NOT specific, skip it.
+            # This prevents "Nacional" specific products from showing "Importado" global prices and vice versa.
+            if specific_pl_ids and pl_id not in specific_pl_ids:
+                continue
+
             pl_is_nac = 'nacional' in (pl.name or '').lower()
-            pl_dict[pl.id] = {
-                'pricelist_id': pl.id,
+            pl_dict[pl_id] = {
+                'pricelist_id': pl_id,
                 'pricelist_name': pl.name,
                 'currency_symbol': pl.currency_id.symbol,
                 'is_nacional': pl_is_nac,
@@ -727,13 +737,17 @@ class PosSession(models.Model):
             }
             try:
                 # Use standard Odoo logic to get base price for 1 unit
-                bp = pl.with_context(pricelist_id=pl.id)._get_product_price(product, 1.0)
-                pl_dict[pl.id]['base_price'] = bp
+                # IMPORTANT: Use the actual PL id in context for proper formula evaluation
+                bp = pl.with_context(pricelist_id=pl_id)._get_product_price(product, 1.0)
+                pl_dict[pl_id]['base_price'] = bp
             except Exception:
-                pl_dict[pl.id]['base_price'] = product.lst_price
+                pl_dict[pl_id]['base_price'] = product.lst_price
 
         for item in items:
             pl_id = item.pricelist_id.id
+            if pl_id not in pl_dict:
+                continue
+                
             existing_mq = [r['min_quantity'] for r in pl_dict[pl_id]['rules']]
             if item.min_quantity in existing_mq:
                 continue
@@ -752,7 +766,7 @@ class PosSession(models.Model):
                     'desc': f"Desde {int(item.min_quantity)} und." if item.min_quantity > 1 else "Base"
                 })
 
-        # Final pass: Ensure every pricelist has at least 1 rule (the base price) so it's not empty
+        # Final pass: Ensure every (filtered) pricelist has at least 1 rule (the base price) so it's not empty
         for dat in pl_dict.values():
             if not dat['rules'] and dat.get('base_price'):
                 dat['rules'].append({
