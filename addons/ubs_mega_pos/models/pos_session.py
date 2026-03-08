@@ -613,9 +613,9 @@ class PosSession(models.Model):
             if nacional_pls:
                 n_rules = self.env['product.pricelist.item'].sudo().search([
                     ('pricelist_id', 'in', nacional_pls.ids),
-                    '|',
-                    ('product_id', '=', product.id),
-                    ('product_tmpl_id', '=', product.product_tmpl_id.id)
+                    '|', ('product_id', '=', product.id),
+                    '|', ('product_tmpl_id', '=', product.product_tmpl_id.id),
+                    '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', product.categ_id.id)
                 ], limit=1)
                 if n_rules:
                     active_pricelist = n_rules[0].pricelist_id
@@ -671,9 +671,9 @@ class PosSession(models.Model):
         if nacional_pls:
             n_rules = self.env['product.pricelist.item'].sudo().search([
                 ('pricelist_id', 'in', nacional_pls.ids),
-                '|',
-                ('product_id', '=', product.id),
-                ('product_tmpl_id', '=', product.product_tmpl_id.id)
+                '|', ('product_id', '=', product.id),
+                '|', ('product_tmpl_id', '=', product.product_tmpl_id.id),
+                '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', product.categ_id.id)
             ], limit=1)
             if n_rules:
                 is_nacional = True
@@ -773,6 +773,7 @@ class PosSession(models.Model):
             pl_dict[pl.id] = {
                 'pricelist_name': pl.name,
                 'currency_symbol': pl.currency_id.symbol,
+                'is_nacional': 'nacional' in (pl.name or '').lower(),
                 'rules': [],
             }
             try:

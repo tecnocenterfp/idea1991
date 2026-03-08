@@ -687,7 +687,12 @@
                                             <t t-if="pl.base_price">
                                                 <div class="flex-shrink-0 font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded-lg border border-emerald-100 dark:border-emerald-900/30 text-sm">
                                                     <t t-if="state.priceCurrency === 'sec'">
-                                                        <t t-esc="this.store.formatCurrency((pl.base_price * this.store.secRate), this.store.secSym)"/>
+                                                        <t t-if="pl.is_nacional">
+                                                            <t t-esc="this.store.formatCurrency(pl.base_price, this.store.secSym)"/>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <t t-esc="this.store.formatCurrency((pl.base_price * this.store.secRate), this.store.secSym)"/>
+                                                        </t>
                                                     </t>
                                                     <t t-elif="state.priceCurrency === 'third'">
                                                         <t t-esc="this.store.formatCurrency((pl.base_price * this.store.thirdRate), this.store.thirdSym)"/>
@@ -712,7 +717,12 @@
                                                         <span class="font-black text-indigo-600 dark:text-indigo-400">
                                                             <t t-if="rule.price">
                                                                 <t t-if="state.priceCurrency === 'sec'">
-                                                                    <t t-esc="this.store.formatCurrency((rule.price * this.store.secRate), this.store.secSym)"/>
+                                                                    <t t-if="pl.is_nacional">
+                                                                        <t t-esc="this.store.formatCurrency(rule.price, this.store.secSym)"/>
+                                                                    </t>
+                                                                    <t t-else="">
+                                                                        <t t-esc="this.store.formatCurrency((rule.price * this.store.secRate), this.store.secSym)"/>
+                                                                    </t>
                                                                 </t>
                                                                 <t t-elif="state.priceCurrency === 'third'">
                                                                     <t t-esc="this.store.formatCurrency((rule.price * this.store.thirdRate), this.store.thirdSym)"/>
