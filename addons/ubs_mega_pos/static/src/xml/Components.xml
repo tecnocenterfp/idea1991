@@ -684,24 +684,6 @@
                                                 <i class="fa fa-tag text-emerald-500 text-xs"/>
                                                 <span class="font-black text-gray-800 dark:text-gray-200 text-sm truncate" t-esc="pl.pricelist_name"/>
                                             </div>
-                                            <t t-if="pl.base_price">
-                                                <div class="flex-shrink-0 font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded-lg border border-emerald-100 dark:border-emerald-900/30 text-sm">
-                                                    <t t-if="state.priceCurrency === 'sec'">
-                                                        <t t-if="pl.is_nacional">
-                                                            <t t-esc="this.store.formatCurrency(pl.base_price, this.store.secSym)"/>
-                                                        </t>
-                                                        <t t-else="">
-                                                            <t t-esc="this.store.formatCurrency((pl.base_price * this.store.secRate), this.store.secSym)"/>
-                                                        </t>
-                                                    </t>
-                                                    <t t-elif="state.priceCurrency === 'third'">
-                                                        <t t-esc="this.store.formatCurrency((pl.base_price * this.store.thirdRate), this.store.thirdSym)"/>
-                                                    </t>
-                                                    <t t-else="">
-                                                        <t t-esc="this.store.formatCurrency(pl.base_price, pl.currency_symbol)"/>
-                                                    </t>
-                                                </div>
-                                            </t>
                                         </div>
                                         <!-- Escalas/Reglas -->
                                         <t t-if="pl.rules and pl.rules.length">
@@ -711,8 +693,7 @@
                                                          t-on-click="() => this.selectTier(pl, rule)">
                                                         <div class="flex gap-1.5 items-center text-gray-500 dark:text-gray-400 font-bold">
                                                             <i class="fa fa-level-up fa-rotate-90 text-gray-300 dark:text-gray-600"/>
-                                                            <span>Desde <t t-esc="rule.min_quantity"/> und</span>
-                                                            <span class="bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-[9px] uppercase" t-esc="rule.desc"/>
+                                                            <span><t t-esc="rule.desc"/></span>
                                                         </div>
                                                         <span class="font-black text-indigo-600 dark:text-indigo-400">
                                                             <t t-if="rule.price">

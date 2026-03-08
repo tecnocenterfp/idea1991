@@ -171,13 +171,12 @@
                 this.state.loading = true;
                 try {
                     const q = parseFloat(this.state.qty);
-                    console.log("[PriceDebug] Calling ubs_get_product_info for product:", this.props.product.id, "Qty:", q, "PL:", this.state.pricelistId);
                     const res = await window.MegaPos.rpc('pos.session', 'ubs_get_product_info', [this.store._sessionId], {
                         product_id: this.props.product.id,
-                        pricelist_id: this.state.pricelistId,
+                        pricelist_id: this.state.pricelistId || this.store.activePricelistId || null,
                         qty: isNaN(q) ? 1.0 : q
                     });
-                    console.log("[PriceDebug] RPC Response received:", JSON.stringify(res));
+                    console.log("[PriceDebug] RPC Response v5:", JSON.stringify(res));
                     if (res) {
                         res.optional_products = res.optional_products || [];
                         res.accessories = res.accessories || [];
@@ -199,10 +198,10 @@
                 () => {
                     const timer = setTimeout(() => {
                         fetchInfo();
-                    }, 400); // Slightly faster debounce
+                    }, 400);
                     return () => clearTimeout(timer);
                 },
-                () => [this.state.qty, this.state.pricelistId]
+                () => [this.state.qty, this.state.pricelistId, this.store.activePricelistId]
             );
         }
 
