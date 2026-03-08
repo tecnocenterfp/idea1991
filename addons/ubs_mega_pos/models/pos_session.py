@@ -602,27 +602,27 @@ class PosSession(models.Model):
         if pricelist_id:
             active_pricelist = self.env['product.pricelist'].sudo().browse(pricelist_id)
         
-        # Eager override for inherently Nacional products when the current pricelist is NOT Nacional
-        is_current_pl_nacional = active_pricelist and 'nacional' in (active_pricelist.name or '').lower()
-        
-        if not is_current_pl_nacional:
-            nacional_pls = self.env['product.pricelist'].sudo().search([
-                ('name', 'ilike', 'nacional'), 
-                ('company_id', 'in', [company.id, False])
-            ])
-            if nacional_pls:
-                n_rules = self.env['product.pricelist.item'].sudo().search([
-                    ('pricelist_id', 'in', nacional_pls.ids),
-                    '|', ('product_id', '=', product.id),
-                    '|', ('product_tmpl_id', '=', product.product_tmpl_id.id),
-                    '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', product.categ_id.id)
-                ], limit=1)
-                if n_rules:
-                    active_pricelist = n_rules[0].pricelist_id
-                    _logger.info("[PriceDebug] Override: Forced inherently Nacional product to %s", active_pricelist.name)
-
         if not active_pricelist or not active_pricelist.exists():
             active_pricelist = config.pricelist_id
+            
+            # Only perform eager override if we are falling back to the default config pricelist
+            if active_pricelist:
+                is_current_pl_nacional = 'nacional' in (active_pricelist.name or '').lower()
+                if not is_current_pl_nacional:
+                    nacional_pls = self.env['product.pricelist'].sudo().search([
+                        ('name', 'ilike', 'nacional'), 
+                        ('company_id', 'in', [company.id, False])
+                    ])
+                    if nacional_pls:
+                        n_rules = self.env['product.pricelist.item'].sudo().search([
+                            ('pricelist_id', 'in', nacional_pls.ids),
+                            '|', ('product_id', '=', product.id),
+                            '|', ('product_tmpl_id', '=', product.product_tmpl_id.id),
+                            '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', product.categ_id.id)
+                        ], limit=1)
+                        if n_rules:
+                            active_pricelist = n_rules[0].pricelist_id
+                            _logger.info("[PriceDebug] Override: Forced inherently Nacional product to %s (Default PL was %s)", active_pricelist.name, config.pricelist_id.name)
         
         if not active_pricelist or not active_pricelist.exists():
             if config.available_pricelist_ids:

@@ -164,17 +164,18 @@
                 error: null,
                 relatedPanel: null,
                 priceCurrency: 'base',
-                pricelistId: this.store.activeOrder ? this.store.activeOrder.pricelistId : null
+                pricelistId: this.store.activePricelist ? this.store.activePricelist.id : (this.store.activeOrder ? this.store.activeOrder.pricelistId : null)
             });
 
             const fetchInfo = async () => {
                 this.state.loading = true;
                 try {
-                    console.log("[PriceDebug] Calling ubs_get_product_info for product:", this.props.product.id, "Qty:", this.state.qty, "PL:", this.state.pricelistId);
+                    const q = parseFloat(this.state.qty);
+                    console.log("[PriceDebug] Calling ubs_get_product_info for product:", this.props.product.id, "Qty:", q, "PL:", this.state.pricelistId);
                     const res = await window.MegaPos.rpc('pos.session', 'ubs_get_product_info', [this.store._sessionId], {
                         product_id: this.props.product.id,
                         pricelist_id: this.state.pricelistId,
-                        qty: parseFloat(this.state.qty) || 1.0
+                        qty: isNaN(q) ? 1.0 : q
                     });
                     console.log("[PriceDebug] RPC Response received:", JSON.stringify(res));
                     if (res) {
@@ -183,11 +184,6 @@
                         res.alternates = res.alternates || [];
                         res.options = res.options || [];
                         this.state.info = res;
-
-                        // ALERTA DE DIAGNOSTICO: Mostrar precio recibido
-                        if (res.prices_summary && res.prices_summary.base) {
-                            console.log("[PriceDebug] Price for UI:", res.prices_summary.base.price);
-                        }
                     }
                 } catch (e) {
                     console.error("[PriceDebug] RPC Error:", e);
@@ -203,7 +199,7 @@
                 () => {
                     const timer = setTimeout(() => {
                         fetchInfo();
-                    }, 500);
+                    }, 400); // Slightly faster debounce
                     return () => clearTimeout(timer);
                 },
                 () => [this.state.qty, this.state.pricelistId]
