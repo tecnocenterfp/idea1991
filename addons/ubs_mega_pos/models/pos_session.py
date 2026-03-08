@@ -606,34 +606,49 @@ class PosSession(models.Model):
             active_pricelist = config.pricelist_id
             
             # Only perform eager override if we are falling back to the default config pricelist
-            if active_pricelist:
-                is_current_pl_nacional = 'nacional' in (active_pricelist.name or '').lower()
-                if not is_current_pl_nacional:
-                    nacional_pls = self.env['product.pricelist'].sudo().search([
-                        ('name', 'ilike', 'nacional'), 
-                        ('company_id', 'in', [company.id, False])
-                    ])
-                    if nacional_pls:
-                        n_rules = self.env['product.pricelist.item'].sudo().search([
-                            ('pricelist_id', 'in', nacional_pls.ids),
-                            '|', ('product_id', '=', product.id),
-                            '|', ('product_tmpl_id', '=', product.product_tmpl_id.id),
-                            '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', product.categ_id.id)
-                        ], limit=1)
-                        if n_rules:
-                            active_pricelist = n_rules[0].pricelist_id
-                            _logger.info("[PriceDebug] Override: Forced inherently Nacional product to %s (Default PL was %s)", active_pricelist.name, config.pricelist_id.name)
-        
-        if not active_pricelist or not active_pricelist.exists():
-            if config.available_pricelist_ids:
-                active_pricelist = config.available_pricelist_ids[0]
-            else:
-                active_pricelist = self.env['product.pricelist'].sudo().search([('company_id', 'in', [company.id, False])], limit=1)
+            if active_pricelist and 'nacional' not in (active_pricelist.name or '').lower():
+                nacional_rule = self.env['product.pricelist.item'].sudo().search([
+                    ('name', 'ilike', 'nacional'),
+                    ('company_id', 'in', [company.id, False]),
+                    '|', ('product_id', '=', product.id),
+                    '|', ('product_tmpl_id', '=', product.product_tmpl_id.id),
+                    '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', product.categ_id.id)
+                ], limit=1)
+                if nacional_rule:
+                    active_pricelist = nacional_rule[0].pricelist_id
+                    _logger.info("[PriceDebug] Override: Forced inherently Nacional product to %s", active_pricelist.name)
 
-        _logger.info("[PriceDebug] STEP 1: Using initial PL: %s (ID: %s)", active_pricelist.name, active_pricelist.id)
+        if not active_pricelist or not active_pricelist.exists():
+            active_pricelist = self.env['product.pricelist'].sudo().search([('company_id', 'in', [company.id, False])], limit=1)
+
+        _logger.info("[PriceDebug] STEP 1: Using PL: %s (ID: %s)", active_pricelist.name, active_pricelist.id)
         
-        # Calculate base price
-        base_price = active_pricelist.with_context(pricelist_id=active_pricelist.id)._get_product_price(product, qty or 1.0)
+        # Calculate base price explicitly searching for the best rule for this qty
+        today = fields.Date.context_today(self)
+        q = float(qty or 1.0)
+        
+        best_rule = self.env['product.pricelist.item'].sudo().search([
+            ('pricelist_id', '=', active_pricelist.id),
+            '|', ('date_start', '=', False), ('date_start', '<=', today),
+            '|', ('date_end', '=', False), ('date_end', '>=', today),
+            ('min_quantity', '<=', q),
+            '|', ('applied_on', '=', '3_global'),
+            '|', '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', product.categ_id.id),
+            '|', '&', ('applied_on', '=', '1_product'), ('product_tmpl_id', '=', product.product_tmpl_id.id),
+                 '&', ('applied_on', '=', '0_product_variant'), ('product_id', '=', product.id)
+        ], order='applied_on asc, min_quantity desc', limit=1)
+
+        if best_rule:
+            if best_rule.compute_price == 'fixed':
+                base_price = best_rule.fixed_price
+            elif best_rule.compute_price == 'percentage':
+                base_price = product.lst_price * (1.0 - (best_rule.percent_price / 100.0))
+            else:
+                base_price = active_pricelist.with_context(pricelist_id=active_pricelist.id)._get_product_price(product, q)
+        else:
+            base_price = product.lst_price
+
+        _logger.info("[PriceDebug] STEP 2: Price from best rule/PL: %s (Qty: %s)", base_price, q)
         _logger.info("[PriceDebug] STEP 2: Initial price from %s: %s", active_pricelist.name, base_price)
         
         # Fallback logic: Search ALL pricelists if price is zero
@@ -662,28 +677,15 @@ class PosSession(models.Model):
             # If we use list_price, we assume it's in company currency
             fallback_occurred = True 
 
-        # Final check for Nacional normalization
-        is_nacional = False
-        nacional_pls = self.env['product.pricelist'].sudo().search([
-            ('name', 'ilike', 'nacional'), 
-            ('company_id', 'in', [company.id, False])
-        ])
-        if nacional_pls:
-            n_rules = self.env['product.pricelist.item'].sudo().search([
-                ('pricelist_id', 'in', nacional_pls.ids),
-                '|', ('product_id', '=', product.id),
-                '|', ('product_tmpl_id', '=', product.product_tmpl_id.id),
-                '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', product.categ_id.id)
-            ], limit=1)
-            if n_rules:
-                is_nacional = True
+        # Determine if we should apply Nacional (1:1) normalization based on active pricelist name
+        is_nacional = 'nacional' in (active_pricelist.name or '').lower()
 
         if is_nacional:
             fallback_occurred = True
-            _logger.info("[PriceDebug] STEP 5: Pricelist %s or Product inherently Nacional. Will normalize currencies.", active_pricelist.name)
+            _logger.info("[PriceDebug] STEP 5: Pricelist %s is Nacional. Will normalize currencies.", active_pricelist.name)
 
         pl_currency = active_pricelist.currency_id
-        _logger.info("[PriceDebug] STEP 6: Final state for conversion -> Price: %s, PL_Curr: %s, Fallback/Nac: %s", base_price, pl_currency.name, fallback_occurred)
+        _logger.info("[PriceDebug] STEP 6: Final state: Price: %s, PL_Curr: %s, Nac: %s, Fallback: %s", base_price, pl_currency.name, is_nacional, fallback_occurred)
         
         def _convert_price(amount, to_curr):
             if not to_curr or amount <= 0: return 0.0
