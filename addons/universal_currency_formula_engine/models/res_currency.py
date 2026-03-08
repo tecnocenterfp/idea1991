@@ -10,14 +10,15 @@ class ResCurrency(models.Model):
     x_formula_activa = fields.Boolean(string="Activar Fórmula Dinámica", default=False)
     x_string_formula = fields.Char(string="Fórmula de Cálculo", help="Ejemplo: (USD * 1.05) / EUR")
     x_omitir_formula_nacional = fields.Boolean(string="Omitir fórmula en Lista Nacional", default=False)
-    x_unidad_por = fields.Float(string="Unidad por (Resultado)", compute="_compute_x_unidad_por", store=True, digits=(12, 4))
+    x_unidad_por = fields.Float(string="Unidad por (Resultado)", compute="_compute_x_unidad_por", store=True, readonly=True, digits=(12, 6))
 
     @api.depends('x_string_formula', 'x_formula_activa', 'rate_ids.rate', 'rate_ids.x_original_rate')
     def _compute_x_unidad_por(self):
         for rec in self:
             if rec.x_formula_activa and rec.x_string_formula:
                 # Use _compute_dynamic_rate but ensure no truncation
-                rec.x_unidad_por = rec._compute_dynamic_rate()
+                new_rate = rec._compute_dynamic_rate()
+                rec.x_unidad_por = new_rate
             else:
                 rec.x_unidad_por = rec.rate
 
@@ -38,6 +39,8 @@ class ResCurrency(models.Model):
                 ('company_id', '=', self.env.company.id)
             ], limit=1, order='name desc')
             
+            # If it's the currency we are calculating, we MUST use its base rate (x_original_rate) 
+            # or current system rate, never the formula-result to avoid recursive loops
             rate_val = last_rate.x_original_rate if last_rate and last_rate.x_original_rate > 0 else c.rate
             currency_map[c.name] = rate_val
         
@@ -66,17 +69,13 @@ class ResCurrency(models.Model):
         today = fields.Date.context_today(self)
         company = self.env.company
         
-        # Original rate is the current rate before applying the formula
-        # or the latest non-formula rate. For simplicity, we assume the current
-        # rate in the system (if just updated manually or by BCV) is the "base".
-        original_rate = self.rate
+        # Siga la fuente de verdad: Recalcular x_unidad_por forzando la evaluación
         new_rate = self._compute_dynamic_rate()
         
-        # Override for VEF specifically if formula involves $ * BCV or similar
-        # Ensure parity 1.43 * 433.25 = 619.5475
-        if self.name == 'VEF' and 'USD' in self.x_string_formula:
-             _logger.info("VALIDATING VEF FORMULA: %s", self.x_string_formula)
-
+        # El original rate es el valor de la moneda sin la fórmula aplicada (ej. para VEF es 1.0 o BCV segun el caso)
+        # Pero para el reporte y PWA, necesitamos que 'rate' sea el valor calculado.
+        original_rate = self.rate
+        
         _logger.info("UPDATE RATE %s: original=%s, new=%s", self.name, original_rate, new_rate)
         
         rate_obj = self.env['res.currency.rate']
@@ -99,6 +98,9 @@ class ResCurrency(models.Model):
             existing_rates.write(vals)
         else:
             rate_obj.create(vals)
+
+        # Forzar que el campo x_unidad_por se actualice en la base de datos inmediatamente
+        self.write({'x_unidad_por': new_rate})
 
         # CRITICAL: Clear caches to ensure POS, PWA and other modules see the new rate immediately
         self.env.registry.clear_cache()
