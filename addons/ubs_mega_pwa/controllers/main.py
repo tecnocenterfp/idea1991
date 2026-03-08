@@ -3,8 +3,9 @@
 from odoo import http, _, fields
 
 from odoo.http import request
-
 import logging
+import os
+import json
 
 
 
@@ -33,15 +34,68 @@ class UbsMegaPwaController(http.Controller):
 
     @http.route('/mega_pwa/service-worker.js', type='http', auth='public')
     def service_worker(self):
-        sw_path = '/ubs_mega_pwa/static/src/app/service-worker.js'
-        sw_content = request.env['ir.binary'].sudo()._get_content_from_path(sw_path)
-        return request.make_response(sw_content, [('Content-Type', 'application/javascript'), ('Service-Worker-Allowed', '/mega_pwa/')])
+        """
+        Sirve el Service Worker con los headers correctos para el scope de la PWA.
+        """
+        try:
+            # Construir ruta absoluta para evitar errores de Odoo path resolution
+            current_dir = os.path.dirname(__file__)
+            sw_path = os.path.abspath(os.path.join(current_dir, '../static/src/app/service-worker.js'))
+            
+            if not os.path.exists(sw_path):
+                _logger.error("PWA: Service Worker file NOT FOUND at %s", sw_path)
+                return request.make_response("// SW Not Found", [('Content-Type', 'application/javascript')])
 
-    @http.route('/mega_pwa/manifest.json', type='http', auth='public')
+            with open(sw_path, 'r', encoding='utf-8') as f:
+                sw_content = f.read()
+            
+            return request.make_response(sw_content, [
+                ('Content-Type', 'application/javascript'),
+                ('Service-Worker-Allowed', '/mega_pwa/')
+            ])
+        except Exception as e:
+            _logger.error("PWA: Error serving Service Worker: %s", str(e))
+            return request.make_response("// SW Error", [('Content-Type', 'application/javascript')])
+
+    @http.route('/mega_pwa/manifest.json', type='http', auth='public', methods=['GET'], csrf=False)
     def manifest(self):
-        manifest_path = '/ubs_mega_pwa/static/manifest.json'
-        manifest_content = request.env['ir.binary'].sudo()._get_content_from_path(manifest_path)
-        return request.make_response(manifest_content, [('Content-Type', 'application/json')])
+        """
+        Genera el manifest.json dinámicamente basado en la configuración.
+        """
+        # Obtenemos la compañía (o la primera si es public)
+        company = request.env.company.sudo()
+        pos_config = request.env['pos.config'].sudo().search([
+            ('company_id', '=', company.id),
+            ('ubs_mega_enabled', '=', True)
+        ], limit=1)
+        
+        name = "UBS MEGA PWA"
+        short_name = "UBS MEGA"
+        if pos_config:
+            name = f"PWA - {company.name}"
+            short_name = company.name[:12]
+
+        manifest_data = {
+            "name": name,
+            "short_name": short_name,
+            "description": "Portal Móvil de Ventas UBS MEGA",
+            "start_url": "/mega_pwa/app",
+            "display": "standalone",
+            "background_color": "#ffffff",
+            "theme_color": "#2563eb",
+            "icons": [
+                {
+                    "src": "/web/image/res.company/%s/logo/192x192" % company.id,
+                    "sizes": "192x192",
+                    "type": "image/png",
+                    "purpose": "any maskable"
+                }
+            ]
+        }
+        return request.make_response(
+            json.dumps(manifest_data),
+            [('Content-Type', 'application/json')]
+        )
 
 
 
@@ -105,7 +159,9 @@ class UbsMegaPwaController(http.Controller):
             if nacional_pl:
                 bcv_curr = request.env['res.currency'].sudo().search([('name', '=', 'BCV')], limit=1)
                 target_third = bcv_curr if bcv_curr else pos_config.third_currency_id
-                n_third_rate = company.currency_id._convert(1.0, target_third, company, fields.Date.today())
+                n_third_rate = company.currency_id.with_context(ubs_use_original_rate=True)._convert(
+                    1.0, target_third, company, fields.Date.today()
+                )
 
             third_currency = {
                 'id': pos_config.third_currency_id.id,
@@ -251,29 +307,48 @@ class UbsMegaPwaController(http.Controller):
         domain = [('sale_ok', '=', True), ('available_in_pos', '=', True), ('type', 'in', ['product', 'consu', 'storable'])]
         products = request.env['product.product'].sudo().with_company(company).search(domain)
         
+        # Obtener todas las reglas aplicables para detectar exclusividad
+        today = fields.Date.today()
+        all_pricelists = request.env['product.pricelist'].sudo().search([('company_id', 'in', [company.id, False])])
+        all_items = request.env['product.pricelist.item'].sudo().search([
+            ('pricelist_id', 'in', all_pricelists.ids),
+            '|', ('date_start', '=', False), ('date_start', '<=', today),
+            '|', ('date_end', '=', False), ('date_end', '>=', today),
+        ])
+
         catalog = []
         for p in products:
+            # Detectar si es Nacional por regla específica en cualquier lista 'Nacional'
+            is_nacional = False
+            relevant_items = all_items.filtered(lambda i: 
+                (i.applied_on == '3_global') or
+                (i.applied_on == '2_product_category' and i.categ_id.id in p.categ_id.parent_path) or
+                (i.applied_on == '1_product' and i.product_tmpl_id.id == p.product_tmpl_id.id) or
+                (i.applied_on == '0_product_variant' and i.product_id.id == p.id)
+            )
+            
+            # El producto es nacional si tiene una regla NO global en una lista 'Nacional'
+            nac_specific_items = relevant_items.filtered(lambda i: 'nacional' in (i.pricelist_id.name or '').lower() and i.applied_on != '3_global')
+            if nac_specific_items:
+                is_nacional = True
+            
+            # Determinar qué lista de precios usar para las escalas
+            # Si es nacional, preferimos las reglas de la lista nacional
+            target_pl = pricelist
+            if is_nacional:
+                target_pl = nac_specific_items[0].pricelist_id
+
             base_price = p.lst_price or p.product_tmpl_id.list_price or 0.0
             price_rules = []
             final_price = base_price
 
-            if pricelist:
+            if target_pl:
                 try:
                     uom_id = p.uom_id.id if p.uom_id else p.product_tmpl_id.uom_id.id
-                    computed_price = pricelist._get_product_price(p, 1.0, uom_id=uom_id)
-                    final_price = computed_price if computed_price > 0 else base_price
+                    final_price = target_pl._get_product_price(p, 1.0, uom_id=uom_id) or base_price
                     
-                    # Búsqueda estricta: Solo producto o plantilla
-                    items = request.env['product.pricelist.item'].sudo().search([
-                        ('pricelist_id', '=', pricelist.id),
-                        ('min_quantity', '>', 0),
-                        '|', 
-                        ('product_id', '=', p.id), 
-                        ('product_tmpl_id', '=', p.product_tmpl_id.id)
-                    ], order='min_quantity asc')
-                    
-                    if p.default_code == 'PG0102':
-                        _logger.error("!!! PWA DEBUG PG0102 !!! Found items: %s for PL: %s", items.ids, pricelist.name)
+                    # Escalas de la lista seleccionada
+                    items = relevant_items.filtered(lambda i: i.pricelist_id.id == target_pl.id and i.min_quantity > 0).sorted('min_quantity')
                     
                     seen_qtys = set()
                     for item in items:
@@ -281,70 +356,22 @@ class UbsMegaPwaController(http.Controller):
                         if qty in seen_qtys: continue
                         seen_qtys.add(qty)
                         
-                        rule_price = pricelist._get_product_price(p, item.min_quantity, uom_id=uom_id) or base_price
+                        rule_price = target_pl._get_product_price(p, item.min_quantity, uom_id=uom_id) or base_price
                         price_rules.append({
                             'min_qty': qty,
-                            'price': rule_price
+                            'price': rule_price,
+                            'is_nacional': is_nacional
                         })
                 except Exception as e:
-                    _logger.error("!!! PWA DEBUG !!! Compute Crash for %s: %s", p.name, str(e))
+                    _logger.error("!!! PWA Compute Error !!! %s: %s", p.name, str(e))
                     final_price = base_price
-            # Stock detallado por ubicación (reutilizando la lógica de POS)
+
+            # Stock por ubicación
             quants = request.env['stock.quant'].sudo().search([
                 ('product_id', '=', p.id),
                 ('location_id.usage', '=', 'internal'),
             ])
-            
-            locations = []
-            for q in quants:
-                if q.quantity > 0:
-                    loc_name = f"{q.location_id.warehouse_id.name or 'Gral'} / {q.location_id.name}"
-                    locations.append({
-                        'location': loc_name,
-                        'qty': q.quantity
-                    })
-
-            # Lógica DEFINITIVA de Nacionalidad basada SOLO en la Lista de Precios
-            # Si el producto tiene un precio en la lista "Nacional" (ya sea directa o global), es 1:1.
-            is_nacional = False
-            ptype = 'imported'
-            
-            if nacional_pricelist:
-                try:
-                    # Si la lista nacional tiene una regla global (sin items específicos), todo es nacional
-                    if not nacional_pricelist.item_ids:
-                        is_nacional = True
-                    else:
-                        # Si tiene items específicos, comprobemos si el producto está ahí
-                        # item_ids cachea los items, agilizando la consulta
-                        for item in nacional_pricelist.item_ids:
-                            target_id = item.product_tmpl_id.id if item.applied_on == '1_product' else getattr(item, 'product_id', False) and item.product_id.id
-                            if item.applied_on == '3_global' or \
-                               (item.applied_on == '2_product_category' and item.categ_id.id == p.categ_id.id) or \
-                               (item.applied_on == '1_product' and item.product_tmpl_id.id == p.product_tmpl_id.id) or \
-                               (item.applied_on == '0_product_variant' and target_id == p.id):
-                                is_nacional = True
-                                break
-                except Exception as e:
-                    _logger.error("Error check nacional item: %s", str(e))
-                    pass
-
-            if is_nacional:
-                ptype = 'national'
-            
-            # LOG PARA AUDITORIA (Solo si es sospechoso o los primeros 5)
-            if products.ids.index(p.id) < 5 or is_nacional:
-                _logger.info("PWA-PRICING: Product %s (%s) -> is_nacional=%s, ptype=%s", 
-                             p.name, p.default_code, is_nacional, ptype)
-            
-            # LOG EXHAUSTIVO PARA DEBUG (Solo 5 productos para no saturar)
-            if products.ids.index(p.id) < 5 or p.default_code == 'PG0102':
-                _logger.error("!!! PWA 1:1 DEBUG !!! Product: %s | is_nacional: %s | Rules: %s", 
-                              p.name, is_nacional, force_1to1)
-            
-            # Si el precio final es 0 y es nacional, forzamos el lst_price
-            if is_nacional and final_price == 0:
-                final_price = base_price
+            locations = [{'location': f"{q.location_id.warehouse_id.name or 'Gral'} / {q.location_id.name}", 'qty': q.quantity} for q in quants if q.quantity > 0]
 
             catalog.append({
                 'id': p.id,
@@ -358,7 +385,7 @@ class UbsMegaPwaController(http.Controller):
                 'locations': locations,
                 'image_url': f'/web/image/product.product/{p.id}/image_128',
                 'write_date': p.write_date.strftime('%Y-%m-%d %H:%M:%S') if p.write_date else False,
-                'ubs_pricing_type': ptype,
+                'ubs_pricing_type': 'national' if is_nacional else 'imported',
                 'cost': p.standard_price if (pos_config and pos_config.ubs_pwa_show_margin) else 0.0
             })
 
@@ -377,7 +404,9 @@ class UbsMegaPwaController(http.Controller):
             if nacional_pricelist:
                 bcv_curr = request.env['res.currency'].sudo().search([('name', '=', 'BCV')], limit=1)
                 target_third = bcv_curr if bcv_curr else pos_config.third_currency_id
-                n_third_rate = company.currency_id._convert(1.0, target_third, company, fields.Date.today())
+                n_third_rate = company.currency_id.with_context(ubs_use_original_rate=True)._convert(
+                    1.0, target_third, company, fields.Date.today()
+                )
 
             third_currency = {
                 'id': pos_config.third_currency_id.id,
@@ -415,6 +444,12 @@ class UbsMegaPwaController(http.Controller):
                 
             company = vendedor.company_id
             
+            # Find Nacional pricelist to ensure proper price context (avoid partner-pricelist recomputation)
+            nacional_pl = request.env['product.pricelist'].sudo().search([
+                ('name', 'ilike', 'Nacional'),
+                ('company_id', 'in', [company.id, False])
+            ], limit=1)
+
             order_vals = {
                 'partner_id': partner_id,
                 'user_id': vendedor.user_id.id,
@@ -424,6 +459,9 @@ class UbsMegaPwaController(http.Controller):
                 'origin': 'Portal PWA',
                 'note': 'Generado desde UBS PWA App (Vendedor: %s).' % vendedor.name,
             }
+            
+            if nacional_pl:
+                order_vals['pricelist_id'] = nacional_pl.id
 
             for line in lines:
                 order_vals['order_line'].append((0, 0, {
@@ -433,6 +471,14 @@ class UbsMegaPwaController(http.Controller):
                 }))
 
             order = request.env['sale.order'].sudo().with_company(company).create(order_vals)
+            
+            # PRICE LOCK: After creation, Odoo may have recomputed price_unit from the pricelist.
+            # We write the original PWA price back to ensure fidelity.
+            for order_line, line_data in zip(order.order_line, lines):
+                pwa_price = line_data.get('price_unit')
+                if pwa_price is not None and abs(order_line.price_unit - pwa_price) > 0.01:
+                    order_line.sudo().write({'price_unit': pwa_price})
+
             return {'success': True, 'order_name': order.name, 'order_id': order.id}
         except Exception as e:
             _logger.error("Error al enviar pedido PWA: %s", str(e))

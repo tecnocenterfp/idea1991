@@ -129,11 +129,16 @@ class PosSession(models.Model):
                     f_price = pl.with_context(pricelist_id=pl.id)._get_product_price(p_obj, 1.0)
                     if f_price > 0:
                         p_data['lst_price'] = f_price
-                        p_data['is_nacional_price'] = 'nacional' in (pl.name or '').lower() and (not this_prod_spec_pls or pl.id in this_prod_spec_pls)
+                        # A product is National ONLY if it has a SPECIFIC rule in a National PL
+                        is_pl_nac = 'nacional' in (pl.name or '').lower()
+                        p_data['is_nacional_price'] = is_pl_nac and (pl.id in this_prod_spec_pls)
                         break
                 else:
-                    p_data['is_nacional_price'] = 'nacional' in (pl.name or '').lower() and (pl.id in this_prod_spec_pls or (is_in_nacional_cat and pl.id in nacional_pls.ids))
-                    break
+                    is_pl_nac = 'nacional' in (pl.name or '').lower()
+                    p_data['is_nacional_price'] = is_pl_nac and (pl.id in this_prod_spec_pls)
+                    # Force break on first applicable PL that defines its nature (Specific > Global)
+                    if pl.id in this_prod_spec_pls:
+                        break
 
         # --- Métodos de pago ---
         payment_methods = []
@@ -373,9 +378,14 @@ class PosSession(models.Model):
                     expected_cash_base += physical_amt
 
         cash_moves = []
-        move_lines = self.env['account.bank.statement.line'].search(
-            [('pos_session_id', '=', self.id)]
-        )
+        # In Odoo 17, account.bank.statement.line uses 'pos_session_id' only if the module field exists.
+        # Safer: search by pos_session link via statement
+        try:
+            move_lines = self.env['account.bank.statement.line'].search(
+                [('statement_id.pos_session_id', '=', self.id)]
+            )
+        except Exception:
+            move_lines = self.env['account.bank.statement.line'].browse()
         for line in move_lines:
             cash_moves.append({
                 'name': line.payment_ref or line.narration or '—',
@@ -637,8 +647,22 @@ class PosSession(models.Model):
         if not active_pricelist or not active_pricelist.exists():
             active_pricelist = self.env['product.pricelist'].sudo().search([('company_id', 'in', [company.id, False])], limit=1)
 
-        # Determine if we should apply Nacional (1:1) normalization based on active pricelist name
-        is_nacional = 'nacional' in (active_pricelist.name or '').lower()
+        # STRICT NATIONAL DETECTION:
+        # A product is Nacional ONLY if:
+        #   1. The ACTIVE pricelist name contains 'nacional', AND
+        #   2. The product has an EXPLICIT (non-global) rule in THAT pricelist
+        # This prevents imported products from inheriting nacional pricing via category.
+        is_nacional = False
+        pl_name_low = (active_pricelist.name or '').lower()
+        if 'nacional' in pl_name_low:
+            has_explicit_rule = self.env['product.pricelist.item'].sudo().search_count([
+                ('pricelist_id', '=', active_pricelist.id),
+                ('applied_on', '!=', '3_global'),
+                '|', ('product_id', '=', product.id),
+                '|', ('product_tmpl_id', '=', product.product_tmpl_id.id),
+                '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', product.categ_id.id)
+            ])
+            is_nacional = bool(has_explicit_rule)
 
         _logger.info("[PriceDebug] Using PL: %s (ID: %s, is_nacional: %s)", active_pricelist.name, active_pricelist.id, is_nacional)
         
@@ -651,24 +675,40 @@ class PosSession(models.Model):
 
         pl_currency = active_pricelist.currency_id
         
+        # Compute the nacional_third_rate the SAME WAY as _ubs_get_session_data does it
+        # so the modal matches the product grid display.
+        nacional_third_rate = config.third_currency_rate if third_currency else 1.0
+        if is_nacional and third_currency:
+            bcv_curr = self.env['res.currency'].sudo().search([('name', '=', 'BCV')], limit=1)
+            target_third = bcv_curr if bcv_curr else third_currency
+            try:
+                nacional_third_rate = base_currency.with_context(ubs_use_original_rate=True)._convert(
+                    1.0, target_third, company, fields.Date.today()
+                )
+            except Exception:
+                nacional_third_rate = config.third_rate or 1.0
+
+        _logger.info("[PriceDebug] nacional_third_rate computed: %s", nacional_third_rate)
+
         def _convert_price(amount, to_curr):
             if not to_curr or amount <= 0: return 0.0
             
             # THE CORE RULE: 
             # If the ACTIVE pricelist is "Nacional", then REF (base) and $ (secondary) are 1:1.
-            # Otherwise, use standard conversion OR forced rate for Secondary Currency.
+            # VEF (third) = base_price * nacional_third_rate (real BCV, not formula-inflated).
             
             if is_nacional:
                 # 1:1 bypass for REF and $
                 if to_curr.id == base_currency.id or (sec_currency and to_curr.id == sec_currency.id):
                     return amount
+                # For VEF/third: use the pre-computed nacional_third_rate (matches the grid)
+                if third_currency and to_curr.id == third_currency.id:
+                    return amount * nacional_third_rate
                 source_curr = base_currency
             else:
-                # IMPORTANT FIX: For Importado, if target is Secondary ($), apply the business rate.
-                # This prevents 1:1 if both are USD in Odoo.
+                # For Importado, if target is Secondary ($), apply the dynamic business factor.
                 if sec_currency and to_curr.id == sec_currency.id:
-                    # Get rate from config context
-                    rate = config.secondary_currency_rate or 1.0
+                    rate = config.secondary_currency_rate or config.secondary_rate or 1.0
                     return amount * rate
                 source_curr = pl_currency
                 
@@ -910,6 +950,55 @@ class PosSession(models.Model):
             'discount_percentage': coupon.discount_percentage,
             'discount_fixed': coupon.discount_fixed,
         }
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # OVERRIDE CIERRE DE SESIÓN — Bypass de Facturas en Borrador
+    # ─────────────────────────────────────────────────────────────────────────
+
+    def action_pos_session_closing_control(self):
+        """
+        Bypass de cierre para el UBS MEGA POS:
+        1. Identifica TODAS las facturas en borrador de la sesión.
+        2. Intenta postearlas una última vez.
+        3. Si fallan, mueve las órdenes vinculadas a 'review' para que Odoo no las valide como 'to_invoice' pendientes.
+        """
+        for session in self:
+            _logger.info("UBS MEGA POS: Iniciando control de cierre agresivo para sesión %s", session.name)
+            
+            # In Odoo 17, account.move does not have pos_session_id directly.
+            # We find draft invoices via the POS orders that belong to this session.
+            pos_orders = self.env['pos.order'].search([('session_id', '=', session.id)])
+            draft_move_ids = pos_orders.mapped('account_move').filtered(lambda m: m.state == 'draft')
+            draft_moves = draft_move_ids
+            
+            if draft_moves:
+                _logger.info("UBS MEGA POS: Encontradas %s facturas en borrador.", len(draft_moves))
+                for move in draft_moves:
+                    try:
+                        move.action_post()
+                        _logger.info("UBS MEGA POS: Factura %s posteada exitosamente.", move.name)
+                    except Exception as e:
+                        _logger.warning("UBS MEGA POS: No se pudo postear factura %s: %s. Desvinculando para permitir cierre.", move.name, e)
+                        # Buscar órdenes vinculadas a esta factura
+                        orders = self.env['pos.order'].search([('account_move', '=', move.id)])
+                        if orders:
+                            orders.write({'state': 'review'})
+            
+            # También buscar órdenes en estado 'invoiced' sin factura o con factura fallida (por seguridad)
+            problematic_orders = self.env['pos.order'].search([
+                ('session_id', '=', session.id),
+                ('state', '=', 'invoiced'),
+                '|', ('account_move', '=', False), ('account_move.state', '=', 'draft')
+            ])
+            if problematic_orders:
+                problematic_orders.write({'state': 'review'})
+
+            # Llamar al super()
+            try:
+                return super(PosSession, session).action_pos_session_closing_control()
+            except Exception as e:
+                _logger.error("UBS MEGA POS: Error persistente en cierre de sesión: %s", e)
+                raise e
 
     def ubs_get_customer_coupons(self, partner_id):
         """Retorna los cupones disponibles de un cliente y sus puntos (puente RPC)."""

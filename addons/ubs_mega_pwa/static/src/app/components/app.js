@@ -29,21 +29,33 @@ const Store = {
     // Función centralizada para conversión (Parity Logic)
     convertAmount(amount, currency = 'base', ptype = 'imported', isNacional = false) {
         if (!this.company) return amount;
-        const config = this.company.settings || {};
+
+        // EXTREME SAFETY: Ensure settings and currencies objects exist
+        if (!this.company.settings) this.company.settings = { force_nacional_1to1: true };
+        if (!this.company.secondary_currency) this.company.secondary_currency = { rate: 1.0 };
+        if (!this.company.third_currency) this.company.third_currency = { rate: 1.0, nacional_rate: 1.0 };
+
+        const config = this.company.settings;
         let val = amount;
 
-        if (currency === 'sec' && this.company.secondary_currency) {
-            // Regla 1:1 - Solo si es Nacional y está la opción activa
-            if ((isNacional || ptype === 'national') && config.force_nacional_1to1) {
+        const isActuallyNacional = isNacional || ptype === 'national' || ptype === 'nacional';
+
+        if (currency === 'sec') {
+            // Regla 1:1 - Forzada si es Nacional o si la opción está activa
+            if (isActuallyNacional && config.force_nacional_1to1) {
                 val = amount;
             } else {
-                val = amount * this.company.secondary_currency.rate;
+                val = amount * (this.company.secondary_currency.rate || 1.0);
             }
-        } else if (currency === 'third' && this.company.third_currency) {
-            if ((isNacional || ptype === 'national') && this.company.third_currency.nacional_rate !== undefined) {
-                val = amount * this.company.third_currency.nacional_rate;
+        } else if (currency === 'third') {
+            // FÓRMULA VEF: Siempre derivar de la moneda secundaria ($) para mantener consistencia con el factor
+            // VEF = $ * BCV
+            const secValue = this.convertAmount(amount, 'sec', ptype, isNacional);
+            if (isActuallyNacional) {
+                const bcvRate = this.company.third_currency.nacional_rate || this.company.third_currency.rate || 1.0;
+                val = secValue * bcvRate;
             } else {
-                val = amount * this.company.third_currency.rate;
+                val = secValue * (this.company.third_currency.rate || 1.0);
             }
         }
         return val;
@@ -213,10 +225,16 @@ const SyncManager = {
                 last_sync_date: lastSync
             });
 
-            if (res && res.success && res.catalog) {
+            if (res && res.success) {
+                // EXTREME SAFETY: Ensure company object exists
+                if (!Store.company) Store.company = {};
+
                 if (res.settings) {
                     Store.company.settings = res.settings;
+                } else if (!Store.company.settings) {
+                    Store.company.settings = {}; // Fallback empty
                 }
+
                 if (res.secondary_currency) {
                     Store.company.secondary_currency = res.secondary_currency;
                 }
@@ -224,13 +242,15 @@ const SyncManager = {
                     Store.company.third_currency = res.third_currency;
                 }
 
-                if (res.settings || res.secondary_currency || res.third_currency) {
+                if (Store.company.settings || Store.company.secondary_currency || Store.company.third_currency) {
                     localStorage.setItem('ubs_pwa_company', JSON.stringify(Store.company));
                 }
-                if (res.catalog.length > 0) {
-                    await DBManager.saveProducts(res.catalog);
-                    // Actualizar fecha de última sincronización al write_date más reciente recibido
-                    const newest = res.catalog.reduce((max, p) => p.write_date > max ? p.write_date : max, lastSync || '2000-01-01 00:00:00');
+
+                const catalog = res.catalog || [];
+                if (catalog.length > 0) {
+                    await DBManager.saveProducts(catalog);
+                    // Actualizar fecha de última sincronización
+                    const newest = catalog.reduce((max, p) => p.write_date > max ? p.write_date : max, lastSync || '2000-01-01 00:00:00');
                     localStorage.setItem(this.lastSyncKey, newest);
                 }
                 this.updateUI('Catálogo Actualizado', 'text-green-500');
@@ -615,12 +635,17 @@ Views.Catalog = {
         `;
 
         // ── SECCIÓN DE PRECIOS (Triple Moneda) ──
-        const colCount = 1 + (Store.hasSec() ? 1 : 0) + (Store.hasThird() ? 1 : 0);
+        const isNac = p.is_nacional || p.ubs_pricing_type === 'national';
+        const hasRuleStr = (isNac || (p.price_rules && p.price_rules.length > 0)) ?
+            `<div class="mt-2 flex items-center gap-1.5 text-[10px] bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-xl border border-indigo-100 font-black uppercase tracking-wider">
+                <i class="fa-solid fa-lock text-[10px]"></i> Precio de Lista Oficial
+            </div>` : '';
+
         html += `
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
                 <h3 class="text-xs font-bold text-gray-800 border-b border-gray-100 pb-2 mb-3 mt-1 uppercase tracking-tight flex justify-between items-center">
-                    <span><i class="fa-solid fa-tag text-brand-500 me-2"></i> PRECIOS DISPONIBLES</span>
-                    ${(p.is_nacional && config.force_nacional_1to1) ? `<span class="text-[9px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full">1:1 ACTIVO</span>` : ''}
+                    <span><i class="fa-solid fa-tag text-brand-500 me-2"></i> ${isNac ? 'PRECIO NACIONAL (1:1)' : 'PRECIOS DISPONIBLES'}</span>
+                    ${(isNac && config.force_nacional_1to1) ? `<span class="text-[9px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full">1:1 ACTIVO</span>` : ''}
                 </h3>
                 <div class="flex gap-2 w-full">
                     <div class="flex-1 bg-brand-50 rounded-xl py-3 px-1 text-center flex flex-col justify-center border border-brand-100 min-h-[70px]">
@@ -638,22 +663,22 @@ Views.Catalog = {
                         <p class="text-[8px] text-purple-600 font-bold uppercase tracking-tighter mt-1 opacity-80">${Store.getLabel('third')}</p>
                     </div>` : ''}
                 </div>
-                <!-- Debug Info (Sutil) -->
-                <div class="mt-3 text-[8px] text-transparent pointer-events-none font-mono flex flex-wrap gap-x-2 gap-y-1 justify-center border-t border-gray-50 pt-2">
-                    <span>isNac: ${p.is_nacional ? 'YES' : 'NO'}</span>
-                    <span>Type: ${p.ubs_pricing_type || 'N/A'}</span>
-                    <span>1to1: ${config.force_nacional_1to1 ? 'ON' : 'OFF'}</span>
-                    <span>Cfg: ${Store.company.name}</span>
-                </div>
+                ${hasRuleStr}
             </div>
         `;
 
         // ── REGLAS DE LISTA DE PRECIOS (Descuentos por Volumen) ──
-        if (p.price_rules && p.price_rules.length > 0) {
+        let rules = p.price_rules || [];
+        // REGLA DE EXCLUSIVIDAD: Si es nacional, ocultar cualquier regla que no sea explícitamente nacional
+        if (isNac) {
+            rules = rules.filter(r => r.is_nacional);
+        }
+
+        if (rules.length > 0) {
             html += `<div class="mt-4 pt-3 border-t border-gray-100">
                         <p class="text-xs text-gray-500 font-bold mb-2 uppercase tracking-wide"><i class="fa-solid fa-layer-group text-blue-400 me-1.5"></i> CONDICIONES DE LISTA DE PRECIOS</p>
                         <div class="space-y-2">`;
-            p.price_rules.forEach(rule => {
+            rules.forEach(rule => {
                 html += `<div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center transition active:bg-gray-50">
                             <div class="flex-1">
                                 <span class="text-sm font-black text-gray-800 flex items-center gap-2">
@@ -773,9 +798,13 @@ Views.Cart = {
                 <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex gap-3">
                     <div class="flex-1">
                         <h4 class="font-bold text-gray-800 text-sm leading-snug line-clamp-2">${item.name}</h4>
+                        ${(item.is_nacional || item.ubs_pricing_type === 'national') ? `
+                        <div class="mt-1 flex items-center gap-1 text-[8px] font-bold text-indigo-500 uppercase tracking-tighter">
+                            <i class="fa-solid fa-lock"></i> Precio de Lista Oficial
+                        </div>` : ''}
                         <div class="flex justify-between items-center mt-2">
-                            <p class="text-brand-600 font-bold">${Store.formatMoney(item.price_unit, 'base', item.ubs_pricing_type)} <span class="text-xs text-gray-400 font-normal">x ${item.qty}</span></p>
-                            <p class="text-gray-800 font-black">${Store.formatMoney(subtotal, 'base', item.ubs_pricing_type)}</p>
+                            <p class="text-brand-600 font-bold">${Store.formatMoney(item.price_unit, 'base', item.ubs_pricing_type, item.is_nacional)} <span class="text-xs text-gray-400 font-normal">x ${item.qty}</span></p>
+                            <p class="text-gray-800 font-black">${Store.formatMoney(subtotal, 'base', item.ubs_pricing_type, item.is_nacional)}</p>
                         </div>
                     </div>
                     <button onclick="Controllers.Cart.removeItem(${index})" class="w-10 flex items-center justify-center text-red-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition shrink-0">

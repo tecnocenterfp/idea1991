@@ -54,11 +54,33 @@
         },
         get baseSym() { return this.config.ubs_ptype_base_label || this.config.currency_symbol || 'Bs.'; },
         get secSym() { return this.config.ubs_ptype_sec_label || this.config.secondary_currency_symbol || '$'; },
-        get secRate() { return this.config.secondary_rate || 1; },
+        get secRate() { return this.config.secondary_rate || 1.0; },
         get thirdSym() { return this.config.ubs_ptype_third_label || this.config.third_currency_symbol || '€'; },
-        get thirdRate() { return this.config.third_rate || 1; },
+        get thirdRate() { return this.config.third_rate || 1.0; },
         get hasSecondary() { return Boolean(this.config.secondary_currency_id); },
         get hasThird() { return Boolean(this.config.third_currency_id); },
+
+        // Helper para obtener el precio en VEF (Tercera moneda) usando lógica Nacional si aplica
+        get_unit_price_vef(price, isNacional) {
+            // STRICT check: only use nacional_third_rate when isNacional is explicitly true
+            const useNac = (isNacional === true) && this.config.nacional_third_rate;
+            const tr = useNac ? this.config.nacional_third_rate : this.thirdRate;
+            return price * tr;
+        },
+        // Helper genérico para conversión a tercera moneda
+        toThird(amount, isNacional) {
+            // STRICT check: if isNacional is undefined/false, ALWAYS use the imported thirdRate
+            const useNac = (isNacional === true) && this.config.nacional_third_rate;
+            const tr = useNac ? this.config.nacional_third_rate : this.thirdRate;
+            return amount * tr;
+        },
+        // Helper para conversión a moneda secundaria ($)
+        // Nacional = 1:1 parity. Imported = secRate (factor dinámico)
+        toSec(amount, isNacional) {
+            // STRICT check: if isNacional is not exactly true, apply the import rate
+            const sr = (isNacional === true) ? 1.0 : this.secRate;
+            return amount * sr;
+        },
         get cartLines() { return this.activeOrder?.lines || []; },
         get cartSubtotal() {
             return this.cartLines.reduce((acc, l) => acc + l.unitPrice * l.qty * (1 - l.discount / 100), 0);
@@ -261,37 +283,37 @@
 
             if (existing && !priceOverride) {
                 existing.qty = newTotalQty;
-                // Recalcular precio para la nueva cantidad total
-                existing.unitPrice = this._calcPrice(product, existing.qty, this.activeOrder.pricelistId);
+                const calc = this._calcPrice(product, existing.qty, this.activeOrder.pricelistId);
+                existing.unitPrice = calc.price;
+                existing.hasSpecificRule = calc.isSpecific;
             } else {
-                const price = priceOverride !== null ? priceOverride : this._calcPrice(product, qty, this.activeOrder.pricelistId);
+                const calc = priceOverride !== null
+                    ? { price: priceOverride, isSpecific: true }
+                    : this._calcPrice(product, qty, this.activeOrder.pricelistId);
                 const pl = this.activePricelist;
                 const plIsNacional = pl && (pl.name || '').toLowerCase().includes('nacional');
-                // Un producto es nacional SOLO si la lista es nacional Y el producto tiene el flag (regla específica)
                 const isNacional = Boolean(plIsNacional && product.is_nacional_price);
 
                 this.activeOrder.lines.push({
                     id: makeLineId(),
                     productId: product.id,
                     name: product.name,
-                    unitPrice: price,
+                    unitPrice: calc.price,
                     qty,
                     discount: 0,
                     taxIds: product.taxes_id || [],
                     note: '',
                     priceManuallySet: priceOverride !== null,
-                    isNacional: isNacional
+                    isNacional: isNacional,
+                    hasSpecificRule: calc.isSpecific
                 });
             }
             this.ui.selectedLineId = this.activeOrder.lines.at(-1).id;
         },
         _calcPrice(product, qty, plId) {
-            if (!plId || !this.pricelistItems.length) return product.lst_price;
+            if (!plId || !this.pricelistItems.length) return { price: product.lst_price, isSpecific: false };
 
-            // Filtrar items por lista de precios
             const items = this.pricelistItems.filter(i => (i.pricelist_id[0] || i.pricelist_id) === plId);
-
-            // Ordenar por prioridad de aplicación (variante > producto > categoría > global) y luego por cantidad mínima descendente
             const sortedItems = [...items].sort((a, b) => {
                 if (a.applied_on !== b.applied_on) return a.applied_on.localeCompare(b.applied_on);
                 return (b.min_quantity || 0) - (a.min_quantity || 0);
@@ -299,10 +321,8 @@
 
             for (const item of sortedItems) {
                 if ((item.min_quantity || 0) > qty) continue;
-
                 let match = false;
                 const getVal = (v) => Array.isArray(v) ? v[0] : v;
-
                 const pId = getVal(product.id);
                 const pTmplId = getVal(product.product_tmpl_id);
                 const iTmplId = getVal(item.product_tmpl_id);
@@ -316,29 +336,21 @@
 
                 if (!match) continue;
 
-                // Cálculo del precio según el tipo
-                if (item.compute_price === 'fixed') {
-                    return item.fixed_price || 0;
-                } else if (item.compute_price === 'percentage') {
-                    return product.lst_price * (1 - (item.percent_price || 0) / 100);
-                } else if (item.compute_price === 'formula') {
-                    let basePrice = product.lst_price; // Simplificado a list_price por ahora
+                let price = product.lst_price;
+                if (item.compute_price === 'fixed') price = item.fixed_price || 0;
+                else if (item.compute_price === 'percentage') price = product.lst_price * (1 - (item.percent_price || 0) / 100);
+                else if (item.compute_price === 'formula') {
+                    let basePrice = product.lst_price;
                     if (item.base === 'standard_price') basePrice = product.standard_price || basePrice;
-
-                    let price = basePrice * (1 - (item.price_discount || 0) / 100);
+                    price = basePrice * (1 - (item.price_discount || 0) / 100);
                     price += (item.price_surcharge || 0);
-
-                    if (item.price_round) {
-                        price = Math.round(price / item.price_round) * item.price_round;
-                    }
+                    if (item.price_round) price = Math.round(price / item.price_round) * item.price_round;
                     if (item.price_min_margin) price = Math.max(price, basePrice + item.price_min_margin);
                     if (item.price_max_margin) price = Math.min(price, basePrice + item.price_max_margin);
-
-                    return price;
                 }
-                break;
+                return { price, isSpecific: item.applied_on !== '3_global' };
             }
-            return product.lst_price;
+            return { price: product.lst_price, isSpecific: false };
         },
         removeLine(lineId) {
             this.activeOrder.lines = this.activeOrder.lines.filter(l => l.id !== lineId);
@@ -365,7 +377,13 @@
                 l.qty = qty;
                 // Si el precio no fue puesto manualmente, recalcular según reglas de volumen
                 if (!l.priceManuallySet && product) {
-                    l.unitPrice = this._calcPrice(product, l.qty, this.activeOrder.pricelistId);
+                    const calc = this._calcPrice(product, l.qty, this.activeOrder.pricelistId);
+                    l.unitPrice = calc.price;
+                    l.hasSpecificRule = calc.isSpecific;
+                    // Force isNacional update
+                    const pl = this.activePricelist;
+                    const plIsNac = pl && (pl.name || '').toLowerCase().includes('nacional');
+                    l.isNacional = Boolean(plIsNac && product.is_nacional_price);
                 }
             }
         },

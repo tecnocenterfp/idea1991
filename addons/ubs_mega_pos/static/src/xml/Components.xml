@@ -488,11 +488,13 @@
             <!-- Tabs -->
             <div class="flex gap-2 mb-4">
                 <t t-foreach="[['qty','Cantidad'],['price','Precio'],['discount','Descuento']]" t-as="tab" t-key="tab[0]">
-                    <button t-on-click="() => this.setTab(tab[0])"
-                            t-attf-class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all min-h-[40px]
-                                #{state.tab === tab[0] ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}">
-                        <t t-esc="tab[1]"/>
-                    </button>
+                    <t t-if="tab[0] !== 'price' or !props.line.hasSpecificRule">
+                        <button t-on-click="() => this.setTab(tab[0])"
+                                t-attf-class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all min-h-[40px]
+                                    #{state.tab === tab[0] ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}">
+                            <t t-esc="tab[1]"/>
+                        </button>
+                    </t>
                 </t>
             </div>
             <!-- Valor actual -->
@@ -540,12 +542,7 @@
                             <t t-esc="this.store.baseSym"/>
                         </p>
                         <p class="text-white font-black text-lg leading-none">
-                            <t t-if="state.info and state.info.prices_summary">
-                                <t t-esc="this.store.formatCurrency(state.info.prices_summary.base.price, '')"/>
-                            </t>
-                            <t t-else="">
-                                <span class="text-[10px] opacity-50">ERR</span>
-                            </t>
+                            <t t-esc="this.store.formatCurrency(priceSummary.base.price, '')"/>
                         </p>
                     </div>
                     <!-- Moneda Secundaria -->
@@ -555,12 +552,7 @@
                                 <t t-esc="this.store.secSym"/>
                             </p>
                             <p class="text-white/90 font-black text-lg leading-none">
-                                <t t-if="state.info and state.info.prices_summary and state.info.prices_summary.sec">
-                                    <t t-esc="this.store.formatCurrency(state.info.prices_summary.sec.price, '')"/>
-                                </t>
-                                <t t-else="">
-                                    <span class="text-[10px] opacity-50">ERR</span>
-                                </t>
+                                <t t-esc="this.store.formatCurrency(priceSummary.sec.price, '')"/>
                             </p>
                         </div>
                     </t>
@@ -571,12 +563,7 @@
                                 <t t-esc="this.store.thirdSym"/>
                             </p>
                             <p class="text-white/90 font-black text-lg leading-none">
-                                <t t-if="state.info and state.info.prices_summary and state.info.prices_summary.third">
-                                    <t t-esc="this.store.formatCurrency(state.info.prices_summary.third.price, '')"/>
-                                </t>
-                                <t t-else="">
-                                    <t t-esc="this.store.formatCurrency(((props.product.lst_price || 0) * (this.store.thirdRate || 1)), '')"/>
-                                </t>
+                                <t t-esc="this.store.formatCurrency(priceSummary.third.price, '')"/>
                             </p>
                         </div>
                     </t>
@@ -698,15 +685,10 @@
                                                         <span class="font-black text-indigo-600 dark:text-indigo-400">
                                                             <t t-if="rule.price">
                                                                 <t t-if="state.priceCurrency === 'sec'">
-                                                                    <t t-if="pl.is_nacional">
-                                                                        <t t-esc="this.store.formatCurrency(rule.price, this.store.secSym)"/>
-                                                                    </t>
-                                                                    <t t-else="">
-                                                                        <t t-esc="this.store.formatCurrency((rule.price * this.store.secRate), this.store.secSym)"/>
-                                                                    </t>
+                                                                    <t t-esc="this.store.formatCurrency(this.store.toSec(rule.price, pl.is_nacional), this.store.secSym)"/>
                                                                 </t>
                                                                 <t t-elif="state.priceCurrency === 'third'">
-                                                                    <t t-esc="this.store.formatCurrency((rule.price * this.store.thirdRate), this.store.thirdSym)"/>
+                                                                    <t t-esc="this.store.formatCurrency(this.store.toThird(rule.price, pl.is_nacional), this.store.thirdSym)"/>
                                                                 </t>
                                                                 <t t-else="">
                                                                     <t t-esc="this.store.formatCurrency(rule.price, pl.currency_symbol)"/>

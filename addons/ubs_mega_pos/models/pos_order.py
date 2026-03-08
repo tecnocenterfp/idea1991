@@ -87,6 +87,24 @@ class PosOrder(models.Model):
         res['ubs_loyalty_points_spent'] = ui_order.get('ubs_loyalty_points_spent', 0.0)
         return res
 
+    # --- Extensiones de Estado ---
+    state = fields.Selection(selection_add=[('review', 'Revisión')], ondelete={'review': 'set default'})
+
+    def action_pos_order_invoice(self):
+        """Sobreescritura para automatizar el POST de la factura y manejar fallos."""
+        res = super(PosOrder, self).action_pos_order_invoice()
+        for order in self:
+            if order.account_move:
+                try:
+                    # Intentar postear inmediatamente la factura
+                    if order.account_move.state == 'draft':
+                        order.account_move.action_post()
+                        _logger.info("MEGA POS: Factura %s posteada automáticamente para orden %s", order.account_move.name, order.name)
+                except Exception as e:
+                    _logger.error("MEGA POS: Error al postear factura %s: %s. Moviedo orden a estado Revisión.", order.account_move.name, e)
+                    order.write({'state': 'review'})
+        return res
+
     def _post_process_mega_pos_loyalty(self):
         for order in self:
             # --- Lealtad ---

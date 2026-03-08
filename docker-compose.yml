@@ -36,8 +36,7 @@ services:
       - ODOO_ADMIN_PASSWORD=${ODOO_ADMIN_PASSWORD}
     volumes:
       - odoo_web_data:/var/lib/odoo
-      # Mapeo removido para usar los addons dentro de la imagen (más confiable en producción)
-      # - ./addons:/opt/odoo-custom-addons
+      - ./addons:/opt/odoo-custom-addons
     depends_on:
       db:
         condition: service_healthy

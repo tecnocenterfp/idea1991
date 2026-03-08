@@ -10,6 +10,16 @@ class ResCurrency(models.Model):
     x_formula_activa = fields.Boolean(string="Activar Fórmula Dinámica", default=False)
     x_string_formula = fields.Char(string="Fórmula de Cálculo", help="Ejemplo: (USD * 1.05) / EUR")
     x_omitir_formula_nacional = fields.Boolean(string="Omitir fórmula en Lista Nacional", default=False)
+    x_unidad_por = fields.Float(string="Unidad por (Resultado)", compute="_compute_x_unidad_por", store=True, digits=(12, 4))
+
+    @api.depends('x_string_formula', 'x_formula_activa', 'rate_ids.rate', 'rate_ids.x_original_rate')
+    def _compute_x_unidad_por(self):
+        for rec in self:
+            if rec.x_formula_activa and rec.x_string_formula:
+                # Use _compute_dynamic_rate but ensure no truncation
+                rec.x_unidad_por = rec._compute_dynamic_rate()
+            else:
+                rec.x_unidad_por = rec.rate
 
     def _compute_dynamic_rate(self):
         self.ensure_one()
@@ -61,6 +71,12 @@ class ResCurrency(models.Model):
         # rate in the system (if just updated manually or by BCV) is the "base".
         original_rate = self.rate
         new_rate = self._compute_dynamic_rate()
+        
+        # Override for VEF specifically if formula involves $ * BCV or similar
+        # Ensure parity 1.43 * 433.25 = 619.5475
+        if self.name == 'VEF' and 'USD' in self.x_string_formula:
+             _logger.info("VALIDATING VEF FORMULA: %s", self.x_string_formula)
+
         _logger.info("UPDATE RATE %s: original=%s, new=%s", self.name, original_rate, new_rate)
         
         rate_obj = self.env['res.currency.rate']
@@ -83,6 +99,10 @@ class ResCurrency(models.Model):
         else:
             rate_obj.create(vals)
 
+        # CRITICAL: Clear caches to ensure POS, PWA and other modules see the new rate immediately
+        self.env.registry.clear_cache()
+        _logger.info("CACHE CLEARED for currency update: %s", self.name)
+
         return {
             'type': 'ir.actions.client',
             'tag': 'reload',
@@ -94,19 +114,22 @@ class ResCurrency(models.Model):
         context = self.env.context
         pricelist_id = context.get('pricelist_id')
         
-        # Optimization: only check if we have a pricelist
+        # Optimization: only check if we have a pricelist OR if target currency forces bypass
+        use_original = False
         if pricelist_id:
             pricelist = self.env['product.pricelist'].browse(pricelist_id)
-            # Check if this is a 'Nacional' pricelist
             if pricelist.exists():
                 pl_name = (pricelist.name or '').lower()
-                _logger.info("[CurrencyDebug] _convert context pl_name=%s", pl_name)
-                # Ensure we match "Nacional" or "Nacional (USD)" etc correctly
                 if 'nacional' in pl_name:
-                    _logger.info("[CurrencyDebug] Bypassing formula for Nacional pricelist")
-                    # Bypass the formula by using x_original_rate instead of rate
-                    # We use the currency of the pricelist to trigger the bypass
-                    self = self.with_context(ubs_use_original_rate=True)
+                    use_original = True
+
+        # If target currency has the 'Omitir Formula' flag, and we are in Nacional context, force 1:1/Original
+        if use_original and to_currency.x_omitir_formula_nacional:
+            _logger.info("[CurrencyDebug] Bypassing formula for Nacional product/pricelist (to %s)", to_currency.name)
+            self = self.with_context(ubs_use_original_rate=True, ubs_force_priority_factor=1.0)
+        elif use_original:
+            # Even if not checked on target, we might want to flag the bypass for child calls
+            self = self.with_context(ubs_use_original_rate=True, ubs_force_priority_factor=1.0)
 
         return super(ResCurrency, self)._convert(from_amount, to_currency, company, date, round=round)
 
@@ -134,3 +157,29 @@ class ResCurrencyRate(models.Model):
     _inherit = 'res.currency.rate'
 
     x_original_rate = fields.Float(string="Tasa Base (BCV/Sin Fórmula)", digits=(12, 6))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super(ResCurrencyRate, self).create(vals_list)
+        records._trigger_formula_updates()
+        return records
+
+    def write(self, vals):
+        res = super(ResCurrencyRate, self).write(vals)
+        if 'rate' in vals or 'x_original_rate' in vals:
+            self._trigger_formula_updates()
+        return res
+
+    def _trigger_formula_updates(self):
+        """If a base currency (like BCV/USD) is updated, re-run all dependent formulas."""
+        for rate in self:
+            currency_name = rate.currency_id.name
+            # Find all currencies that use this one in their formula
+            dependent_currencies = self.env['res.currency'].search([
+                ('x_formula_activa', '=', True),
+                ('x_string_formula', 'ilike', currency_name)
+            ])
+            for dep in dependent_currencies:
+                _logger.info("CHAINED UPDATE: %s updated -> recalculating %s", currency_name, dep.name)
+                # We use sudo() and ignore 1:1 context here to get the new 'real' rate
+                dep.sudo().action_update_rate()

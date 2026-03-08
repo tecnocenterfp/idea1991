@@ -182,6 +182,14 @@
                         res.accessories = res.accessories || [];
                         res.alternates = res.alternates || [];
                         res.options = res.options || [];
+
+                        // Rule: Visual Exclusivity Rule - Prioritize National
+                        if (res.prices && res.prices.length > 0) {
+                            const nacPrices = res.prices.filter(p => p.is_nacional);
+                            if (nacPrices.length > 0) {
+                                res.prices = nacPrices; // Show ONLY National if available
+                            }
+                        }
                         this.state.info = res;
                     }
                 } catch (e) {
@@ -203,6 +211,28 @@
                 },
                 () => [this.state.qty, this.state.pricelistId, this.store.activePricelistId]
             );
+        }
+
+        get isActuallyNacional() {
+            const pl = this.store.pricelists.find(p => p.id === this.state.pricelistId) || this.store.activePricelist;
+            const plIsNac = pl && (pl.name || '').toLowerCase().includes('nacional');
+            return Boolean(plIsNac && this.props.product.is_nacional_price);
+        }
+
+        get priceSummary() {
+            // PRIORITY 1: Use the backend's precise prices_summary when available
+            if (this.state.info && this.state.info.prices_summary) {
+                return this.state.info.prices_summary;
+            }
+            // PRIORITY 2: Instant local fallback while RPC is in flight
+            const qty = parseFloat(this.state.qty) || 1.0;
+            const { price: unitPrice } = this.store._calcPrice(this.props.product, qty, this.state.pricelistId);
+            const isNac = this.isActuallyNacional === true;
+            return {
+                base: { price: unitPrice },
+                sec: { price: this.store.toSec(unitPrice, isNac) },
+                third: { price: this.store.toThird(unitPrice, isNac) }
+            };
         }
 
         onQtyChange(ev) {
