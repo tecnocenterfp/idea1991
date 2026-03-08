@@ -47,6 +47,11 @@
             return window.MegaPos.formatCurrency(amount, symbol);
         },
         get activeOrder() { return this.orders[this.selectedOrderIndex] || this.orders[0]; },
+        get activePricelistId() { return this.activeOrder?.pricelistId; },
+        get activePricelist() {
+            const id = this.activePricelistId;
+            return this.pricelists.find(p => p.id === id) || this.pricelists[0];
+        },
         get baseSym() { return this.config.ubs_ptype_base_label || this.config.currency_symbol || 'Bs.'; },
         get secSym() { return this.config.ubs_ptype_sec_label || this.config.secondary_currency_symbol || '$'; },
         get secRate() { return this.config.secondary_rate || 1; },
