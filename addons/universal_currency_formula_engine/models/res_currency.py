@@ -80,11 +80,11 @@ class ResCurrency(models.Model):
         _logger.info("UPDATE RATE %s: original=%s, new=%s", self.name, original_rate, new_rate)
         
         rate_obj = self.env['res.currency.rate']
-        existing_rate = rate_obj.search([
+        existing_rates = rate_obj.search([
             ('currency_id', '=', self.id),
             ('name', '=', today),
             ('company_id', '=', company.id)
-        ], limit=1)
+        ])
 
         vals = {
             'currency_id': self.id,
@@ -94,8 +94,9 @@ class ResCurrency(models.Model):
             'company_id': company.id,
         }
 
-        if existing_rate:
-            existing_rate.write(vals)
+        if existing_rates:
+            # Update all existing rates for today to maintain consistency and avoid clashes
+            existing_rates.write(vals)
         else:
             rate_obj.create(vals)
 
