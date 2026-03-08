@@ -98,25 +98,30 @@ class PosSession(models.Model):
             if p_data.get('lst_price', 0) <= 0:
                 p_obj = product_dict.get(p_data['id'])
                 if p_obj:
-                    # Search for any valid price, prioritizing Nacional
+                    today = fields.Date.today()
+                    # Determine primary PL mode (Exclusivity)
+                    specific_rules = self.env['product.pricelist.item'].sudo().search([
+                        ('pricelist_id', 'in', sorted_pls.ids),
+                        ('applied_on', '!=', '3_global'),
+                        '|', ('date_start', '=', False), ('date_start', '<=', today),
+                        '|', ('date_end', '=', False), ('date_end', '>=', today),
+                        '|', ('product_id', '=', p_obj.id),
+                        '|', ('product_tmpl_id', '=', p_obj.product_tmpl_id.id),
+                        '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', p_obj.categ_id.id)
+                    ], order='applied_on asc')
+
+                    allowed_pl_ids = specific_rules.mapped('pricelist_id').ids if specific_rules else sorted_pls.ids
+                    
+                    # Reset flag before finding the real one
+                    p_data['is_nacional_price'] = False
+                    
                     for pl in sorted_pls:
-                        pl_is_nac = 'nacional' in (pl.name or '').lower()
-                        # Use context to ensure formula rules don't do unwanted conversions
+                        if pl.id not in allowed_pl_ids:
+                            continue
                         f_price = pl.with_context(pricelist_id=pl.id)._get_product_price(p_obj, 1.0)
                         if f_price > 0:
                             p_data['lst_price'] = f_price
-                            if pl_is_nac:
-                                # ONLY mark as national if there is a SPECIFIC rule in the Nacional list
-                                # (Product, Template, or Category). Global rules do not count for the 1:1 flag.
-                                n_domain = [
-                                    ('pricelist_id', '=', pl.id),
-                                    ('applied_on', 'in', ['0_product_variant', '1_product', '2_product_category']),
-                                    '|', ('product_id', '=', p_obj.id),
-                                    '|', ('product_tmpl_id', '=', p_obj.product_tmpl_id.id),
-                                    '&', ('applied_on', '=', '2_product_category'), ('categ_id', 'parent_of', p_obj.categ_id.id)
-                                ]
-                                if self.env['product.pricelist.item'].sudo().search_count(n_domain) > 0:
-                                    p_data['is_nacional_price'] = True
+                            p_data['is_nacional_price'] = 'nacional' in (pl.name or '').lower() and (pl.id in allowed_pl_ids if specific_rules else False)
                             break
 
         # --- Métodos de pago ---
@@ -624,21 +629,14 @@ class PosSession(models.Model):
         # Determine if we should apply Nacional (1:1) normalization based on active pricelist name
         is_nacional = 'nacional' in (active_pricelist.name or '').lower()
 
-        _logger.info("[PriceDebug] STEP 1: Using PL: %s (ID: %s, is_nacional: %s)", active_pricelist.name, active_pricelist.id, is_nacional)
+        _logger.info("[PriceDebug] Using PL: %s (ID: %s, is_nacional: %s)", active_pricelist.name, active_pricelist.id, is_nacional)
         
-        # Calculate base price honoring quantity rules
+        # Calculate base price with context
         q = float(qty or 1.0)
-        # We use Odoo's native price calculation as the source of truth for the pricelist's primary currency
         base_price = active_pricelist.with_context(pricelist_id=active_pricelist.id)._get_product_price(product, q)
         
-        # Fallback to list_price if 0
-        fallback_occurred = False
         if base_price <= 0.0:
             base_price = product.lst_price
-            fallback_occurred = True
-            _logger.info("[PriceDebug] STEP 2: Price is 0.0, falling back to product.lst_price: %s", base_price)
-        else:
-            _logger.info("[PriceDebug] STEP 2: Price from PL %s for Qty %s: %s", active_pricelist.name, q, base_price)
 
         pl_currency = active_pricelist.currency_id
         
@@ -647,24 +645,26 @@ class PosSession(models.Model):
             
             # THE CORE RULE: 
             # If the ACTIVE pricelist is "Nacional", then REF (base) and $ (secondary) are 1:1.
-            # Otherwise, use standard conversion from the pricelist currency to the target currency.
+            # Otherwise, use standard conversion OR forced rate for Secondary Currency.
             
             if is_nacional:
                 # 1:1 bypass for REF and $
                 if to_curr.id == base_currency.id or (sec_currency and to_curr.id == sec_currency.id):
-                    _logger.debug("[PriceDebug] CONVERT bypass (NACIONAL 1:1): %s", amount)
                     return amount
-                # Normal conversion for others (like Bs), but usually from USD base
                 source_curr = base_currency
             else:
+                # IMPORTANT FIX: For Importado, if target is Secondary ($), apply the business rate.
+                # This prevents 1:1 if both are USD in Odoo.
+                if sec_currency and to_curr.id == sec_currency.id:
+                    # Get rate from config context
+                    rate = config.secondary_currency_rate or 1.0
+                    return amount * rate
                 source_curr = pl_currency
                 
             if source_curr.id == to_curr.id:
                 return amount
                 
             try:
-                # Special case for Bs (third currency) often needed to use a specific rate (BCV)
-                # But we follow the standard Odoo conversion logic unless specified
                 res = source_curr.with_context(pricelist_id=active_pricelist.id)._convert(
                     amount, to_curr, company, fields.Date.today()
                 )
