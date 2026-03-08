@@ -145,6 +145,10 @@
                                     <label for="default_cash" class="col-lg-5 o_light_label"/>
                                     <field name="default_cash" class="col-lg-7"/>
                                 </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_whatsapp_notify_number" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_whatsapp_notify_number" class="col-lg-7" placeholder="e.g. 584121234567"/>
+                                </div>
                             </div>
                         </div>
                     </div>

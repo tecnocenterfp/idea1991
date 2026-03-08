@@ -90,6 +90,10 @@ class UbsMegaPosConfig(models.Model):
         string='Monto Inicial de Caja Predeterminado',
         default=0.0,
     )
+    ubs_whatsapp_notify_number = fields.Char(
+        string='Número de WhatsApp para Reportes',
+        help='Número con formato internacional (ej. 584121234567) para recibir reportes de cierre.',
+    )
 
     # ── PWA Config ────────────────────────────────────────────────────────────
     ubs_pwa_force_nacional_1to1 = fields.Boolean(

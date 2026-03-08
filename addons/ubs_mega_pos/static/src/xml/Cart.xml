@@ -529,24 +529,27 @@
                         <div class="grid grid-cols-3 gap-2">
                             <div class="relative">
                                 <span class="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-indigo-500 text-xs" t-esc="this.store.baseSym"/>
-                                <input type="number" step="0.01" min="0" autocomplete="off"
+                                <input type="text" autocomplete="off"
                                        class="w-full rounded-xl border border-gray-300 dark:border-gray-600 pl-8 pr-1 py-2.5 text-sm font-black bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:border-indigo-500 focus:bg-white dark:focus:bg-gray-700 outline-none transition-colors"
-                                       t-model="state.closingCash"/>
+                                       t-att-value="formatMask(state.closingCash)"
+                                       t-on-input="(ev) => this.onCashInput(ev, 'closingCash')"/>
                             </div>
                             <t t-if="this.store.config.secondary_currency_id">
                                 <div class="relative">
                                     <span class="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-emerald-500 text-xs" t-esc="this.store.secSym"/>
-                                    <input type="number" step="0.01" min="0" autocomplete="off"
+                                    <input type="text" autocomplete="off"
                                            class="w-full rounded-xl border border-gray-300 dark:border-gray-600 pl-7 pr-1 py-2.5 text-sm font-black bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:border-emerald-500 focus:bg-white dark:focus:bg-gray-700 outline-none transition-colors"
-                                           t-model="state.closingCashSec"/>
+                                           t-att-value="formatMask(state.closingCashSec)"
+                                           t-on-input="(ev) => this.onCashInput(ev, 'closingCashSec')"/>
                                 </div>
                             </t>
                             <t t-if="this.store.config.third_currency_id">
                                 <div class="relative">
                                     <span class="absolute left-2.5 top-1/2 -translate-y-1/2 font-black text-amber-500 text-xs" t-esc="this.store.thirdSym"/>
-                                    <input type="number" step="0.01" min="0" autocomplete="off"
+                                    <input type="text" autocomplete="off"
                                            class="w-full rounded-xl border border-gray-300 dark:border-gray-600 pl-8 pr-1 py-2.5 text-sm font-black bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:border-amber-500 focus:bg-white dark:focus:bg-gray-700 outline-none transition-colors"
-                                           t-model="state.closingCashThird"/>
+                                           t-att-value="formatMask(state.closingCashThird)"
+                                           t-on-input="(ev) => this.onCashInput(ev, 'closingCashThird')"/>
                                 </div>
                             </t>
                         </div>
@@ -560,14 +563,22 @@
             </div>
 
             <!-- Botones de Acción -->
-            <div class="p-4 bg-gray-50 dark:bg-gray-800/80 flex gap-3 border-t border-gray-100 dark:border-gray-800 shrink-0">
-                <button class="mp-btn flex-1 bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:bg-gray-100 transition-colors text-sm font-bold py-2.5" 
-                        t-on-click="props.onClose">Cancelar</button>
-                <button class="mp-btn mp-btn-danger flex-[1.5] shadow-lg shadow-rose-500/20 gap-2 text-sm font-black py-2.5" 
-                        t-on-click="confirm" t-att-disabled="state.loading">
-                    <t t-if="state.loading"><i class="fa fa-spinner fa-spin"/> Procesando…</t>
-                    <t t-else=""><i class="fa fa-power-off"/> CERRAR SESIÓN</t>
-                </button>
+            <div class="p-4 bg-gray-50 dark:bg-gray-800/80 flex flex-col gap-3 border-t border-gray-100 dark:border-gray-800 shrink-0">
+                <div class="flex gap-3">
+                    <button class="mp-btn flex-1 bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600 hover:bg-gray-100 transition-colors text-sm font-bold py-2.5" 
+                            t-on-click="props.onClose">Cancelar</button>
+                    <button t-if="state.closingData &amp;&amp; state.closingData.whatsapp_number"
+                            class="mp-btn bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 gap-2 text-sm font-black py-2.5 px-4"
+                            t-on-click="sendWhatsAppReport"
+                            title="Enviar Reporte por WhatsApp">
+                        <i class="fa fa-whatsapp text-lg"/>
+                    </button>
+                    <button class="mp-btn mp-btn-danger flex-[1.5] shadow-lg shadow-rose-500/20 gap-2 text-sm font-black py-2.5" 
+                            t-on-click="confirm" t-att-disabled="state.loading">
+                        <t t-if="state.loading"><i class="fa fa-spinner fa-spin"/> Procesando…</t>
+                        <t t-else=""><i class="fa fa-power-off"/> CERRAR SESIÓN</t>
+                    </button>
+                </div>
             </div>
         </div>
     </div>

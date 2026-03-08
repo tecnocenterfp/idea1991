@@ -405,13 +405,36 @@ class PosSession(models.Model):
             'expected_cash_third': expected_cash_third,
             'expected_cash': expected_cash_base,
             'credit_sales': credit_sales,
+            'whatsapp_number': config.ubs_whatsapp_notify_number or '',
         }
+
+    def _ubs_auto_post_draft_invoices(self):
+        """Busca y postea facturas en borrador ligadas a esta sesión."""
+        self.ensure_one()
+        # Buscamos órdenes de esta sesión que tengan una factura vinculada en estado borrador
+        orders = self.env['pos.order'].search([
+            ('session_id', '=', self.id),
+            ('account_move', '!=', False)
+        ])
+        draft_invoices = orders.mapped('account_move').filtered(lambda m: m.state == 'draft')
+        
+        if draft_invoices:
+            _logger.info("UBS MEGA POS: Posteando %s facturas en borrador de la sesión %s", len(draft_invoices), self.name)
+            for inv in draft_invoices:
+                try:
+                    inv.action_post()
+                except Exception as e:
+                    _logger.error("UBS MEGA POS: Error al postear factura %s: %s", inv.name, str(e))
 
     def ubs_close_session_details(self, closing_cash=0.0, notes='', closing_cash_secondary=0.0, closing_cash_third=0.0):
         """Cierra la sesión con conteo final de efectivo en tres monedas."""
         self.ensure_one()
         if self.state not in ('opened', 'closing_control'):
             return {'error': f'La sesión no puede cerrarse (estado: {self.state}).'}
+        
+        # Auto-post draft invoices to avoid blocking
+        self._ubs_auto_post_draft_invoices()
+
         try:
             self.write({
                 'cash_register_balance_end_real': closing_cash,

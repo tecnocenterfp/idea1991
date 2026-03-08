@@ -42,6 +42,7 @@
             actionMenuOpen: false, stockModalOpen: false, refundModalOpen: false, stockSearchInit: '',
             _pwModalOpen: false, _pwExpected: null, _pwOnSuccess: null, _pwOnFail: null,
             isOffline: false, pendingOrdersCount: 0,
+            syncing: false,
         },
         formatCurrency(amount, symbol) {
             return window.MegaPos.formatCurrency(amount, symbol);
@@ -231,6 +232,39 @@
                 }
                 this.ui.error = e.message || 'Error de comunicación';
                 this.ui.loading = false;
+            }
+        },
+
+        /**
+         * 🔄 Sincronización en caliente del catálogo y tasas.
+         * Actualiza productos, config y listas de precios sin cerrar la sesión.
+         */
+        async syncSessionData() {
+            if (this.ui.syncing) return;
+            this.ui.syncing = true;
+            try {
+                const res = await megaRpc('/mega_pos/rpc', {
+                    session_id: this._sessionId,
+                    method: 'ubs_get_session_data',
+                    params: {}
+                });
+                const d = (res && (res.result || res)) || {};
+                if (res && !res.error && (d.products || d.config)) {
+                    if (Array.isArray(d.products)) this.products = d.products;
+                    if (d.config) Object.assign(this.config, d.config);
+                    if (Array.isArray(d.pricelists)) this.pricelists = d.pricelists;
+                    if (Array.isArray(d.pricelist_items)) this.pricelistItems = d.pricelist_items;
+                    localStorage.setItem(`ubs_pos_cache_${this._configId}`, JSON.stringify(d));
+                    this.showNotification('✅ Catálogo actualizado', 'success');
+                    console.log('[UBS MEGA POS] Sync en caliente OK. Productos:', this.products.length);
+                } else {
+                    this.showNotification('⚠️ No se pudo sincronizar', 'warning');
+                }
+            } catch (e) {
+                this.showNotification('❌ Error al sincronizar', 'error');
+                console.error('[UBS_POS] syncSessionData error:', e);
+            } finally {
+                this.ui.syncing = false;
             }
         },
 

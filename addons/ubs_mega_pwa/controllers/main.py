@@ -32,7 +32,7 @@ class UbsMegaPwaController(http.Controller):
         """
         return request.render('ubs_mega_pwa.index', {})
 
-    @http.route('/mega_pwa/service-worker.js', type='http', auth='public')
+    @http.route('/mega_pwa/service_worker', type='http', auth='none')
     def service_worker(self):
         """
         Sirve el Service Worker con los headers correctos para el scope de la PWA.
@@ -57,44 +57,60 @@ class UbsMegaPwaController(http.Controller):
             _logger.error("PWA: Error serving Service Worker: %s", str(e))
             return request.make_response("// SW Error", [('Content-Type', 'application/javascript')])
 
-    @http.route('/mega_pwa/manifest.json', type='http', auth='public', methods=['GET'], csrf=False)
-    def manifest(self):
+    @http.route('/mega_pwa/manifest', type='http', auth='none', methods=['GET'], csrf=False)
+    def manifest(self, db=None, **kwargs):
         """
         Genera el manifest.json dinámicamente basado en la configuración.
         """
-        # Obtenemos la compañía (o la primera si es public)
-        company = request.env.company.sudo()
-        pos_config = request.env['pos.config'].sudo().search([
-            ('company_id', '=', company.id),
-            ('ubs_mega_enabled', '=', True)
-        ], limit=1)
-        
-        name = "UBS MEGA PWA"
-        short_name = "UBS MEGA"
-        if pos_config:
-            name = f"PWA - {company.name}"
-            short_name = company.name[:12]
+        if db:
+            request.update_env(user=None, context=None, su=True) # Switch to sudo env for public
+            # But wait, we need to bind to the specific registry
+            from odoo.api import Environment
+            from odoo.modules.registry import Registry
+            try:
+                registry = Registry(db)
+                with registry.cursor() as cr:
+                    env = Environment(cr, odoo.SUPERUSER_ID, {})
+                    company = env['res.company'].search([], limit=1)
+                    pos_config = env['pos.config'].search([
+                        ('company_id', '=', company.id),
+                        ('ubs_mega_enabled', '=', True)
+                    ], limit=1)
+                    
+                    name = "UBS MEGA PWA"
+                    short_name = "UBS MEGA"
+                    if pos_config:
+                        name = f"PWA - {company.name}"
+                        short_name = company.name[:12]
 
-        manifest_data = {
-            "name": name,
-            "short_name": short_name,
-            "description": "Portal Móvil de Ventas UBS MEGA",
-            "start_url": "/mega_pwa/app",
-            "display": "standalone",
-            "background_color": "#ffffff",
-            "theme_color": "#2563eb",
-            "icons": [
-                {
-                    "src": "/web/image/res.company/%s/logo/192x192" % company.id,
-                    "sizes": "192x192",
-                    "type": "image/png",
-                    "purpose": "any maskable"
-                }
-            ]
-        }
+                    manifest_data = {
+                        "name": name,
+                        "short_name": short_name,
+                        "description": "Portal Móvil de Ventas UBS MEGA",
+                        "start_url": "/mega_pwa/app?db=%s" % db,
+                        "display": "standalone",
+                        "background_color": "#ffffff",
+                        "theme_color": "#2563eb",
+                        "icons": [
+                            {
+                                "src": "/web/image/res.company/%s/logo/192x192" % company.id,
+                                "sizes": "192x192",
+                                "type": "image/png",
+                                "purpose": "any maskable"
+                            }
+                        ]
+                    }
+                    return request.make_response(
+                        json.dumps(manifest_data),
+                        [('Content-Type', 'application/manifest+json')]
+                    )
+            except Exception as e:
+                _logger.error("PWA Manifest Error: %s", str(e))
+        
+        # Fallback static/generic manifest
         return request.make_response(
-            json.dumps(manifest_data),
-            [('Content-Type', 'application/json')]
+            json.dumps({"name": "UBS MEGA PWA", "short_name": "UBS MEGA"}),
+            [('Content-Type', 'application/manifest+json')]
         )
 
 
@@ -257,176 +273,180 @@ class UbsMegaPwaController(http.Controller):
 
     @http.route('/mega_pwa/api/catalog', type='json', auth='public', methods=['POST'], csrf=False)
     def get_catalog(self, company_id, partner_id=None, last_sync_date=None):
-        company = request.env['res.company'].sudo().browse(company_id)
-        
-        # 1. Obtener Config (Priorización estricta por compañía y flag)
-        # Forzamos sudo() y buscamos específicamente la que tenga el flag ON
-        pos_config = request.env['pos.config'].sudo().search([
-            ('company_id', '=', company.id),
-            ('ubs_mega_enabled', '=', True),
-            ('ubs_pwa_force_nacional_1to1', '=', True)
-        ], limit=1, order='id desc')
-
-        if not pos_config:
+        try:
+            company = request.env['res.company'].sudo().browse(company_id)
+            
+            # 1. Obtener Config (Priorización estricta por compañía y flag)
+            # Forzamos sudo() y buscamos específicamente la que tenga el flag ON
             pos_config = request.env['pos.config'].sudo().search([
                 ('company_id', '=', company.id),
-                ('ubs_mega_enabled', '=', True)
+                ('ubs_mega_enabled', '=', True),
+                ('ubs_pwa_force_nacional_1to1', '=', True)
             ], limit=1, order='id desc')
 
-        force_1to1 = pos_config.ubs_pwa_force_nacional_1to1 if pos_config else True
+            if not pos_config:
+                pos_config = request.env['pos.config'].sudo().search([
+                    ('company_id', '=', company.id),
+                    ('ubs_mega_enabled', '=', True)
+                ], limit=1, order='id desc')
 
-        pricelist = False
-        if partner_id:
-            partner = request.env['res.partner'].sudo().browse(partner_id)
-            if partner.exists():
-                pricelist = partner.property_product_pricelist
+            force_1to1 = pos_config.ubs_pwa_force_nacional_1to1 if pos_config else True
 
-        if not pricelist:
-            # Buscar lista 'Nacional' como prioridad (Parity Logic)
-            pricelist = request.env['product.pricelist'].sudo().search([
+            pricelist = False
+            if partner_id:
+                partner = request.env['res.partner'].sudo().browse(partner_id)
+                if partner.exists():
+                    pricelist = partner.property_product_pricelist
+
+            if not pricelist:
+                # Buscar lista 'Nacional' como prioridad (Parity Logic)
+                pricelist = request.env['product.pricelist'].sudo().search([
+                    ('name', 'ilike', 'nacional'),
+                    ('company_id', 'in', [company.id, False])
+                ], limit=1)
+
+            if not pricelist and pos_config:
+                pricelist = pos_config.pricelist_id
+
+            if not pricelist:
+                pricelist = request.env['product.pricelist'].sudo().with_company(company).search([], limit=1)
+
+            # Buscar SIEMPRE la lista Nacional para evaluar paridad 1:1 independiente de la lista asignada al cliente
+            nacional_pricelist = request.env['product.pricelist'].sudo().search([
                 ('name', 'ilike', 'nacional'),
                 ('company_id', 'in', [company.id, False])
             ], limit=1)
 
-        if not pricelist and pos_config:
-            pricelist = pos_config.pricelist_id
+            _logger.error("!!! PWA FINAL DEBUG !!! Comp: %s | Config: %s | 1to1_Val: %s | PL: %s | Nac_PL: %s", 
+                        company.name, pos_config.name if pos_config else 'NONE', force_1to1, pricelist.name if pricelist else 'NONE', nacional_pricelist.name if nacional_pricelist else 'NONE')
 
-        if not pricelist:
-            pricelist = request.env['product.pricelist'].sudo().with_company(company).search([], limit=1)
-
-        # Buscar SIEMPRE la lista Nacional para evaluar paridad 1:1 independiente de la lista asignada al cliente
-        nacional_pricelist = request.env['product.pricelist'].sudo().search([
-            ('name', 'ilike', 'nacional'),
-            ('company_id', 'in', [company.id, False])
-        ], limit=1)
-
-        _logger.error("!!! PWA FINAL DEBUG !!! Comp: %s | Config: %s | 1to1_Val: %s | PL: %s | Nac_PL: %s", 
-                      company.name, pos_config.name if pos_config else 'NONE', force_1to1, pricelist.name if pricelist else 'NONE', nacional_pricelist.name if nacional_pricelist else 'NONE')
-
-        # 2. Obtener productos
-        domain = [('sale_ok', '=', True), ('available_in_pos', '=', True), ('type', 'in', ['product', 'consu', 'storable'])]
-        products = request.env['product.product'].sudo().with_company(company).search(domain)
-        
-        # Obtener todas las reglas aplicables para detectar exclusividad
-        today = fields.Date.today()
-        all_pricelists = request.env['product.pricelist'].sudo().search([('company_id', 'in', [company.id, False])])
-        all_items = request.env['product.pricelist.item'].sudo().search([
-            ('pricelist_id', 'in', all_pricelists.ids),
-            '|', ('date_start', '=', False), ('date_start', '<=', today),
-            '|', ('date_end', '=', False), ('date_end', '>=', today),
-        ])
-
-        catalog = []
-        for p in products:
-            # Detectar si es Nacional por regla específica en cualquier lista 'Nacional'
-            is_nacional = False
-            relevant_items = all_items.filtered(lambda i: 
-                (i.applied_on == '3_global') or
-                (i.applied_on == '2_product_category' and i.categ_id.id in p.categ_id.parent_path) or
-                (i.applied_on == '1_product' and i.product_tmpl_id.id == p.product_tmpl_id.id) or
-                (i.applied_on == '0_product_variant' and i.product_id.id == p.id)
-            )
+            # 2. Obtener productos
+            domain = [('sale_ok', '=', True), ('available_in_pos', '=', True), ('type', 'in', ['product', 'consu', 'storable'])]
+            products = request.env['product.product'].sudo().with_company(company).search(domain)
             
-            # El producto es nacional si tiene una regla NO global en una lista 'Nacional'
-            nac_specific_items = relevant_items.filtered(lambda i: 'nacional' in (i.pricelist_id.name or '').lower() and i.applied_on != '3_global')
-            if nac_specific_items:
-                is_nacional = True
-            
-            # Determinar qué lista de precios usar para las escalas
-            # Si es nacional, preferimos las reglas de la lista nacional
-            target_pl = pricelist
-            if is_nacional:
-                target_pl = nac_specific_items[0].pricelist_id
-
-            base_price = p.lst_price or p.product_tmpl_id.list_price or 0.0
-            price_rules = []
-            final_price = base_price
-
-            if target_pl:
-                try:
-                    uom_id = p.uom_id.id if p.uom_id else p.product_tmpl_id.uom_id.id
-                    final_price = target_pl._get_product_price(p, 1.0, uom_id=uom_id) or base_price
-                    
-                    # Escalas de la lista seleccionada
-                    items = relevant_items.filtered(lambda i: i.pricelist_id.id == target_pl.id and i.min_quantity > 0).sorted('min_quantity')
-                    
-                    seen_qtys = set()
-                    for item in items:
-                        qty = round(float(item.min_quantity), 2)
-                        if qty in seen_qtys: continue
-                        seen_qtys.add(qty)
-                        
-                        rule_price = target_pl._get_product_price(p, item.min_quantity, uom_id=uom_id) or base_price
-                        price_rules.append({
-                            'min_qty': qty,
-                            'price': rule_price,
-                            'is_nacional': is_nacional
-                        })
-                except Exception as e:
-                    _logger.error("!!! PWA Compute Error !!! %s: %s", p.name, str(e))
-                    final_price = base_price
-
-            # Stock por ubicación
-            quants = request.env['stock.quant'].sudo().search([
-                ('product_id', '=', p.id),
-                ('location_id.usage', '=', 'internal'),
+            # Obtener todas las reglas aplicables para detectar exclusividad
+            today = fields.Date.today()
+            all_pricelists = request.env['product.pricelist'].sudo().search([('company_id', 'in', [company.id, False])])
+            all_items = request.env['product.pricelist.item'].sudo().search([
+                ('pricelist_id', 'in', all_pricelists.ids),
+                '|', ('date_start', '=', False), ('date_start', '<=', today),
+                '|', ('date_end', '=', False), ('date_end', '>=', today),
             ])
-            locations = [{'location': f"{q.location_id.warehouse_id.name or 'Gral'} / {q.location_id.name}", 'qty': q.quantity} for q in quants if q.quantity > 0]
 
-            catalog.append({
-                'id': p.id,
-                'name': p.name,
-                'default_code': p.default_code,
-                'barcode': p.barcode,
-                'price': final_price,
-                'is_nacional': is_nacional,
-                'price_rules': price_rules,
-                'qty_available': p.qty_available,
-                'locations': locations,
-                'image_url': f'/web/image/product.product/{p.id}/image_128',
-                'write_date': p.write_date.strftime('%Y-%m-%d %H:%M:%S') if p.write_date else False,
-                'ubs_pricing_type': 'national' if is_nacional else 'imported',
-                'cost': p.standard_price if (pos_config and pos_config.ubs_pwa_show_margin) else 0.0
-            })
-
-        secondary_currency = None
-        if pos_config and pos_config.secondary_currency_id:
-            secondary_currency = {
-                'id': pos_config.secondary_currency_id.id,
-                'symbol': pos_config.secondary_currency_id.symbol,
-                'rate': pos_config.secondary_currency_rate,
-                'name': pos_config.secondary_currency_id.name,
-            }
-
-        third_currency = None
-        if pos_config and pos_config.third_currency_id:
-            n_third_rate = pos_config.third_currency_rate
-            if nacional_pricelist:
-                bcv_curr = request.env['res.currency'].sudo().search([('name', '=', 'BCV')], limit=1)
-                target_third = bcv_curr if bcv_curr else pos_config.third_currency_id
-                n_third_rate = company.currency_id.with_context(ubs_use_original_rate=True)._convert(
-                    1.0, target_third, company, fields.Date.today()
+            catalog = []
+            for p in products:
+                # Detectar si es Nacional por regla específica en cualquier lista 'Nacional'
+                is_nacional = False
+                relevant_items = all_items.filtered(lambda i: 
+                    (i.applied_on == '3_global') or
+                    (i.applied_on == '2_product_category' and str(i.categ_id.id) in (p.categ_id.parent_path or '').split('/')) or
+                    (i.applied_on == '1_product' and i.product_tmpl_id.id == p.product_tmpl_id.id) or
+                    (i.applied_on == '0_product_variant' and i.product_id.id == p.id)
                 )
+                
+                # El producto es nacional si tiene una regla NO global en una lista 'Nacional'
+                nac_specific_items = relevant_items.filtered(lambda i: 'nacional' in (i.pricelist_id.name or '').lower() and i.applied_on != '3_global')
+                if nac_specific_items:
+                    is_nacional = True
+                
+                # Determinar qué lista de precios usar para las escalas
+                # Si es nacional, preferimos las reglas de la lista nacional
+                target_pl = pricelist
+                if is_nacional:
+                    target_pl = nac_specific_items[0].pricelist_id
 
-            third_currency = {
-                'id': pos_config.third_currency_id.id,
-                'symbol': pos_config.third_currency_id.symbol,
-                'rate': pos_config.third_currency_rate,
-                'nacional_rate': n_third_rate,
-                'name': pos_config.third_currency_id.name,
+                base_price = p.lst_price or p.product_tmpl_id.list_price or 0.0
+                price_rules = []
+                final_price = base_price
+
+                if target_pl:
+                    try:
+                        uom_id = p.uom_id.id if p.uom_id else p.product_tmpl_id.uom_id.id
+                        final_price = target_pl._get_product_price(p, 1.0, uom_id=uom_id) or base_price
+                        
+                        # Escalas de la lista seleccionada
+                        items = relevant_items.filtered(lambda i: i.pricelist_id.id == target_pl.id and i.min_quantity > 0).sorted('min_quantity')
+                        
+                        seen_qtys = set()
+                        for item in items:
+                            qty = round(float(item.min_quantity), 2)
+                            if qty in seen_qtys: continue
+                            seen_qtys.add(qty)
+                            
+                            rule_price = target_pl._get_product_price(p, item.min_quantity, uom_id=uom_id) or base_price
+                            price_rules.append({
+                                'min_qty': qty,
+                                'price': rule_price,
+                                'is_nacional': is_nacional
+                            })
+                    except Exception as e:
+                        _logger.error("!!! PWA Compute Error !!! %s: %s", p.name, str(e))
+                        final_price = base_price
+
+                # Stock por ubicación
+                quants = request.env['stock.quant'].sudo().search([
+                    ('product_id', '=', p.id),
+                    ('location_id.usage', '=', 'internal'),
+                ])
+                locations = [{'location': f"{q.location_id.warehouse_id.name or 'Gral'} / {q.location_id.name}", 'qty': q.quantity} for q in quants if q.quantity > 0]
+
+                catalog.append({
+                    'id': p.id,
+                    'name': p.name,
+                    'default_code': p.default_code,
+                    'barcode': p.barcode,
+                    'price': final_price,
+                    'is_nacional': is_nacional,
+                    'price_rules': price_rules,
+                    'qty_available': p.qty_available,
+                    'locations': locations,
+                    'image_url': f'/web/image/product.product/{p.id}/image_128',
+                    'write_date': p.write_date.strftime('%Y-%m-%d %H:%M:%S') if p.write_date else False,
+                    'ubs_pricing_type': 'national' if is_nacional else 'imported',
+                    'cost': p.standard_price if (pos_config and pos_config.ubs_pwa_show_margin) else 0.0
+                })
+
+            secondary_currency = None
+            if pos_config and pos_config.secondary_currency_id:
+                secondary_currency = {
+                    'id': pos_config.secondary_currency_id.id,
+                    'symbol': pos_config.secondary_currency_id.symbol,
+                    'rate': pos_config.secondary_currency_rate,
+                    'name': pos_config.secondary_currency_id.name,
+                }
+
+            third_currency = None
+            if pos_config and pos_config.third_currency_id:
+                n_third_rate = pos_config.third_currency_rate
+                if nacional_pricelist:
+                    bcv_curr = request.env['res.currency'].sudo().search([('name', '=', 'BCV')], limit=1)
+                    target_third = bcv_curr if bcv_curr else pos_config.third_currency_id
+                    n_third_rate = company.currency_id.with_context(ubs_use_original_rate=True)._convert(
+                        1.0, target_third, company, fields.Date.today()
+                    )
+
+                third_currency = {
+                    'id': pos_config.third_currency_id.id,
+                    'symbol': pos_config.third_currency_id.symbol,
+                    'rate': pos_config.third_currency_rate,
+                    'nacional_rate': n_third_rate,
+                    'name': pos_config.third_currency_id.name,
+                }
+
+            return {
+                'success': True, 
+                'catalog': catalog,
+                'settings': {
+                    'force_nacional_1to1': pos_config.ubs_pwa_force_nacional_1to1 if pos_config else True,
+                    'require_customer': pos_config.ubs_pwa_require_customer if pos_config else True,
+                    'show_margin': pos_config.ubs_pwa_show_margin if pos_config else False,
+                },
+                'secondary_currency': secondary_currency,
+                'third_currency': third_currency
             }
-
-        return {
-            'success': True, 
-            'catalog': catalog,
-            'settings': {
-                'force_nacional_1to1': pos_config.ubs_pwa_force_nacional_1to1 if pos_config else True,
-                'require_customer': pos_config.ubs_pwa_require_customer if pos_config else True,
-                'show_margin': pos_config.ubs_pwa_show_margin if pos_config else False,
-            },
-            'secondary_currency': secondary_currency,
-            'third_currency': third_currency
-        }
+        except Exception as e:
+            _logger.error("!!! PWA FATAL CATALOG ERROR !!! %s", str(e))
+            return {'success': False, 'error': str(e)}
 
     # -------------------------------------------------------------------------
     # API: ENVO DE PEDIDO (PREVENTA)
