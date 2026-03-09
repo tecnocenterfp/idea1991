@@ -374,7 +374,20 @@
             this.ui.selectedLineId = this.activeOrder.lines.at(-1).id;
         },
         _calcPrice(product, qty, plId) {
-            if (!plId || !this.pricelistItems.length) return { price: product.lst_price, isSpecific: false };
+            let ret = { price: product.lst_price, isSpecific: false, priceSecondary: product.price_usd, priceThird: product.price_bs };
+
+            // 1. First, process V3 Literals if they exist (Scale Priorities)
+            if (product.price_tiers && product.price_tiers.length > 0) {
+                const tiers = [...product.price_tiers].sort((a, b) => b.qty - a.qty);
+                const best = tiers.find(t => t.qty <= parseFloat(qty));
+                if (best) {
+                    ret.priceSecondary = best.price_usd;
+                    ret.priceThird = best.price_bs;
+                }
+            }
+
+            // 2. Original Odoo Pricelist logic for unitPrice
+            if (!plId || !this.pricelistItems || !this.pricelistItems.length) return ret;
 
             const pl = this.pricelists.find(p => p.id === plId);
             const isImported = (pl?.name || '').toLowerCase().includes('importado');
@@ -415,15 +428,13 @@
                     if (item.price_max_margin) price = Math.min(price, basePrice + item.price_max_margin);
                 }
 
-                // Surgical Fix: If it's an Imported pricelist, the rule value is in USD.
-                // We must store it in REF, so we divide by the rate.
-                if (isImported) {
-                    price = price / this.secRate;
-                }
+                if (isImported) price = price / this.secRate;
 
-                return { price, isSpecific: item.applied_on !== '3_global' };
+                ret.price = price;
+                ret.isSpecific = item.applied_on !== '3_global';
+                return ret;
             }
-            return { price: product.lst_price, isSpecific: false };
+            return ret;
         },
         removeLine(lineId) {
             this.activeOrder.lines = this.activeOrder.lines.filter(l => l.id !== lineId);
@@ -453,6 +464,8 @@
                     const calc = this._calcPrice(product, l.qty, this.activeOrder.pricelistId);
                     l.unitPrice = calc.price;
                     l.hasSpecificRule = calc.isSpecific;
+                    if (calc.priceSecondary !== undefined) l.priceSecondary = calc.priceSecondary;
+                    if (calc.priceThird !== undefined) l.priceThird = calc.priceThird;
                     // Force isNacional update
                     const pl = this.activePricelist;
                     const plIsNac = pl && (pl.name || '').toLowerCase().includes('nacional');
@@ -701,6 +714,9 @@
                 });
                 const res = r.data || r;
                 if (res.success) {
+                    if (res.whatsapp_url) {
+                        window.open(res.whatsapp_url, '_blank');
+                    }
                     this.showUbsPosV2Notification('Sesión cerrada. Redirigiendo...', 'success');
                     setTimeout(() => window.location.href = '/odoo/point-of-sale', 2000);
                 } else if (res.error) {

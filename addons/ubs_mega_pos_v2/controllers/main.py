@@ -8,12 +8,24 @@ _logger = logging.getLogger(__name__)
 
 class UbsMegaPosV2Controller(http.Controller):
 
+    def _check_v2_access(self):
+        # Is logged in Odoo?
+        if request.env.user.id and request.env.user.id != request.env.ref('base.public_user').id:
+            return True
+        # Or has valid Fast-Pass PIN assigned in session?
+        if request.session.get('ubs_pos_user_id'):
+            return True
+        return False
+
     # ─────────────────────────────────────────────────────────────────────────
     # PÁGINA PRINCIPAL — SPA Shell (V2)
     # ─────────────────────────────────────────────────────────────────────────
-    @http.route('/mega_pos_v2/ui/<int:config_id>', auth='user', type='http', methods=['GET'])
+    @http.route('/mega_pos_v2/ui/<int:config_id>', auth='public', type='http', methods=['GET'])
     def mega_pos_v2_interface(self, config_id, **kwargs):
         """Sirve la SPA del UBS MEGA POS V2."""
+        if not self._check_v2_access():
+            return request.redirect('/pos/v2/terminal')
+
         config = request.env['pos.config'].sudo().browse(config_id)
         if not config.exists():
             return request.not_found()
@@ -25,9 +37,11 @@ class UbsMegaPosV2Controller(http.Controller):
 
         if not session:
             try:
+                # Use sudo to allow public/terminal users to create the session if needed
+                fallback_user_id = request.env.user.id if request.env.user.id != request.env.ref('base.public_user').id else 1
                 session = request.env['pos.session'].sudo().create({
                     'config_id': config_id,
-                    'user_id': request.env.user.id,
+                    'user_id': fallback_user_id,
                 })
             except Exception as e:
                 _logger.warning('UBS MEGA POS V2: No se pudo auto-crear sesión: %s', e)
@@ -53,9 +67,12 @@ class UbsMegaPosV2Controller(http.Controller):
     # ─────────────────────────────────────────────────────────────────────────
     # SYNC & VALIDATE & RPC (V2)
     # ─────────────────────────────────────────────────────────────────────────
-    @http.route('/mega_pos_v2/sync', auth='user', type='json', methods=['POST'])
+    @http.route('/mega_pos_v2/sync', auth='public', type='json', methods=['POST'])
     def mega_pos_v2_sync(self, session_id, **kwargs):
-        session = request.env['pos.session'].browse(session_id)
+        if not self._check_v2_access():
+            return {'error': 'Acceso 403: No autorizado', 'data': None}
+
+        session = request.env['pos.session'].sudo().browse(session_id)
         if not session.exists() or session.state not in ('opening_control', 'opened'):
             return {'error': 'Sesión no encontrada o no abierta', 'data': None}
         try:
@@ -64,8 +81,11 @@ class UbsMegaPosV2Controller(http.Controller):
         except Exception as e:
             return {'error': str(e), 'data': None}
 
-    @http.route('/mega_pos_v2/validate_order', auth='user', type='json', methods=['POST'])
+    @http.route('/mega_pos_v2/validate_order', auth='public', type='json', methods=['POST'])
     def mega_pos_v2_validate_order(self, session_id=None, order=None, **kwargs):
+        if not self._check_v2_access():
+            return {'error': 'Acceso 403: No autorizado', 'order_ids': []}
+
         session = request.env['pos.session'].sudo().browse(int(session_id))
         if session.state != 'opened':
             return {'error': f'Sesión está en estado "{session.state}".', 'order_ids': []}
@@ -97,9 +117,12 @@ class UbsMegaPosV2Controller(http.Controller):
                         _logger.error('MEGA POS V2 Error auto-factura: %s', e)
         return {'error': None, 'order_ids': order_ids}
 
-    @http.route('/mega_pos_v2/rpc', auth='user', type='json', methods=['POST'])
+    @http.route('/mega_pos_v2/rpc', auth='public', type='json', methods=['POST'])
     def mega_pos_v2_rpc(self, session_id, method, params=None, **kwargs):
-        session = request.env['pos.session'].browse(session_id)
+        if not self._check_v2_access():
+            return {'error': 'Acceso 403: No autorizado'}
+
+        session = request.env['pos.session'].sudo().browse(session_id)
         if not session.exists() or session.state not in ('opening_control', 'opened', 'closing_control'):
             return {'error': 'Sesión no encontrada'}
         if not method.startswith('ubs_'):
@@ -114,47 +137,54 @@ class UbsMegaPosV2Controller(http.Controller):
             return {'error': str(e)}
 
     # Resto de endpoints básicos
-    @http.route('/mega_pos_v2/customer_debt_details', auth='user', type='json', methods=['POST'])
+    @http.route('/mega_pos_v2/customer_debt_details', auth='public', type='json', methods=['POST'])
     def mega_pos_v2_customer_debt(self, partner_id, **kwargs):
+        if not self._check_v2_access(): return {'error': '403', 'data': None}
         try:
             partner = request.env['res.partner'].sudo().browse(partner_id)
             return {'error': None, 'data': partner.ubs_get_debt_breakdown() if partner.exists() else []}
         except Exception as e: return {'error': str(e), 'data': None}
 
-    @http.route('/mega_pos_v2/portal_orders', auth='user', type='json', methods=['POST'])
+    @http.route('/mega_pos_v2/portal_orders', auth='public', type='json', methods=['POST'])
     def mega_pos_v2_portal_orders(self, session_id, **kwargs):
+        if not self._check_v2_access(): return {'error': '403', 'data': []}
         try:
-            return {'error': None, 'data': request.env['pos.session'].browse(session_id).ubs_get_portal_orders().get('orders', [])}
+            return {'error': None, 'data': request.env['pos.session'].sudo().browse(session_id).ubs_get_portal_orders().get('orders', [])}
         except Exception as e: return {'error': str(e), 'data': []}
 
-    @http.route('/mega_pos_v2/create_partner', auth='user', type='json', methods=['POST'])
+    @http.route('/mega_pos_v2/create_partner', auth='public', type='json', methods=['POST'])
     def mega_pos_v2_create_partner(self, session_id, vals, **kwargs):
+        if not self._check_v2_access(): return {'error': '403'}
         try:
-            return {'error': None, 'data': request.env['pos.session'].browse(session_id).ubs_create_partner(vals)}
+            return {'error': None, 'data': request.env['pos.session'].sudo().browse(session_id).ubs_create_partner(vals)}
         except Exception as e: return {'error': str(e)}
 
-    @http.route('/mega_pos_v2/open_session', auth='user', type='json', methods=['POST'])
+    @http.route('/mega_pos_v2/open_session', auth='public', type='json', methods=['POST'])
     def mega_pos_v2_open_sys(self, session_id, opening_balance=0.0, opening_balance_sec=0.0, opening_balance_third=0.0, **kwargs):
+        if not self._check_v2_access(): return {'error': '403'}
         try:
-            res = request.env['pos.session'].browse(session_id).ubs_open_session(opening_balance, opening_balance_sec, opening_balance_third)
+            res = request.env['pos.session'].sudo().browse(session_id).ubs_open_session(opening_balance, opening_balance_sec, opening_balance_third)
             return {'error': res.get('error'), 'data': res}
         except Exception as e: return {'error': str(e)}
 
-    @http.route('/mega_pos_v2/close_session', auth='user', type='json', methods=['POST'])
+    @http.route('/mega_pos_v2/close_session', auth='public', type='json', methods=['POST'])
     def mega_pos_v2_close_sys(self, session_id, closing_cash=0.0, notes='', **kwargs):
+        if not self._check_v2_access(): return {'error': '403'}
         try:
-            res = request.env['pos.session'].browse(session_id).ubs_close_session_details(closing_cash, notes)
+            res = request.env['pos.session'].sudo().browse(session_id).ubs_close_session_details(closing_cash, notes)
             return {'error': res.get('error'), 'data': res}
         except Exception as e: return {'error': str(e)}
 
-    @http.route('/mega_pos_v2/closing_data', auth='user', type='json', methods=['POST'])
+    @http.route('/mega_pos_v2/closing_data', auth='public', type='json', methods=['POST'])
     def mega_pos_v2_closing_data(self, session_id, **kwargs):
+        if not self._check_v2_access(): return {'error': '403'}
         try:
-            return {'error': None, 'data': request.env['pos.session'].browse(session_id).ubs_get_closing_data()}
+            return {'error': None, 'data': request.env['pos.session'].sudo().browse(session_id).ubs_get_closing_data()}
         except Exception as e: return {'error': str(e)}
 
-    @http.route('/mega_pos_v2/verify_pin', auth='user', type='json', methods=['POST'])
+    @http.route('/mega_pos_v2/verify_pin', auth='public', type='json', methods=['POST'])
     def mega_pos_v2_verify_pin_sys(self, user_id, pin, **kwargs):
+        if not self._check_v2_access(): return {'error': '403'}
         try:
             res = request.env['pos.session'].sudo().ubs_verify_pin(user_id, pin)
             return {'error': res.get('error'), 'data': res}

@@ -360,12 +360,13 @@ class PosSession(models.Model):
                 'ubs_cash_balance_end_real_third': closing_cash_third,
             })
             # WhatsApp Summary (V2 specific addition)
+            url = self.ubs_get_whatsapp_url()
             self.ubs_send_whatsapp_summary()
             
             self.action_pos_session_closing_control()
             if self.state != 'closed':
                 self._validate_session()
-            return {'success': True, 'state': self.state}
+            return {'success': True, 'state': self.state, 'whatsapp_url': url}
         except Exception as e:
             return {'error': str(e)}
 
