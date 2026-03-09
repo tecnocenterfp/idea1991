@@ -250,7 +250,7 @@
                             t-att-disabled="!store.canValidateOrder or !store.activeOrder.partnerId"
                             class="mp-btn mp-btn-primary w-full text-base gap-2 disabled:opacity-40 disabled:cursor-not-allowed h-14 bg-indigo-600 hover:bg-indigo-700">
                         <i class="fa fa-paper-plane"/>
-                        <span>Enviar al Portal</span>
+                        <span>Enviar a Caja (Portal)</span>
                     </button>
                     <!-- Indicador obligatorio si no hay cliente (Solo Vendedor) -->
                     <t t-if="!store.activeOrder.partnerId">

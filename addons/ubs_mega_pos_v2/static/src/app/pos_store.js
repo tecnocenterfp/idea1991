@@ -110,19 +110,12 @@
                 const q = line.qty || 0;
                 const d = 1 - (line.discount || 0) / 100;
 
-                // ZERO-MATH: Use pre-calculated literal if available
-                let lineSec;
-                if (line.priceSecondary !== undefined && line.priceSecondary !== null) {
-                    lineSec = line.priceSecondary * q * d;
-                } else {
-                    const sr = line.isNacional ? 1 : this.secRate;
-                    lineSec = (line.unitPrice || 0) * q * d * sr;
-                }
+                // Pure reduction from cached literals
+                const lineSec = (line.priceSecondary || 0) * q * d;
 
                 if (included) {
                     total += lineSec;
                 } else {
-                    // Manual Tax Calculation on Literal Secondary
                     let lineTaxSec = 0;
                     for (const tId of (line.taxIds || [])) {
                         const tax = this.taxes.find(t => t.id === tId);
@@ -141,13 +134,8 @@
                 const q = line.qty || 0;
                 const d = 1 - (line.discount || 0) / 100;
 
-                let lineThird;
-                if (line.priceThird !== undefined && line.priceThird !== null) {
-                    lineThird = line.priceThird * q * d;
-                } else {
-                    const tr = line.isNacional && this.config.nacional_third_rate ? this.config.nacional_third_rate : this.thirdRate;
-                    lineThird = (line.unitPrice || 0) * q * d * tr;
-                }
+                // Pure reduction from cached literals
+                const lineThird = (line.priceThird || 0) * q * d;
 
                 if (included) {
                     total += lineThird;

@@ -175,7 +175,7 @@ class PosSession(models.Model):
         cash_data = {
             'state': self.state,
             'default_opening_cash': config.default_cash or 0.0,
-            'cash_control_enabled': config.cash_control,
+            'cash_control_enabled': False,  # Forzamos no solicitar Cash Control para salto directo
         }
 
         return {

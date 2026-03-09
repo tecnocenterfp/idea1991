@@ -65,6 +65,27 @@ class UbsMegaPosV2Controller(http.Controller):
         })
 
     # ─────────────────────────────────────────────────────────────────────────
+    # FAST LOGIN (V2)
+    # ─────────────────────────────────────────────────────────────────────────
+    @http.route('/mega_pos_v2/fast_login', auth='public', type='json', methods=['POST'])
+    def mega_pos_v2_fast_login(self, pin, config_id=None, **kwargs):
+        if not request.env['pos.config'].sudo().search_count([('id', '=', config_id)]):
+            return {'error': 'Punto de Venta no válido'}
+
+        import hashlib
+        pin_hash = hashlib.sha256(pin.encode('utf-8')).hexdigest()
+        
+        user = request.env['ubs.pos.v2.user'].sudo().search([('pin_code', '=', pin_hash)], limit=1)
+        if not user:
+            # Fallback en texto plano si no se está guardando con SHA256 (según implementación local)
+            user = request.env['ubs.pos.v2.user'].sudo().search([('pin_code', '=', pin)], limit=1)
+
+        if user:
+            request.session['ubs_pos_user_id'] = user.id
+            return {'success': True, 'redirect_url': f'/mega_pos_v2/ui/{config_id}'}
+        return {'error': 'PIN inválido o usuario no encontrado.'}
+
+    # ─────────────────────────────────────────────────────────────────────────
     # SYNC & VALIDATE & RPC (V2)
     # ─────────────────────────────────────────────────────────────────────────
     @http.route('/mega_pos_v2/sync', auth='public', type='json', methods=['POST'])
