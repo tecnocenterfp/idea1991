@@ -245,59 +245,23 @@
 
     class PortalOrderModal extends Component {
         static template = 'ubs_mega_pos.PortalOrderModal';
-        static props = { onSelect: { type: Function }, onClose: { type: Function }, onInitiateDelete: { type: Function, optional: true } };
-        setup() {
-            this.store = useState(store());
-            this.state = useState({
-                orders: [],
-                loading: true
-            });
-            this._load();
-        }
+        static props = { onSelect: { type: Function }, onClose: { type: Function } };
+        setup() { this.store = useState(store()); this.state = useState({ orders: [], loading: true }); this._load(); }
         async _load() {
             try {
                 const r = await mp().rpc('pos.session', 'ubs_get_portal_orders', [this.store._sessionId]);
                 this.state.orders = r?.orders || r || [];
             }
-            finally {
-                this.state.loading = false;
-            }
+            finally { this.state.loading = false; }
         }
         select(order) { this.props.onSelect(order); }
-        onInitiateDelete(orderId) {
-            if (this.props.onInitiateDelete) {
-                this.props.onInitiateDelete(orderId);
-            }
-        }
-    }
-
-    class PortalOrderDeletionCaptchaModal extends Component {
-        static template = 'ubs_mega_pos.PortalOrderDeletionCaptchaModal';
-        static props = { orderId: { type: Number }, onClose: { type: Function }, onSuccess: { type: Function } };
-        setup() {
-            this.store = useState(store());
-            const num1 = Math.floor(Math.random() * 10) + 1;
-            const num2 = Math.floor(Math.random() * 10) + 1;
-            this.state = useState({
-                captchaQ: `${num1} + ${num2}`,
-                captchaA: num1 + num2,
-                captchaInput: '',
-                loading: false
-            });
-        }
-        async confirmDelete() {
-            if (parseInt(this.state.captchaInput) !== this.state.captchaA) {
-                this.store.showNotification('Respuesta incorrecta. Inténtelo de nuevo.', 'error');
-                this.state.captchaInput = '';
-                return;
-            }
-
+        async deleteOrder(orderId) {
+            if (!confirm('¿Seguro que desea eliminar este pedido?')) return;
             try {
                 this.state.loading = true;
-                await mp().sessionRpc(this.store._sessionId, 'ubs_delete_portal_order', { order_id: this.props.orderId });
+                await mp().sessionRpc(this.store._sessionId, 'ubs_delete_portal_order', { order_id: orderId });
+                await this._load();
                 this.store.showNotification('Pedido eliminado', 'success');
-                this.props.onSuccess();
-                this.props.onClose();
             } catch (e) {
                 this.store.showNotification(e.message, 'error');
             } finally {
@@ -352,6 +316,5 @@
     window.MegaPos.PointsRedeemModal = PointsRedeemModal;
     window.MegaPos.CustomerCouponsModal = CustomerCouponsModal;
     window.MegaPos.PortalOrderModal = PortalOrderModal;
-    window.MegaPos.PortalOrderDeletionCaptchaModal = PortalOrderDeletionCaptchaModal;
     window.MegaPos.RefundOrderModal = RefundOrderModal;
 })();

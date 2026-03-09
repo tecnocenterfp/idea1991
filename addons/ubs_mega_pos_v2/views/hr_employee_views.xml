@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_employee_form_inherit_ubs_v2_fastpass" model="ir.ui.view">
+        <field name="name">hr.employee.form.inherit.ubs.v2.fastpass</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="UBS V2: Acceso Rápido" name="ubs_v2_fastpass">
+                    <group>
+                        <group string="Fast-Pass POS">
+                            <field name="ubs_pos_pin" password="True"/>
+                            <field name="ubs_pos_role"/>
+                            <field name="ubs_pos_fast_pass_token" readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ubs_pos_cache_list" model="ir.ui.view">
+        <field name="name">ubs.pos.cache.list</field>
+        <field name="model">ubs.pos.cache</field>
+        <field name="arch" type="xml">
+            <list string="Caché de Producto" decoration-info="origin_type == 'nacional'" decoration-muted="stock_qty == 0">
+                <field name="product_id"/>
+                <field name="company_id"/>
+                <field name="origin_type"/>
+                <field name="price_ref"/>
+                <field name="price_usd"/>
+                <field name="price_bs"/>
+                <field name="stock_qty"/>
+                <field name="price_tiers_json_full"/>
+                <field name="last_update"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ubs_pos_cache_form" model="ir.ui.view">
+        <field name="name">ubs.pos.cache.form</field>
+        <field name="model">ubs.pos.cache</field>
+        <field name="arch" type="xml">
+            <form string="Caché de Producto">
+                <header>
+                    <button name="run_full_recompute" string="Recalcular Todo" type="object" class="oe_highlight"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_id"/>
+                            <field name="company_id"/>
+                            <field name="origin_type" widget="radio"/>
+                        </group>
+                        <group>
+                            <field name="price_ref"/>
+                            <field name="price_usd"/>
+                            <field name="price_bs"/>
+                            <field name="stock_qty"/>
+                            <field name="last_update" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Escalas (Legacy)">
+                            <field name="price_tiers_json" widget="ace" options="{'mode': 'json'}"/>
+                        </page>
+                        <page string="Escalas FULL (Zero-Logic)">
+                            <field name="price_tiers_json_full" widget="ace" options="{'mode': 'json'}"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ubs_pos_cache_v2" model="ir.actions.act_window">
+        <field name="name">Caché de Productos (V2)</field>
+        <field name="res_model">ubs.pos.cache</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_ubs_pos_cache"
+              name="Caché MEGA POS V2"
+              parent="point_of_sale.menu_point_config_product"
+              action="action_ubs_pos_cache_v2"
+              sequence="100"/>
+</odoo>

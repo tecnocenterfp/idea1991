@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_config_form_ubs_mega_v2" model="ir.ui.view">
+        <field name="name">pos.config.form.ubs.mega.v2</field>
+        <field name="model">pos.config</field>
+        <field name="inherit_id" ref="point_of_sale.pos_config_view_form"/>
+        <field name="arch" type="xml">
+            <!-- Insertamos nuestro bloque debajo del título, igual que ubs_pos_interface -->
+            <xpath expr="//div[@id='title']" position="after">
+                <div class="row mt16 o_settings_container" id="ubs_mega_v2_settings"
+                     invisible="context.get('pos_config_create_mode', False)">
+
+                    <!-- ── ACTIVACIÓN UBS MEGA POS V2 ──────────────────────────────── -->
+                    <div class="col-12 o_setting_box" id="ubs_mega_v2_activation_box">
+                        <div class="o_setting_left_pane">
+                            <field name="ubs_mega_v2_enabled" widget="boolean_toggle"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <div class="o_form_label">
+                                <b>🚀 Activar UBS MEGA POS V2</b>
+                            </div>
+                            <div class="text-muted">
+                                Activa la interfaz UBS MEGA POS V2 de alto rendimiento basada en caché en lugar de la estándar de Odoo.
+                            </div>
+                            <div class="content-group mt-2" invisible="not ubs_mega_v2_enabled">
+                                <button name="action_open_mega_pos_v2" type="object"
+                                        class="btn btn-primary btn-sm">
+                                    <i class="fa fa-rocket me-1"/>Abrir UBS MEGA POS V2
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── TARJETA: MONEDAS Y PRECIOS ────────────────────────────── -->
+                    <div class="col-12 col-lg-6 o_setting_box" id="ubs_mega_v2_currency_box"
+                         invisible="not ubs_mega_v2_enabled">
+                        <div class="o_setting_right_pane">
+                            <div class="ubs-settings-header" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-weight:700;">
+                                <i class="fa fa-money me-2"/>💰 Monedas y Precios
+                            </div>
+                            <div class="content-group">
+                                <div class="row mb-2">
+                                    <label for="secondary_currency_id" class="col-lg-5 o_light_label"/>
+                                    <field name="secondary_currency_id" class="col-lg-7" options="{'no_create': True}" placeholder="Ej: USD"/>
+                                </div>
+                                <div class="row mb-2" invisible="not secondary_currency_id">
+                                    <label for="secondary_currency_rate" class="col-lg-5 o_light_label"/>
+                                    <field name="secondary_currency_rate" class="col-lg-7" readonly="1" widget="float" digits="[10,4]"/>
+                                </div>
+                                <!-- Tercera Moneda -->
+                                <div class="row mb-2">
+                                    <label for="third_currency_id" class="col-lg-5 o_light_label"/>
+                                    <field name="third_currency_id" class="col-lg-7" options="{'no_create': True}" placeholder="Ej: EUR"/>
+                                </div>
+                                <div class="row mb-2" invisible="not third_currency_id">
+                                    <label for="third_currency_rate" class="col-lg-5 o_light_label"/>
+                                    <field name="third_currency_rate" class="col-lg-7" readonly="1" widget="float" digits="[10,4]"/>
+                                </div>
+
+                                <div class="row mb-2">
+                                    <label for="ubs_ptype_base_label" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_ptype_base_label" class="col-lg-7"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_ptype_sec_label" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_ptype_sec_label" class="col-lg-7"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_ptype_third_label" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_ptype_third_label" class="col-lg-7"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── TARJETA: SEGURIDAD ────────────────────────────────────── -->
+                    <div class="col-12 col-lg-6 o_setting_box" id="ubs_mega_v2_security_box"
+                         invisible="not ubs_mega_v2_enabled">
+                        <div class="o_setting_right_pane">
+                            <div class="ubs-settings-header" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-weight:700;">
+                                <i class="fa fa-lock me-2"/>🔒 Seguridad y Contraseñas
+                            </div>
+                            <div class="content-group">
+                                <div class="row mb-2">
+                                    <label for="ubs_protect_deletion" class="col-lg-8 o_light_label"/>
+                                    <field name="ubs_protect_deletion" widget="boolean_toggle" class="col-lg-4 text-end"/>
+                                </div>
+                                <div class="row mb-2" invisible="not ubs_protect_deletion">
+                                    <label for="ubs_delete_password" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_delete_password" class="col-lg-7" password="True"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_discount_password" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_discount_password" class="col-lg-7" password="True"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_price_password" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_price_password" class="col-lg-7" password="True"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_credit_password" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_credit_password" class="col-lg-7" password="True"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_courtesy_password" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_courtesy_password" class="col-lg-7" password="True"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_cash_password" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_cash_password" class="col-lg-7" password="True"/>
+                                </div>
+                                <div class="row">
+                                    <label for="ubs_close_password" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_close_password" class="col-lg-7" password="True"/>
+                                </div>
+                                <div class="row">
+                                    <label for="ubs_refund_password" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_refund_password" class="col-lg-7" password="True"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── TARJETA: VENTAS Y STOCK ───────────────────────────────── -->
+                    <div class="col-12 col-lg-6 o_setting_box" id="ubs_mega_v2_sales_box"
+                         invisible="not ubs_mega_v2_enabled">
+                        <div class="o_setting_right_pane">
+                            <div class="ubs-settings-header" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-weight:700;">
+                                <i class="fa fa-shopping-cart me-2"/>🛒 Ventas y Stock
+                            </div>
+                            <div class="content-group">
+                                <div class="row mb-2">
+                                    <label for="ubs_allow_negative_sale" class="col-lg-8 o_light_label"/>
+                                    <field name="ubs_allow_negative_sale" widget="boolean_toggle" class="col-lg-4 text-end"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_restrict_out_of_stock" class="col-lg-8 o_light_label"/>
+                                    <field name="ubs_restrict_out_of_stock" widget="boolean_toggle" class="col-lg-4 text-end"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_allow_credit" class="col-lg-8 o_light_label"/>
+                                    <field name="ubs_allow_credit" widget="boolean_toggle" class="col-lg-4 text-end"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="default_cash" class="col-lg-5 o_light_label"/>
+                                    <field name="default_cash" class="col-lg-7"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── TARJETA: PANEL DE CONTROL DE PRECIOS (V2) ──────────────── -->
+                    <div class="col-12 col-lg-6 o_setting_box" id="ubs_mega_v2_price_control_box"
+                         invisible="not ubs_mega_v2_enabled">
+                        <div class="o_setting_right_pane">
+                            <div class="ubs-settings-header" style="background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-weight:700;">
+                                <i class="fa fa-calculator me-2"/>📈 Control de Precios e Importación
+                            </div>
+                            <div class="content-group" id="ubs_price_control_fields">
+                                <div class="row mb-2">
+                                    <label for="ubs_import_factor" class="col-lg-7 o_light_label"/>
+                                    <field name="ubs_import_factor" class="col-lg-5"/>
+                                </div>
+                                <div class="row mb-2 text-muted text-sm" style="margin-top:-8px; margin-bottom:12px; padding-left:15px;">
+                                    Factor aplicado a productos Importados: (Precio Base * Factor).
+                                </div>
+                                <div class="row mb-3">
+                                    <label for="ubs_use_bcv_only" class="col-lg-9 o_light_label"/>
+                                    <field name="ubs_use_bcv_only" widget="boolean_toggle" class="col-lg-3 text-end"/>
+                                </div>
+                                <div class="row mb-3 text-muted text-sm" style="margin-top:-12px; padding-left:15px;">
+                                    Si está activo, productos Nacionales usarán paridad 1:1.
+                                </div>
+                                <div class="text-center mt-3" style="border-top: 1px solid #eee; pt-3;">
+                                    <button name="action_ubs_recompute_cache" type="object"
+                                            class="btn btn-outline-primary btn-sm w-100"
+                                            confirm="¿Está seguro de que desea sincronizar y recalcular el caché para TODOS los productos?">
+                                        <i class="fa fa-refresh me-1"/>Sincronizar y Recalcular Caché
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── TARJETA: LEALTAD Y DESCUENTOS ────────────────────────── -->
+                    <div class="col-12 col-lg-6 o_setting_box" id="ubs_mega_v2_loyalty_box"
+                         invisible="not ubs_mega_v2_enabled">
+                        <div class="o_setting_right_pane">
+                            <div class="ubs-settings-header" style="background:linear-gradient(135deg,#ec4899,#db2777);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-weight:700;">
+                                <i class="fa fa-gift me-2"/>🎁 Lealtad y Descuentos
+                            </div>
+                            <div class="content-group">
+                                <div class="row mb-2">
+                                    <label for="ubs_loyalty_points_per_currency" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_loyalty_points_per_currency" class="col-lg-7"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_loyalty_currency_per_point" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_loyalty_currency_per_point" class="col-lg-7"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_loyalty_password" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_loyalty_password" class="col-lg-7" password="True"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_loyalty_reward_mode" class="col-lg-5 o_light_label"/>
+                                    <field name="ubs_loyalty_reward_mode" class="col-lg-7"/>
+                                </div>
+                                <div class="row mb-2" invisible="ubs_loyalty_reward_mode != 'global'">
+                                    <label for="ubs_discount_product_id" class="col-lg-5 o_light_label" string="Producto p/ Descuento Global"/>
+                                    <field name="ubs_discount_product_id" class="col-lg-7" options="{'no_create': True}"/>
+                                    <div class="col-lg-12 text-muted text-sm mt-1">Este producto se agregará con valor negativo al aplicar el descuento.</div>
+                                </div>
+                                <div class="row mb-2" invisible="ubs_loyalty_reward_mode != 'products'">
+                                    <label for="ubs_discount_product_ids" class="col-lg-5 o_light_label" string="Productos Canjeables"/>
+                                    <field name="ubs_discount_product_ids" class="col-lg-7" widget="many2many_tags" options="{'no_create': True}"/>
+                                    <div class="col-lg-12 text-muted text-sm mt-1">El cajero podrá elegir qué producto otorgar como recompensa.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── TARJETA: CONFIGURACIÓN PWA ───────────────────────────── -->
+                    <div class="col-12 col-lg-6 o_setting_box" id="ubs_mega_v2_pwa_box"
+                         invisible="not ubs_mega_v2_enabled">
+                        <div class="o_setting_right_pane">
+                            <div class="ubs-settings-header" style="background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;padding:8px 12px;border-radius:8px;margin-bottom:12px;font-weight:700;">
+                                <i class="fa fa-mobile me-2"/>📱 Configuración PWA
+                            </div>
+                            <div class="content-group">
+                                <div class="row mb-2">
+                                    <label for="ubs_pwa_force_nacional_1to1" class="col-lg-8 o_light_label"/>
+                                    <field name="ubs_pwa_force_nacional_1to1" widget="boolean_toggle" class="col-lg-4 text-end"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_pwa_require_customer" class="col-lg-8 o_light_label"/>
+                                    <field name="ubs_pwa_require_customer" widget="boolean_toggle" class="col-lg-4 text-end"/>
+                                </div>
+                                <div class="row mb-2">
+                                    <label for="ubs_pwa_show_margin" class="col-lg-8 o_light_label"/>
+                                    <field name="ubs_pwa_show_margin" widget="boolean_toggle" class="col-lg-4 text-end"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div><!--/ubs_mega_v2_settings-->
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Kanban: añadir campo y botón extra si MEGA POS V2 está activo -->
+    <record id="view_pos_config_kanban_ubs_mega_v2" model="ir.ui.view">
+        <field name="name">pos.config.kanban.ubs.mega.v2</field>
+        <field name="model">pos.config</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_config_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='current_session_state']" position="after">
+                <field name="ubs_mega_v2_enabled"/>
+            </xpath>
+            <xpath expr="//button[@name='open_ui']" position="before">
+                <button t-if="record.ubs_mega_v2_enabled.raw_value and (record.current_session_state.raw_value == 'opened' or record.current_session_state.raw_value == 'opening_control')"
+                        type="object" name="action_open_mega_pos_v2"
+                        class="btn btn-primary">
+                    🚀 MEGA POS V2
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

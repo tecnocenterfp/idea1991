@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="terminal_index" name="UBS MEGA POS V2 Public Terminal">
+        &lt;!DOCTYPE html&gt;
+        <html lang="es">
+            <head>
+                <title>Terminal UBS MEGA POS V2</title>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, maximum-scale=1, viewport-fit=cover"/>
+                <meta name="theme-color" content="#4f46e5"/>
+                
+                <!-- Tailwind CSS CDN for the terminal -->
+                <script src="https://cdn.tailwindcss.com"></script>
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"/>
+                
+                <style>
+                    body {
+                        background-color: #030712;
+                        color: white;
+                        font-family: system-ui, -apple-system, sans-serif;
+                    }
+                    .numpad-btn {
+                        background: rgba(255, 255, 255, 0.05);
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        border-radius: 1rem;
+                        font-size: 1.5rem;
+                        font-weight: 700;
+                        padding: 1.2rem;
+                        transition: all 0.2s;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+                    .numpad-btn:hover {
+                        background: rgba(255, 255, 255, 0.1);
+                    }
+                    .numpad-btn:active {
+                        transform: scale(0.95);
+                    }
+                    .pin-dot {
+                        width: 1rem;
+                        height: 1rem;
+                        border-radius: 50%;
+                        background: rgba(255, 255, 255, 0.2);
+                        transition: background 0.2s;
+                    }
+                    .pin-dot.filled {
+                        background: #4f46e5;
+                        box-shadow: 0 0 10px #4f46e5;
+                    }
+                </style>
+            </head>
+            <body class="h-screen w-screen flex flex-col items-center justify-center overflow-hidden">
+                <div id="app-container" class="w-full max-w-sm p-6 flex flex-col items-center">
+                    
+                    <div class="mb-8 text-center">
+                        <div class="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center text-3xl mb-4 mx-auto shadow-lg shadow-indigo-600/30">
+                            <i class="fa fa-lock"></i>
+                        </div>
+                        <h1 class="text-2xl font-black mb-1">Terminal POS</h1>
+                        <p class="text-gray-400 text-sm">Ingrese su PIN de 6 dígitos</p>
+                    </div>
+
+                    <!-- Indicadores de PIN -->
+                    <div class="flex gap-3 mb-10" id="pin-indicators">
+                        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+                        <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+                    </div>
+                    
+                    <!-- Teclado Numérico -->
+                    <div class="grid grid-cols-3 gap-3 w-full max-w-[280px]">
+                        <button class="numpad-btn" onclick="addPin('1')">1</button>
+                        <button class="numpad-btn" onclick="addPin('2')">2</button>
+                        <button class="numpad-btn" onclick="addPin('3')">3</button>
+                        <button class="numpad-btn" onclick="addPin('4')">4</button>
+                        <button class="numpad-btn" onclick="addPin('5')">5</button>
+                        <button class="numpad-btn" onclick="addPin('6')">6</button>
+                        <button class="numpad-btn" onclick="addPin('7')">7</button>
+                        <button class="numpad-btn" onclick="addPin('8')">8</button>
+                        <button class="numpad-btn" onclick="addPin('9')">9</button>
+                        <button class="numpad-btn text-rose-500" onclick="clearPin()">C</button>
+                        <button class="numpad-btn" onclick="addPin('0')">0</button>
+                        <button class="numpad-btn text-gray-400" onclick="backspacePin()"><i class="fa fa-arrow-left"></i></button>
+                    </div>
+
+                    <div id="error-msg" class="text-rose-500 text-sm font-bold mt-6 h-5 opacity-0 transition-opacity">
+                        PIN Incorrecto
+                    </div>
+
+                    <form id="login-form" method="post" action="/pos/v2/terminal/login" class="hidden">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="pin" id="pin-input"/>
+                        <input type="hidden" name="config_id" t-att-value="config_id"/>
+                    </form>
+                </div>
+
+                <script>
+                    let currentPin = '';
+                    const dots = document.querySelectorAll('.pin-dot');
+                    const errorMsg = document.getElementById('error-msg');
+                    const form = document.getElementById('login-form');
+                    const pinInput = document.getElementById('pin-input');
+
+                    function updateDots() {
+                        dots.forEach((dot, index) => {
+                            if (index &lt; currentPin.length) {
+                                dot.classList.add('filled');
+                            } else {
+                                dot.classList.remove('filled');
+                            }
+                        });
+                    }
+
+                    function showError(msg) {
+                        errorMsg.textContent = msg;
+                        errorMsg.style.opacity = '1';
+                        setTimeout(() => { errorMsg.style.opacity = '0'; }, 3000);
+                        clearPin();
+                    }
+
+                    function addPin(num) {
+                        if (currentPin.length &lt; 6) {
+                            currentPin += num;
+                            updateDots();
+                            if (currentPin.length === 6) {
+                                submitPin();
+                            }
+                        }
+                    }
+
+                    function clearPin() {
+                        currentPin = '';
+                        updateDots();
+                    }
+
+                    function backspacePin() {
+                        if (currentPin.length &gt; 0) {
+                            currentPin = currentPin.slice(0, -1);
+                            updateDots();
+                        }
+                    }
+
+                    async function submitPin() {
+                        errorMsg.style.opacity = '0';
+                        const pin = currentPin;
+                        
+                        try {
+                            const response = await fetch('/pos/v2/terminal/verify', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    jsonrpc: "2.0",
+                                    method: "call",
+                                    params: { pin: pin }
+                                })
+                            });
+                            
+                            const data = await response.json();
+                            if (data.result &amp;&amp; data.result.success) {
+                                // Redirigir al POS principal, pasando el ID de usuario a la sesión Flask
+                                window.location.href = `/pos/v2/terminal/access?uid=${data.result.user_id}`;
+                            } else {
+                                showError(data.result ? data.result.error : 'Error de conexión');
+                            }
+                        } catch (e) {
+                            showError('Error de red');
+                        }
+                    }
+
+                    // Keyboard support
+                    document.addEventListener('keydown', (e) => {
+                        if (/[0-9]/.test(e.key)) addPin(e.key);
+                        if (e.key === 'Backspace') backspacePin();
+                        if (e.key === 'Escape' || e.key === 'Delete') clearPin();
+                    });
+                </script>
+            </body>
+        </html>
+    </template>
+</odoo>

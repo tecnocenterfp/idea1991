@@ -55,7 +55,8 @@ class PosSession(models.Model):
         # --- Productos ---
         warehouse = config.picking_type_id.warehouse_id
         product_objs = self.env['product.product'].with_context(
-            warehouse=warehouse.id
+            warehouse=warehouse.id,
+            company_id=company.id
         ).search([
             ('available_in_pos', '=', True),
             ('company_id', 'in', [company.id, False]),
@@ -405,36 +406,13 @@ class PosSession(models.Model):
             'expected_cash_third': expected_cash_third,
             'expected_cash': expected_cash_base,
             'credit_sales': credit_sales,
-            'whatsapp_number': config.ubs_whatsapp_notify_number or '',
         }
-
-    def _ubs_auto_post_draft_invoices(self):
-        """Busca y postea facturas en borrador ligadas a esta sesión."""
-        self.ensure_one()
-        # Buscamos órdenes de esta sesión que tengan una factura vinculada en estado borrador
-        orders = self.env['pos.order'].search([
-            ('session_id', '=', self.id),
-            ('account_move', '!=', False)
-        ])
-        draft_invoices = orders.mapped('account_move').filtered(lambda m: m.state == 'draft')
-        
-        if draft_invoices:
-            _logger.info("UBS MEGA POS: Posteando %s facturas en borrador de la sesión %s", len(draft_invoices), self.name)
-            for inv in draft_invoices:
-                try:
-                    inv.action_post()
-                except Exception as e:
-                    _logger.error("UBS MEGA POS: Error al postear factura %s: %s", inv.name, str(e))
 
     def ubs_close_session_details(self, closing_cash=0.0, notes='', closing_cash_secondary=0.0, closing_cash_third=0.0):
         """Cierra la sesión con conteo final de efectivo en tres monedas."""
         self.ensure_one()
         if self.state not in ('opened', 'closing_control'):
             return {'error': f'La sesión no puede cerrarse (estado: {self.state}).'}
-        
-        # Auto-post draft invoices to avoid blocking
-        self._ubs_auto_post_draft_invoices()
-
         try:
             self.write({
                 'cash_register_balance_end_real': closing_cash,
@@ -755,6 +733,7 @@ class PosSession(models.Model):
 
         # ── STOCK MULTI-EMPRESA ───────────────────────────────────────────────
         stock_info = []
+        local_qty = 0.0
         warehouses = self.env['stock.warehouse'].sudo().search([])
         for wh in warehouses:
             quants = self.env['stock.quant'].sudo().search([
@@ -762,11 +741,15 @@ class PosSession(models.Model):
                 ('location_id', 'child_of', wh.lot_stock_id.id)
             ])
             qty_available = sum(quants.mapped('quantity')) - sum(quants.mapped('reserved_quantity'))
-            if qty_available > 0 or wh.company_id.id == company.id:
+            is_current = wh.company_id.id == company.id
+            if is_current:
+                local_qty += qty_available
+
+            if qty_available > 0 or is_current:
                 stock_info.append({
                     'warehouse': wh.name,
                     'company': wh.company_id.name,
-                    'is_current': wh.company_id.id == company.id,
+                    'is_current': is_current,
                     'qty': qty_available
                 })
         stock_info.sort(key=lambda x: not x['is_current'])
@@ -891,6 +874,7 @@ class PosSession(models.Model):
 
         return {
             'stock': stock_info,
+            'local_qty': local_qty, # Emergency Fix: Explicit local stock for frontend guard
             'prices': price_info,
             'prices_summary': prices_summary,
             'optional_products': optional_products,

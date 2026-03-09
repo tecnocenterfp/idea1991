@@ -11,7 +11,7 @@
                 <field name="currency_unit_label" readonly="1"/>
                 <field name="x_formula_activa" widget="boolean_toggle"/>
                 <field name="x_string_formula" placeholder="e.g. (USD * 1.05)"/>
-                <field name="x_unidad_por" string="Unidad por (Fórmula)" readonly="1"/>
+                <field name="x_unidad_por" string="Unidad por (Fórmula)"/>
                 <field name="x_omitir_formula_nacional" widget="boolean_toggle"/>
                 <field name="rate" string="Tasa Final"/>
                 <button name="action_update_rate" string="Probar y Actualizar" type="object" icon="fa-refresh" class="btn-primary"/>

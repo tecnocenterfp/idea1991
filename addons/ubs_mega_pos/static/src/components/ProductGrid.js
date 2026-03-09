@@ -113,21 +113,13 @@
 
         setup() {
             this.store = useState(store());
-            this.state = useState({
-                showCouponModal: false,
-                showCustomerCoupons: false,
-                showPortalModal: false,
-                showCustomerDrawer: false,
-                showPortalCaptcha: false,
-                portalOrderIdToDelete: null
-            });
+            this.state = useState({ showCouponModal: false, showCustomerCoupons: false, showPortalModal: false, showCustomerDrawer: false });
             // Inyectar sub-componentes desde globals
             Cart.components = {
                 DiscountCodeModal: window.MegaPos.DiscountCodeModal,
                 PointsRedeemModal: window.MegaPos.PointsRedeemModal,
                 CustomerCouponsModal: window.MegaPos.CustomerCouponsModal,
                 PortalOrderModal: window.MegaPos.PortalOrderModal,
-                PortalOrderDeletionCaptchaModal: window.MegaPos.PortalOrderDeletionCaptchaModal,
                 CustomerScreen: window.MegaPos.CustomerScreen,
             };
         }
@@ -198,6 +190,10 @@
                                 res.prices = nacPrices; // Show ONLY National if available
                             }
                         }
+                        // Emergency Fix: Isolate display stock to local branch only
+                        if (res.stock && res.stock.length > 0) {
+                            res.stock = res.stock.filter(s => s.is_current);
+                        }
                         this.state.info = res;
                     }
                 } catch (e) {
@@ -224,15 +220,44 @@
         get isActuallyNacional() {
             const pl = this.store.pricelists.find(p => p.id === this.state.pricelistId) || this.store.activePricelist;
             const plIsNac = pl && (pl.name || '').toLowerCase().includes('nacional');
-            return Boolean(plIsNac && this.props.product.is_nacional_price);
+            // Surgical Fix: Decouple from product.is_nacional_price. If PriceList is Nacional, it's 1:1.
+            return Boolean(plIsNac);
         }
 
         get priceSummary() {
-            // PRIORITY 1: Use the backend's precise prices_summary when available
+            // PRIORITY 1: Dynamic local rule calculation for instant reactivity
+            if (this.state.info && this.state.info.prices) {
+                const qty = parseFloat(this.state.qty) || 1.0;
+                const plId = this.state.pricelistId || this.store.activePricelistId;
+                const plData = this.state.info.prices.find(p => p.pricelist_id === plId);
+
+                if (plData && plData.rules && plData.rules.length > 0) {
+                    // Find the best rule: highest min_quantity <= current qty (DESCENDING SEARCH)
+                    const sortedRules = [...plData.rules].sort((a, b) => b.min_quantity - a.min_quantity);
+                    const bestRule = sortedRules.find(r => r.min_quantity <= qty);
+
+                    if (bestRule) {
+                        const unitPrice = bestRule.price;
+                        const isNac = this.isActuallyNacional === true;
+
+                        // If it's Imported, Odoo rule is already USD absolute. 
+                        // If it's Nacional, Odoo rule is already REF (which is 1:1 with USD).
+                        // Note: store.toSec/toThird handle conversions based on isNac.
+                        return {
+                            base: { price: unitPrice },
+                            sec: { price: this.store.toSec(unitPrice, isNac) },
+                            third: { price: this.store.toThird(unitPrice, isNac) }
+                        };
+                    }
+                }
+            }
+
+            // PRIORITY 2: Use the backend's pre-calculated summary (fallback/initial)
             if (this.state.info && this.state.info.prices_summary) {
                 return this.state.info.prices_summary;
             }
-            // PRIORITY 2: Instant local fallback while RPC is in flight
+
+            // PRIORITY 3: Instant local fallback while RPC is in flight
             const qty = parseFloat(this.state.qty) || 1.0;
             const { price: unitPrice } = this.store._calcPrice(this.props.product, qty, this.state.pricelistId);
             const isNac = this.isActuallyNacional === true;
@@ -244,7 +269,10 @@
         }
 
         onQtyChange(ev) {
-            this.state.qty = ev.target.value;
+            const val = ev.target.value;
+            this.state.qty = val;
+            // Force immediate reactivity assessment for the UI
+            console.log("[PriceDebug] User changed quantity to:", val);
         }
 
         setPriceCurrency(currency) {
@@ -258,11 +286,23 @@
                 return;
             }
 
-            // Si tenemos el precio calculado por el servidor, lo forzamos al agregar al carrito
+            // Surgical Stock Shielding (Local Branch Only)
+            const isService = this.props.product.type === 'service';
+            const localStock = (this.state.info && this.state.info.local_qty !== undefined)
+                ? this.state.info.local_qty
+                : (this.props.product.qty_available || 0);
+
+            if (!isService && q > localStock) {
+                this.store.showNotification(`Stock insuficiente en sucursal (Máx: ${localStock})`, 'error');
+                return;
+            }
+
+            // Si tenemos el precio calculado por el servidor (o derivado de reglas locales), lo forzamos
+            const summary = this.priceSummary;
             let priceOverride = null;
-            if (this.state.info && this.state.info.prices_summary && this.state.info.prices_summary.base) {
-                priceOverride = this.state.info.prices_summary.base.price;
-                console.log("[PriceDebug] Adding to cart with price override:", priceOverride);
+            if (summary && summary.base) {
+                priceOverride = summary.base.price;
+                console.log("[PriceDebug] Adding to cart with calculated rule price:", priceOverride);
             }
 
             this.store.addToCart(this.props.product, q, priceOverride);

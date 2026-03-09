@@ -358,25 +358,25 @@ const Views = {
     Navbar(title, showBack = true, backRoute = 'dashboard') {
         const cartLen = Store.cart.length;
         return `
-            <div class="fixed top-0 left-0 right-0 glass z-50 px-4 flex justify-between items-center shadow-sm" style="padding-top: env(safe-area-inset-top); min-height: calc(64px + env(safe-area-inset-top));">
-                <div class="flex items-center gap-3 min-w-0 py-3">
+            <div class="fixed top-0 w-full glass z-50 px-4 py-3 flex justify-between items-center shadow-sm">
+                <div class="flex items-center gap-3 min-w-0">
                     ${showBack ? `<button onclick="Router.navigate('${backRoute}')" class="text-gray-600 p-2"><i class="fa-solid fa-arrow-left text-xl"></i></button>` : ''}
                     <div class="truncate">
                         <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-brand-500 truncate">${title}</h1>
                         <div id="syncStatus" class="text-[10px] font-bold text-gray-400 uppercase tracking-wider leading-none mt-0.5">Estado: Listo</div>
                     </div>
                 </div>
-                <div class="flex items-center gap-4 shrink-0 py-3">
+                <div class="flex items-center gap-4 shrink-0">
                     <button onclick="Store.logout()" class="text-gray-600 p-2"><i class="fa-solid fa-right-from-bracket text-xl"></i></button>
                 </div>
             </div>
-            <div style="height: calc(70px + env(safe-area-inset-top)); width: 100%;"></div>
+            <div class="h-20 w-full"></div>
         `;
     },
 
     Login() {
         return `
-            <div class="flex flex-col items-center justify-center min-h-[100dvh] w-full bg-gradient-to-br from-gray-100 to-gray-200 px-6 slide-in" style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);">
+            <div class="flex flex-col items-center justify-center min-h-[100dvh] w-full bg-gradient-to-br from-gray-100 to-gray-200 px-6 slide-in">
                 <div class="bg-white p-8 rounded-3xl shadow-premium w-full max-w-sm text-center">
                     <div class="w-20 h-20 bg-brand-100 rounded-full flex items-center justify-center mx-auto mb-6">
                         <i class="fa-solid fa-user-tie text-brand-600 text-3xl"></i>
@@ -479,7 +479,7 @@ Views.BottomNav = function () {
         { id: 'cart', icon: 'fa-cart-shopping', label: 'Cesta' },
         { id: 'settings', icon: 'fa-cog', label: 'Ajustes' },
     ];
-    let html = `<div class="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]" style="padding-bottom: env(safe-area-inset-bottom); min-height: calc(64px + env(safe-area-inset-bottom));">`;
+    let html = `<div class="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]" style="padding-bottom: env(safe-area-inset-bottom)">`;
     html += `<div class="flex justify-around items-center h-16 max-w-md mx-auto">`;
     tabs.forEach(tab => {
         const isActive = (tab.id === v) || (tab.id === 'catalog' && v === 'productDetail') || (tab.id === 'customers' && v === 'customerForm');
@@ -579,7 +579,7 @@ Views.Catalog = {
 
         // Sticky Header Buscar
         html += `
-            <div class="sticky z-40 bg-gray-100 py-2" style="top: calc(70px + env(safe-area-inset-top));">
+            <div class="sticky top-[70px] z-40 bg-gray-100 py-2">
                 <input type="text" id="productSearch" onkeyup="Controllers.Catalog.filterLocal(event)" placeholder="Buscar producto, referencia..." class="w-full rounded-xl border-gray-200 border p-3 focus:outline-none focus:border-brand-500 shadow-sm text-sm">
             </div>
         `;
@@ -628,7 +628,7 @@ Views.Catalog = {
         // Float Cart Btn
         if (Store.cart.length > 0) {
             html += `
-                <div class="fixed left-0 right-0 px-4 slide-in z-50" style="bottom: calc(4.5rem + env(safe-area-inset-bottom));">
+                <div class="fixed bottom-16 left-0 right-0 px-4 slide-in z-50">
                     <button onclick="Router.navigate('cart')" class="w-full bg-gray-900 text-white font-bold py-4 rounded-xl shadow-2xl flex justify-between items-center px-6">
                         <span>Ver Cesta (${Store.cart.length})</span>
                         <i class="fa-solid fa-arrow-right"></i>
@@ -765,7 +765,7 @@ Views.Catalog = {
         // Comprar Floating Bar
         const isOutOfStock = p.qty_available <= 0;
         html += `
-            <div class="fixed left-0 right-0 p-4 bg-white/90 glass shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-[70] rounded-t-3xl" style="bottom: calc(4rem + env(safe-area-inset-bottom));">
+            <div class="fixed left-0 right-0 p-4 bg-white/90 glass shadow-[0_-10px_40px_rgba(0,0,0,0.1)] z-[70] rounded-t-3xl" style="bottom: calc(4rem + env(safe-area-inset-bottom)); padding-bottom: max(1rem, env(safe-area-inset-bottom))">
                 <div class="flex gap-3">
                     <div class="w-1/3 relative">
                         <label class="absolute -top-2 left-3 bg-white px-1 text-[10px] font-bold text-brand-600">Cant.</label>

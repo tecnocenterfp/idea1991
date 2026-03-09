@@ -37,6 +37,7 @@
                     </div>
                     <div class="hidden sm:block min-w-0">
                         <div class="font-black text-gray-900 dark:text-white text-sm leading-tight truncate" t-esc="sessionName"/>
+                        <div class="text-[10px] text-indigo-500 font-bold tracking-tight" t-esc="store.ui.version"/>
                         <div class="text-xs text-gray-400 truncate" t-esc="operatorName"/>
                     </div>
                 </div>

@@ -33,6 +33,7 @@
         cashControl: { state: 'unknown', cashControlEnabled: false, defaultOpeningCash: 0 },
         orders: [createOrder(1)], selectedOrderIndex: 0, _nextOrderId: 2,
         ui: {
+            version: 'v1.0.0.2',
             loading: true, loadingMessage: 'Iniciando UBS MEGA POS...', error: null,
             notification: null, searchQuery: '', selectedCategoryId: null,
             paymentPanelOpen: false, cashOpeningOpen: false,
@@ -347,6 +348,9 @@
         _calcPrice(product, qty, plId) {
             if (!plId || !this.pricelistItems.length) return { price: product.lst_price, isSpecific: false };
 
+            const pl = this.pricelists.find(p => p.id === plId);
+            const isImported = (pl?.name || '').toLowerCase().includes('importado');
+
             const items = this.pricelistItems.filter(i => (i.pricelist_id[0] || i.pricelist_id) === plId);
             const sortedItems = [...items].sort((a, b) => {
                 if (a.applied_on !== b.applied_on) return a.applied_on.localeCompare(b.applied_on);
@@ -382,6 +386,13 @@
                     if (item.price_min_margin) price = Math.max(price, basePrice + item.price_min_margin);
                     if (item.price_max_margin) price = Math.min(price, basePrice + item.price_max_margin);
                 }
+
+                // Surgical Fix: If it's an Imported pricelist, the rule value is in USD.
+                // We must store it in REF, so we divide by the rate.
+                if (isImported) {
+                    price = price / this.secRate;
+                }
+
                 return { price, isSpecific: item.applied_on !== '3_global' };
             }
             return { price: product.lst_price, isSpecific: false };

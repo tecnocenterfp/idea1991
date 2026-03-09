@@ -1,0 +1,50 @@
+================================================================================
+UBS MEGA POS V2 - DIAGNOSTIC SYSTEM LOG
+================================================================================
+Timestamp: 2026-03-09 16:15:20
+Target: Diagnostics of Source Definitions & Security Trigger States
+
+1. COMMUNICATION: Backend -> Frontend Security Injection
+--------------------------------------------------------------------------------
+STATUS: RESOLVED [OK]
+SOURCE MODIFIED: ubs_mega_pos_v2/models/pos_session.py
+METHOD INJECTED: _ubs_get_session_data
+PAYLOAD ADDITIONS (To 'config'):
+ - ubs_protect_deletion (Boolean)
+ - ubs_delete_password (String)
+ - ubs_discount_password (String)
+ - ubs_price_password (String)
+ - ubs_refund_password (String)
+ - ubs_credit_password (String)
+ - ubs_courtesy_password (String)
+RESULT: ProductGrid.js and CustomerScreen.js can now effectively access these variables through `this.store.config.ubs_*` to read the trigger criteria without evaluating to `undefined` or `false`.
+
+2. SECURITY: Refund Password Protection
+--------------------------------------------------------------------------------
+STATUS: SECURED [OK]
+SOURCE MODIFIED: ubs_mega_pos_v2/static/src/components/PaymentPanel.js
+INTERCEPTION: Line validation execution. If `store.cartTotal < 0`, the system will exclusively invoke `askPassword(ubs_refund_password)` checking against the backend flag injected in step 1.
+
+3. ARCHITECTURE: Standalone Public Terminal Access
+--------------------------------------------------------------------------------
+STATUS: IMPLEMENTED [OK]
+SYSTEM ROUTE: /pos/v2/terminal (No Odoo authentication required)
+SOURCE CREATED: ubs_mega_pos_v2/controllers/terminal_controller.py
+TEMPLATE: ubs_mega_pos_v2.terminal_index (views/terminal_templates.xml)
+BEHAVIOR:
+ - Provides full-screen numeric keypad input (Tailwind styling applied).
+ - Generates JSON RPC via `/pos/v2/terminal/verify` to hash and compare SHA256 against `ubs.pos.v2.user`.
+ - Establishes `ubs_pos_user_id` inside the Flask / URL session context natively, enforcing role restrictions when forwarding the user to `/mega_pos_v2/ui/{session}`.
+
+4. WORKFLOW: Preventa Portal & Seller Flow
+--------------------------------------------------------------------------------
+STATUS: RESTRICTED [OK]
+SOURCE MODIFIED: ubs_mega_pos_v2/static/src/xml/UbsPosV2Cart.xml
+BEHAVIOR:
+ - Checks identity via the `isCashier` computed property.
+ - If `Seller` (isCashier is False): The regular payment button is stripped out and replaced entirely with an action triggering `onReserve` labelled "Enviar al Portal" (`<i class="fa fa-paper-plane"/>`).
+ - Dependency Lock: `onReserve` HTML property `disabled` holds a short-circuit evaluation restricting proceeding unless `store.activeOrder.partnerId` exists, exposing a visual red warning if skipped.
+
+================================================================================
+END OF SYSLOG
+================================================================================

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ubs_pos_user_list" model="ir.ui.view">
+        <field name="name">ubs.pos.v2.user.list</field>
+        <field name="model">ubs.pos.v2.user</field>
+        <field name="arch" type="xml">
+            <list string="Usuarios POS V2">
+                <field name="name"/>
+                <field name="role"/>
+                <field name="company_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ubs_pos_user_form" model="ir.ui.view">
+        <field name="name">ubs.pos.v2.user.form</field>
+        <field name="model">ubs.pos.v2.user</field>
+        <field name="arch" type="xml">
+            <form string="Usuario POS V2">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Nombre Completo"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="pin" password="True"/>
+                            <field name="role"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="user_id"/>
+                            <field name="access_token" readonly="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert">
+                        <strong>Link de Acceso Externo:</strong>
+                        <p>/mega_pos_v2/fast_pass/link/<field name="access_token" readonly="1"/></p>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ubs_pos_user_v2" model="ir.actions.act_window">
+        <field name="name">Usuarios POS V2</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">ubs.pos.v2.user</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_ubs_pos_user"
+              name="Usuarios POS V2"
+              parent="point_of_sale.menu_point_config_product"
+              action="action_ubs_pos_user_v2"
+              sequence="1"/>
+</odoo>
